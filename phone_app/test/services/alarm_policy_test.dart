@@ -118,4 +118,13 @@ void main() {
     final policy = await AlarmPolicy.load();
     expect(policy.hour * 60 + policy.minute, lessThanOrEqualTo(8 * 60));
   });
+
+  test('early override firing on the same morning advances to tomorrow', () async {
+    final morning = DateTime(2026, 10, 5, 5, 45);
+    await AlarmPolicy.setEarlier(5, 45, now: DateTime(2026, 10, 4, 22));
+    await AlarmPolicy.resetAfterFire(now: morning);
+    final policy = await AlarmPolicy.load(now: morning);
+    expect(hm(policy), '07:57');
+    expect(policy.isOverridden, isFalse);
+  });
 }

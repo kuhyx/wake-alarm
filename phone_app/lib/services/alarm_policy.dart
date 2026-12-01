@@ -35,6 +35,7 @@ class AlarmPolicy {
     DateTime now,
     int? stored, [
     Set<String> earned = const <String>{},
+    String? consumedDate,
   ]) {
     final today = DateTime(now.year, now.month, now.day);
     var policy = AlarmPolicy._forDay(today, stored, earned);
@@ -47,7 +48,7 @@ class AlarmPolicy {
       policy.hour,
       policy.minute,
     );
-    if (!at.isAfter(now)) {
+    if (!at.isAfter(now) || consumedDate == rampDateKey(today)) {
       policy = AlarmPolicy._forDay(
         DateTime(now.year, now.month, now.day + 1),
         stored,
@@ -72,6 +73,9 @@ class AlarmPolicy {
 
   /// SharedPreferences key for a one-shot earlier override (minutes of day).
   static const String kOverrideKey = 'alarmPolicy.overrideMinutes';
+
+  /// SharedPreferences key for the date (yyyy-MM-dd) consumed by an early fire.
+  static const String kConsumedDateKey = 'alarmPolicy.consumedDate';
 
   /// Hour of the ramp baseline on the day the next alarm fires.
   final int baselineHour;
@@ -101,6 +105,7 @@ class AlarmPolicy {
       now ?? DateTime.now(),
       prefs.getInt(kOverrideKey),
       await RampProgress.load(),
+      prefs.getString(kConsumedDateKey),
     );
   }
 
@@ -125,8 +130,12 @@ class AlarmPolicy {
   /// become permanent, and the user would have no way back to the ramp short
   /// of reinstalling — a one-way ratchet with no reset is a trap, not a
   /// defence.
-  static Future<void> resetAfterFire() async {
+  static Future<void> resetAfterFire({DateTime? now}) async {
     final prefs = await SharedPreferences.getInstance();
+    final hadOverride = prefs.getInt(kOverrideKey) != null;
     await prefs.remove(kOverrideKey);
+    if (hadOverride) {
+      await prefs.setString(kConsumedDateKey, rampDateKey(now ?? DateTime.now()));
+    }
   }
 }

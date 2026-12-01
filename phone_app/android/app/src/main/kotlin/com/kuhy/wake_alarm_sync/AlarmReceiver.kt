@@ -40,6 +40,12 @@ class AlarmReceiver : BroadcastReceiver() {
             AlarmScheduler.rearmFromStorage(context)
             return
         }
+        if (RingWatch.dismissedOn(context, java.time.LocalDate.now())) {
+            Log.i(TAG, "already dismissed today: skipping duplicate daily ring")
+            EventLog.append(context, "alarm_skipped_already_dismissed")
+            AlarmScheduler.rearmFromStorage(context)
+            return
+        }
         // The one fresh (non-re-ring) daily alarm. Recorded here, not in
         // Dart, so a poweroff mid-ring can never race it: setAlarmClock has
         // already woken the CPU by the time this line runs.
