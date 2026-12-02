@@ -17,6 +17,10 @@ enum class StickVerdict(val wire: String, val final: Boolean = true) {
     FORGIVEN("forgiven"),
     TOO_EARLY("too_early", final = false),
     MISS("miss"),
+    ;
+
+    /** The morning was completed: it ends the streak and any lockdown. */
+    val completed: Boolean get() = this == DISMISSED || this == FORGIVEN
 }
 
 /** The persisted stick: the streak and the lockdown it bought. */
@@ -79,9 +83,10 @@ data class StickRun(
     /** [signalUntil] repeats a lockdown already bought, not a new miss's. */
     val resend: Boolean = false,
     /**
-     * A penalised day was forgiven ([StickVerdict.FORGIVEN]): lift the
-     * lockdown it bought. Sent before [signalUntil], so a later miss in the
-     * same run still wins.
+     * A completed morning ([StickVerdict.DISMISSED] or
+     * [StickVerdict.FORGIVEN]) ended a lockdown that still ran through
+     * today: lift it. Sent before [signalUntil], so a later miss in the same
+     * run still wins.
      */
     val lift: Boolean = false,
 )
@@ -93,7 +98,12 @@ data class StickRun(
  * A **bypass** ([StickInputs.bypassOn]) is a miss on any day that is neither
  * free nor sick, at once -- unless the full dismiss sequence is completed
  * after it ([StickInputs.bypassClearedOn]): finishing the challenges again
- * forgives it, and lifts a lockdown it already bought.
+ * forgives it.
+ *
+ * Completing the morning is rewarded: a dismissed or forgiven day ends any
+ * lockdown still in force, whichever earlier miss bought it, and resets the
+ * streak (2026-12-02). Only a day's own timed-out miss
+ * ([StickVerdict.ALREADY_PENALISED]) survives a late dismiss.
  *
  * A **miss** is a stick day (Tue/Wed/Thu, [WorkdayStick.STICK_DAYS]) that is
  * neither a free day nor a sick day (now, or when its ring stood down), whose alarm passed by at least [Stakes.STICK_GRACE_MINUTES]
@@ -142,7 +152,7 @@ object StickCheck {
             if (verdict == StickVerdict.MISS) {
                 signal = next.lockedThrough?.takeIf { !it.isBefore(today) }
                 resend = false
-            } else if (verdict == StickVerdict.FORGIVEN && state.lastMiss == day) {
+            } else if (verdict.completed && state.lockedThrough?.isBefore(today) == false) {
                 lift = true
                 signal = null
                 resend = false
@@ -171,7 +181,12 @@ object StickCheck {
         state: StickState,
     ): Pair<StickVerdict, StickState> {
         val alarm = inputs.alarm ?: return StickVerdict.NO_ALARM to state
-        if (!isStickDay(day) && !inputs.bypassOn(day)) return StickVerdict.NOT_STICK_DAY to state
+        if (!isStickDay(day) && !inputs.bypassOn(day)) {
+            // A completed morning on any day ends a lockdown still covering
+            // it -- a Monday dismiss after a Sunday bypass included.
+            val ends = inputs.dismissedOn(day) && state.lockedThrough?.isBefore(day) == false
+            return if (ends) StickVerdict.DISMISSED to StickState() else StickVerdict.NOT_STICK_DAY to state
+        }
         if (inputs.isFree(day)) return StickVerdict.FREE_DAY to state
         // A sick day stands the stick down like a free day: no miss, no
         // streak change, no lockdown -- and nothing carried to tomorrow.
@@ -181,21 +196,20 @@ object StickCheck {
             RingSkip.SICK_DAY -> return StickVerdict.SICK_DAY to state
             null -> Unit
         }
-        // A dismissed or escaped stick day breaks the chain: the streak
-        // shown and synced drops to 0 (a lockdown already sent stays).
+        // An escaped stick day breaks the chain: the streak shown and synced
+        // drops to 0 (the escape hatch sends its own lift).
         if (inputs.escapedOn(day)) return StickVerdict.ESCAPED to state.copy(streak = 0)
-        // The challenges done again after a bypass forgive it. A day it had
-        // already penalised is undone: no streak, no lockdown (the run lifts).
+        // The challenges done again after a bypass forgive it, and like any
+        // completed morning end the streak and every lockdown (the run lifts).
         if (inputs.bypassOn(day) && inputs.bypassClearedOn(day)) {
-            val undone = if (state.lastMiss == day) StickState() else state.copy(streak = 0)
-            return StickVerdict.FORGIVEN to undone
+            return StickVerdict.FORGIVEN to StickState()
         }
         if (state.lastMiss == day) return StickVerdict.ALREADY_PENALISED to state
         // A bypass is a miss at once; only a dismiss after it undoes it (above).
         if (inputs.bypassOn(day)) {
             return StickVerdict.MISS to afterMiss(day, state, inputs.standsDown, inputs.bypassOn)
         }
-        if (inputs.dismissedOn(day)) return StickVerdict.DISMISSED to state.copy(streak = 0)
+        if (inputs.dismissedOn(day)) return StickVerdict.DISMISSED to StickState()
         val due = day.atTime(alarm).plusMinutes(Stakes.STICK_GRACE_MINUTES)
         if (now.isBefore(due)) return StickVerdict.TOO_EARLY to state
         return StickVerdict.MISS to afterMiss(day, state, inputs.standsDown, inputs.bypassOn)

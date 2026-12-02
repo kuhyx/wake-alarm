@@ -86,14 +86,73 @@ class StickBypassForgivenTest {
     }
 
     @Test
-    fun aForgivenDayBreaksTheChain() {
+    fun aForgivenDayAlsoEndsYesterdaysLockdown() {
+        // Tuesday's miss locked through Wednesday; Wednesday's bypass was
+        // then made up for: the bonus ends Tuesday's lockdown as well.
         val run = StickCheck.run(
             inputs(wed.atTime(8, 0), cleared = setOf(wed), state = StickState(2, wed, tue)),
         )
         assertEquals(StickVerdict.FORGIVEN, run.verdicts.single().verdict)
-        assertEquals(0, run.state.streak)
-        assertEquals(wed, run.state.lockedThrough)
+        assertEquals(StickState(), run.state)
+        assertTrue(run.lift)
+    }
+
+    // --- The bonus: any completed morning ends a lockdown in force ---
+
+    private fun plain(now: LocalDateTime, dismissed: Set<LocalDate>, state: StickState) = StickInputs(
+        now = now,
+        alarm = LocalTime.of(7, 30),
+        dismissedOn = { it in dismissed },
+        escapedOn = { false },
+        isFree = { false },
+        isSick = { false },
+        state = state,
+        checkedThrough = now.toLocalDate().minusDays(1),
+    )
+
+    @Test
+    fun aDismissedStickDayEndsAnEarlierMissesLockdown() {
+        val run = StickCheck.run(plain(wed.atTime(7, 40), setOf(wed), StickState(1, wed, tue)))
+        assertEquals(StickVerdict.DISMISSED, run.verdicts.single().verdict)
+        assertEquals(StickState(), run.state)
+        assertTrue(run.lift)
+        assertNull(run.signalUntil)
+    }
+
+    @Test
+    fun aDismissOnANonStickDayEndsALockdownCoveringIt() {
+        // 2026-11-29 a Sunday bypass locked through Monday 11-30.
+        val sun = LocalDate.of(2026, 11, 29)
+        val mon = sun.plusDays(1)
+        val run = StickCheck.run(plain(mon.atTime(7, 40), setOf(mon), StickState(1, mon, sun)))
+        assertEquals(StickVerdict.DISMISSED, run.verdicts.single().verdict)
+        assertEquals(StickState(), run.state)
+        assertTrue(run.lift)
+    }
+
+    @Test
+    fun aNonStickDayWithNoLockdownStaysNotAStickDay() {
+        val mon = LocalDate.of(2026, 11, 30)
+        val run = StickCheck.run(plain(mon.atTime(7, 40), setOf(mon), StickState()))
+        assertEquals(StickVerdict.NOT_STICK_DAY, run.verdicts.single().verdict)
         assertFalse(run.lift)
+    }
+
+    @Test
+    fun aDismissWithNothingInForceLiftsNothing() {
+        val run = StickCheck.run(plain(wed.atTime(7, 40), setOf(wed), StickState(1, tue, LocalDate.of(2026, 11, 26))))
+        assertEquals(StickVerdict.DISMISSED, run.verdicts.single().verdict)
+        assertFalse(run.lift)
+    }
+
+    @Test
+    fun aLateDismissDoesNotUndoTheDaysOwnTimedOutMiss() {
+        val own = StickState(1, thu, wed)
+        val run = StickCheck.run(plain(wed.atTime(9, 0), setOf(wed), own).copy(checkedThrough = wed))
+        assertEquals(StickVerdict.ALREADY_PENALISED, run.verdicts.single().verdict)
+        assertEquals(own, run.state)
+        assertFalse(run.lift)
+        assertEquals(thu, run.signalUntil)
     }
 
     // --- BypassClearance: the PC's bypass_on rule over the event log ---

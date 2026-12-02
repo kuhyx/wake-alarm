@@ -76,8 +76,9 @@ object StickRunner {
 
     /**
      * A dismissed stick day breaks the chain: the streak shown and synced
-     * drops to 0 at once. A lockdown already running is left alone, and a
-     * dismiss *after* today's miss changes nothing -- the miss stands.
+     * drops to 0 at once. A dismiss *after* today's own timed-out miss
+     * changes nothing -- the miss stands. Ending a lockdown bought earlier is
+     * the [run] the dismiss triggers next ([StickRun.lift]).
      */
     @Synchronized
     fun onDismissed(context: Context) {
