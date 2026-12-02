@@ -138,4 +138,24 @@ class StickCheckBypassTest {
         assertFalse(BypassRules.isRepeat(last, "suspended", 2_000L, 60_000L))
         assertFalse(BypassRules.isRepeat(last, "fsi_revoked", 999L, 60_000L))
     }
+
+    @Test
+    fun aSwitchedOffPermissionCountsOnceADayNotOnEveryReturnToTheSession() {
+        // 2026-12-02: full-screen intents off; each return to the live
+        // session (minutes apart, past isRepeat's window) re-rang.
+        for (cause in listOf(BypassCause.FSI_REVOKED, BypassCause.NOTIFICATIONS_OFF)) {
+            assertTrue(cause.standing)
+            assertFalse(BypassRules.alreadyCountedToday(cause, recordedToday = false))
+            assertTrue(BypassRules.alreadyCountedToday(cause, recordedToday = true))
+        }
+    }
+
+    @Test
+    fun eventCausesStillCountEveryTime() {
+        // Each suspend, admin removal or killed ring is a fresh act.
+        for (cause in listOf(BypassCause.SUSPENDED, BypassCause.ADMIN_REMOVED, BypassCause.RING_KILLED)) {
+            assertFalse(cause.standing)
+            assertFalse(BypassRules.alreadyCountedToday(cause, recordedToday = true))
+        }
+    }
 }

@@ -6,12 +6,20 @@ import android.os.Build
 import android.util.Log
 import java.time.LocalDate
 
-/** How the alarm was got around; [wire] is the `bypass` event's `cause`. */
-enum class BypassCause(val wire: String) {
+/**
+ * How the alarm was got around; [wire] is the `bypass` event's `cause`.
+ *
+ * [standing] marks a cause read from a state that stays put (a permission
+ * switched off), not an event: every launch sees it again, so it counts once
+ * a day. Without that, leaving a live session and coming back re-rang and
+ * re-penalised on every return (Pixel 6a, 2026-12-02: full-screen intents
+ * off, swipe up mid-session -> ring).
+ */
+enum class BypassCause(val wire: String, val standing: Boolean = false) {
     SUSPENDED("suspended"),
     ADMIN_REMOVED("admin_removed"),
-    FSI_REVOKED("fsi_revoked"),
-    NOTIFICATIONS_OFF("notifications_off"),
+    FSI_REVOKED("fsi_revoked", standing = true),
+    NOTIFICATIONS_OFF("notifications_off", standing = true),
     RING_KILLED("ring_killed"),
 }
 
@@ -24,6 +32,15 @@ object BypassRules {
     /** The same cause recorded less than [windowMs] ago. */
     fun isRepeat(last: Pair<String, Long>?, cause: String, now: Long, windowMs: Long): Boolean =
         last != null && last.first == cause && now - last.second in 0 until windowMs
+
+    /**
+     * A [BypassCause.standing] cause already recorded today: the same
+     * switched-off permission seen again on a later launch, not a new bypass.
+     * Persisted (unlike [isRepeat]'s in-memory window), so a process death
+     * between the leave and the return cannot make it count twice.
+     */
+    fun alreadyCountedToday(cause: BypassCause, recordedToday: Boolean): Boolean =
+        cause.standing && recordedToday
 
     /** Today's ring fired, was never dismissed, no session is live, and nothing is ringing now. */
     fun ringKilled(
@@ -79,6 +96,15 @@ object Bypass {
             EventLog.append(context, "bypass_ignored", mapOf("cause" to cause.wire))
             return false
         }
+        if (BypassRules.alreadyCountedToday(cause, RingWatch.bypassCauseOn(context, cause, today))) {
+            Log.i(TAG, "bypass: ${cause.wire} still in place; already counted today")
+            EventLog.append(
+                context,
+                "bypass_ignored",
+                mapOf("cause" to cause.wire, "reason" to "already_counted_today"),
+            )
+            return true
+        }
         val now = System.currentTimeMillis()
         if (BypassRules.isRepeat(lastRecorded, cause.wire, now, REPEAT_WINDOW_MS)) {
             Log.i(TAG, "bypass: ${cause.wire} again within a minute; already recorded")
@@ -87,6 +113,7 @@ object Bypass {
         lastRecorded = cause.wire to now
         Log.w(TAG, "bypass: ${cause.wire}")
         RingWatch.markBypass(context, today)
+        RingWatch.markBypassCause(context, cause, today)
         EventLog.append(
             context,
             "bypass",

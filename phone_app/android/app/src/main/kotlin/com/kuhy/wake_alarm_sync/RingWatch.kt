@@ -34,6 +34,7 @@ object RingWatch {
     private const val KEY_DISMISSED_DATES = "dismissed_dates"
     private const val KEY_SKIPPED_PREFIX = "skipped_dates_"
     private const val KEY_BYPASS_DATES = "bypass_dates"
+    private const val KEY_BYPASS_CAUSE_PREFIX = "bypass_cause_dates_"
 
     // Written only by builds that have [Bypass], next to KEY_FIRED_DATE. A
     // ring fired by an older build (11-22: paused, never dismissed) must not
@@ -69,6 +70,15 @@ object RingWatch {
     fun markBypass(context: Context, day: LocalDate) {
         DateHistory.add(prefs(context), KEY_BYPASS_DATES, day)
     }
+
+    /** Latches that [cause] was counted as a bypass on [day]; see [BypassRules.alreadyCountedToday]. */
+    fun markBypassCause(context: Context, cause: BypassCause, day: LocalDate) {
+        DateHistory.add(prefs(context), KEY_BYPASS_CAUSE_PREFIX + cause.wire, day)
+    }
+
+    /** Whether [cause] was counted as a bypass on [day]. */
+    fun bypassCauseOn(context: Context, cause: BypassCause, day: LocalDate): Boolean =
+        DateHistory.contains(prefs(context), KEY_BYPASS_CAUSE_PREFIX + cause.wire, day)
 
     /** Whether a bypass was recorded on [day]. */
     fun bypassOn(context: Context, day: LocalDate): Boolean =
