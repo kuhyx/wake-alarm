@@ -8,6 +8,27 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
+/** Pure routing decision for [AlarmActivity]; unit-tested without an Activity. */
+object AlarmRoute {
+    /** Dart route the ring screen is registered under in main.dart. */
+    const val RING_ROUTE = "/ring"
+
+    /**
+     * Resolves the initial Dart route for [AlarmActivity]:
+     * a sounding ring always wins; otherwise a live session for today
+     * routes to `/session` even if the intent omitted [SessionNotice.EXTRA_ROUTE].
+     */
+    fun initialRoute(
+        ringing: Boolean,
+        sessionLive: Boolean,
+        extraRoute: String?,
+    ): String = when {
+        ringing -> RING_ROUTE
+        sessionLive -> SessionNotice.SESSION_ROUTE
+        else -> extraRoute ?: RING_ROUTE
+    }
+}
+
 /**
  * The dismiss screen, launched by the full-screen intent over the lockscreen.
  *
@@ -16,9 +37,6 @@ import io.flutter.plugin.common.MethodChannel
  * straight to the Dart ring screen.
  */
 class AlarmActivity : FlutterActivity() {
-
-    /** Dart route the ring screen is registered under in main.dart. */
-    private val ringRoute = "/ring"
 
     /**
      * The ring by default; the session checklist only when asked for by
@@ -29,10 +47,12 @@ class AlarmActivity : FlutterActivity() {
      * creation -- a live `singleInstance` instance just comes forward on
      * whatever screen Dart is showing, which is the right thing.
      */
-    override fun getInitialRoute(): String {
-        if (AlarmService.running) return ringRoute
-        return intent?.getStringExtra(SessionNotice.EXTRA_ROUTE) ?: ringRoute
-    }
+    override fun getInitialRoute(): String =
+        AlarmRoute.initialRoute(
+            ringing = AlarmService.running,
+            sessionLive = SessionNotice.isLiveToday(this),
+            extraRoute = intent?.getStringExtra(SessionNotice.EXTRA_ROUTE),
+        )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // showWhenLocked/turnScreenOn are also set as manifest attributes; the

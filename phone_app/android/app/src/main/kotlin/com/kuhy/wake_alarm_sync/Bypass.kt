@@ -25,9 +25,13 @@ object BypassRules {
     fun isRepeat(last: Pair<String, Long>?, cause: String, now: Long, windowMs: Long): Boolean =
         last != null && last.first == cause && now - last.second in 0 until windowMs
 
-    /** Today's ring fired, was never dismissed, and nothing is ringing now. */
-    fun ringKilled(firedToday: Boolean, dismissedToday: Boolean, ringing: Boolean): Boolean =
-        firedToday && !dismissedToday && !ringing
+    /** Today's ring fired, was never dismissed, no session is live, and nothing is ringing now. */
+    fun ringKilled(
+        firedToday: Boolean,
+        dismissedToday: Boolean,
+        ringing: Boolean,
+        sessionLive: Boolean = false,
+    ): Boolean = firedToday && !dismissedToday && !ringing && !sessionLive
 
     /**
      * Whether this bypass's ring is a new session re-ring to name for it.
@@ -120,12 +124,13 @@ object Bypass {
         }
     }
 
-    /** On a launch or boot: today's ring fired, undismissed, and is not ringing. */
+    /** On a launch or boot: today's ring fired, undismissed, no session live, and is not ringing. */
     fun checkRingKilled(context: Context) {
         val killed = BypassRules.ringKilled(
             firedToday = RingWatch.firedToday(context),
             dismissedToday = RingWatch.dismissedOn(context, LocalDate.now()),
             ringing = AlarmService.running,
+            sessionLive = SessionNotice.isLiveToday(context),
         )
         if (killed) record(context, BypassCause.RING_KILLED)
     }

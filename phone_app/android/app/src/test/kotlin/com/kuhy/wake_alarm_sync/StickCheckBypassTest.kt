@@ -103,6 +103,30 @@ class StickCheckBypassTest {
         assertFalse(BypassRules.ringKilled(firedToday = true, dismissedToday = false, ringing = true))
         assertFalse(BypassRules.ringKilled(firedToday = true, dismissedToday = true, ringing = false))
         assertFalse(BypassRules.ringKilled(firedToday = false, dismissedToday = false, ringing = false))
+        assertFalse(
+            BypassRules.ringKilled(
+                firedToday = true,
+                dismissedToday = false,
+                ringing = false,
+                sessionLive = true,
+            ),
+        )
+    }
+
+    @Test
+    fun leavingOrRelaunchingDuringALiveSessionRoutesToSessionNotRing() {
+        assertEquals(
+            SessionNotice.SESSION_ROUTE,
+            AlarmRoute.initialRoute(ringing = false, sessionLive = true, extraRoute = null),
+        )
+        assertEquals(
+            AlarmRoute.RING_ROUTE,
+            AlarmRoute.initialRoute(ringing = true, sessionLive = true, extraRoute = SessionNotice.SESSION_ROUTE),
+        )
+        assertEquals(
+            AlarmRoute.RING_ROUTE,
+            AlarmRoute.initialRoute(ringing = false, sessionLive = false, extraRoute = null),
+        )
     }
 
     @Test
