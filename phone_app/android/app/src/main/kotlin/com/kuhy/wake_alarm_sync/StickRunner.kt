@@ -37,6 +37,7 @@ object StickRunner {
                 checkedThrough = StickStore.checkedThrough(context),
                 ringSkippedOn = { RingWatch.skippedOn(context, it) },
                 bypassOn = { RingWatch.bypassOn(context, it) },
+                bypassClearedOn = { EventLog.bypassClearedOn(context, it) },
             ),
         )
         for ((day, verdict) in run.verdicts) {
@@ -49,6 +50,12 @@ object StickRunner {
         }
         if (run.state != before) StickStore.save(context, run.state)
         StickStore.setCheckedThrough(context, run.checkedThrough)
+        // A penalised bypass the challenges were done again after: lift the
+        // lockdown it bought (StickCheck undid the streak and the date).
+        if (run.lift) {
+            WorkdayStick.sendLift(context)
+            EventLog.append(context, "lift_sent", mapOf("reason" to "bypass_forgiven"))
+        }
         // A missed day whose lockdown already ended (caught up days later)
         // still counts toward the streak, but nothing is sent for it. A day
         // already penalised sends its lockdown again ([StickRun.resend]).

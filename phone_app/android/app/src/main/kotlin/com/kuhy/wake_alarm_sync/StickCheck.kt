@@ -13,6 +13,8 @@ enum class StickVerdict(val wire: String, val final: Boolean = true) {
     ESCAPED("escaped"),
     ALREADY_PENALISED("already_penalised"),
     DISMISSED("dismissed"),
+    /** A bypass the full dismiss sequence was completed after: no miss. */
+    FORGIVEN("forgiven"),
     TOO_EARLY("too_early", final = false),
     MISS("miss"),
 }
@@ -52,6 +54,13 @@ data class StickInputs(
      * any ringing day, stick day or not (2026-11-22).
      */
     val bypassOn: (LocalDate) -> Boolean = { false },
+    /**
+     * Whether the full dismiss sequence was completed after the newest
+     * bypass of a day -- the PC's rule (`bypass_on` in
+     * `_enforcement_payload.py`), read from the same [EventLog]. Doing the
+     * challenges again settles the bypass (2026-12-02).
+     */
+    val bypassClearedOn: (LocalDate) -> Boolean = { false },
 )
 
 /** One day's verdict within a run. */
@@ -69,6 +78,12 @@ data class StickRun(
     val signalUntil: LocalDate?,
     /** [signalUntil] repeats a lockdown already bought, not a new miss's. */
     val resend: Boolean = false,
+    /**
+     * A penalised day was forgiven ([StickVerdict.FORGIVEN]): lift the
+     * lockdown it bought. Sent before [signalUntil], so a later miss in the
+     * same run still wins.
+     */
+    val lift: Boolean = false,
 )
 
 /**
@@ -76,7 +91,9 @@ data class StickRun(
  * so every rule here is checkable in isolation.
  *
  * A **bypass** ([StickInputs.bypassOn]) is a miss on any day that is neither
- * free nor sick, at once and whatever the dismiss did afterwards.
+ * free nor sick, at once -- unless the full dismiss sequence is completed
+ * after it ([StickInputs.bypassClearedOn]): finishing the challenges again
+ * forgives it, and lifts a lockdown it already bought.
  *
  * A **miss** is a stick day (Tue/Wed/Thu, [WorkdayStick.STICK_DAYS]) that is
  * neither a free day nor a sick day (now, or when its ring stood down), whose alarm passed by at least [Stakes.STICK_GRACE_MINUTES]
@@ -110,6 +127,7 @@ object StickCheck {
         var state = inputs.state
         var signal: LocalDate? = null
         var resend = false
+        var lift = false
         val checked = inputs.checkedThrough
         var day = if (checked == null) {
             today
@@ -123,6 +141,10 @@ object StickCheck {
             verdicts += DayVerdict(day, verdict)
             if (verdict == StickVerdict.MISS) {
                 signal = next.lockedThrough?.takeIf { !it.isBefore(today) }
+                resend = false
+            } else if (verdict == StickVerdict.FORGIVEN && state.lastMiss == day) {
+                lift = true
+                signal = null
                 resend = false
             } else if (verdict == StickVerdict.ALREADY_PENALISED) {
                 // The one signal may never have landed (focus-owner not
@@ -138,7 +160,7 @@ object StickCheck {
             day = day.plusDays(1)
         }
         val settled = if (verdicts.last().verdict.final) today else today.minusDays(1)
-        return StickRun(verdicts, state, maxOf(settled, checked ?: settled), signal, resend)
+        return StickRun(verdicts, state, maxOf(settled, checked ?: settled), signal, resend, lift)
     }
 
     /** One day's verdict and the state after it; [now] is when it is judged. */
@@ -162,8 +184,14 @@ object StickCheck {
         // A dismissed or escaped stick day breaks the chain: the streak
         // shown and synced drops to 0 (a lockdown already sent stays).
         if (inputs.escapedOn(day)) return StickVerdict.ESCAPED to state.copy(streak = 0)
+        // The challenges done again after a bypass forgive it. A day it had
+        // already penalised is undone: no streak, no lockdown (the run lifts).
+        if (inputs.bypassOn(day) && inputs.bypassClearedOn(day)) {
+            val undone = if (state.lastMiss == day) StickState() else state.copy(streak = 0)
+            return StickVerdict.FORGIVEN to undone
+        }
         if (state.lastMiss == day) return StickVerdict.ALREADY_PENALISED to state
-        // A bypass is a miss at once, and a later dismiss does not undo it.
+        // A bypass is a miss at once; only a dismiss after it undoes it (above).
         if (inputs.bypassOn(day)) {
             return StickVerdict.MISS to afterMiss(day, state, inputs.standsDown, inputs.bypassOn)
         }

@@ -72,7 +72,9 @@ object BypassRules {
  * notifications or the full-screen intent switched off, or the ring killed.
  *
  * A bypass is a miss on any ringing day ([StickCheck]), so it locks the phone
- * down through the next day and stacks the streak. It is published at once
+ * down through the next day and stacks the streak -- until the full dismiss
+ * sequence is completed after it, which forgives it and lifts that lockdown
+ * ([BypassClearance], the PC's own rule). It is published at once
  * (the `bypass` phone event), so the PC rings until a fresh dismiss, and the
  * phone rings again: the morning goes on as if the bypass never happened,
  * one re-ring richer when a session was live.

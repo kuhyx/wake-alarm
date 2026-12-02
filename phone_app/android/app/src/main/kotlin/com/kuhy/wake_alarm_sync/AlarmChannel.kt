@@ -159,6 +159,9 @@ object AlarmChannel {
                 RingWatch.markDismissed(context)
                 StickRunner.onDismissed(context)
                 EventLog.append(context, "dismissed")
+                // After the event is logged: a dismiss following today's
+                // bypass forgives it, and this run lifts its lockdown now.
+                StickRunner.run(context, "dismissed")
                 result.success(null)
             }
             else -> if (!EnforcementChannel.handleCall(context, call, result)) {

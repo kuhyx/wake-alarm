@@ -5,6 +5,7 @@ import android.util.Log
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
+import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
@@ -51,6 +52,31 @@ object EventLog {
         } catch (e: JSONException) {
             Log.w(TAG, "event $kind not logged", e)
         }
+    }
+
+    /**
+     * Whether a `dismissed` was logged after the newest `bypass` of [day] --
+     * the full dismiss sequence done again, which settles the bypass. The
+     * rule is [BypassClearance.cleared]; this only reads the log.
+     */
+    @Synchronized
+    fun bypassClearedOn(context: Context, day: LocalDate): Boolean {
+        val log = read(context)
+        val events = (0 until log.length()).mapNotNull { i ->
+            val event = log.optJSONObject(i) ?: return@mapNotNull null
+            BypassClearance.Logged(
+                kind = event.optString("kind"),
+                at = parseOrNull(event.optString("at")),
+                date = event.optJSONObject("data")?.optString("date")?.takeIf { it.isNotEmpty() },
+            )
+        }
+        return BypassClearance.cleared(events, day.toString())
+    }
+
+    private fun parseOrNull(at: String): OffsetDateTime? = try {
+        OffsetDateTime.parse(at)
+    } catch (e: DateTimeParseException) {
+        null
     }
 
     /** The whole log as a JSON array string, newest first. */
