@@ -1,0 +1,17 @@
+# Repo-local dependency-freshness exceptions. Adds to the fleet-wide file in
+# kuhyx/utils; an entry here for the same ecosystem:package overrides it.
+
+exceptions:
+  - ecosystem: pub
+    package: material_ui
+    pinned: "1.11.1"
+    latest_known: "1.12.0"
+    reason: >-
+      sync_settings_ui (git pin kuhyx/utils sync_settings_ui-v0.8.6, the newest
+      tag) declares material_ui 1.11.1 exactly, so 1.12.0 cannot resolve in
+      phone_app (pub: sync_settings_ui from git is forbidden). The fix is a new
+      sync_settings_ui release in kuhyx/utils that accepts material_ui 1.12.0,
+      which this repo cannot make. Re-check when a newer sync_settings_ui tag
+      exists.
+    blocked_by: "sync_settings_ui-v0.8.6 (kuhyx/utils) pins material_ui 1.11.1"
+    expires: "2027-02-01"

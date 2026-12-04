@@ -214,7 +214,7 @@ class _SessionScreenState extends State<SessionScreen> {
     await _store.archive(session);
     // The start publish may still be in flight; two pushes on one local log
     // must not overlap.
-    await (_startPublish ?? Future<String>.value(''));
+    await (_startPublish ?? Future<String>.syncValue(''));
     final message = await _publish();
     sessionLog(
       'finished ${session.outcome.name} re-rings=${session.reRings}: $message',

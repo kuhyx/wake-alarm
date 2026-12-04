@@ -1,7 +1,8 @@
 // Framework material, for its MaterialLocalizations delegate only: material_ui
 // ships its own MaterialLocalizations type, so crdt_sync_flutter's dialogs
-// (framework `showDialog`) found none and threw a null check.
-// ignore: deprecated_member_use, the only source of the framework delegate.
+// (framework `showDialog`) found none and threw a null check. It is the
+// only source of the framework delegate.
+// ignore: deprecated_member_use, migrate_design_widgets
 import 'package:flutter/material.dart' as fw show DefaultMaterialLocalizations;
 import 'package:material_ui/material_ui.dart';
 
