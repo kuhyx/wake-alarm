@@ -18,4 +18,4 @@ pytest-randomly==5.1.0
 pytest-sugar==1.1.1
 pytest-xdist==3.8.0
 ruff==0.17.6
-sickdays @ git+https://github.com/kuhyx/utils@sickdays-v0.5.9#subdirectory=sickdays
+sickdays @ git+https://github.com/kuhyx/utils@sickdays-v0.5.10#subdirectory=sickdays

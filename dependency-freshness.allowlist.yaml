@@ -15,3 +15,38 @@ exceptions:
       exists.
     blocked_by: "sync_settings_ui-v0.8.6 (kuhyx/utils) pins material_ui 1.11.1"
     expires: "2027-02-01"
+  - ecosystem: pub
+    package: sync_settings_ui
+    pinned: "0.8.6"
+    latest_known: "0.8.7"
+    reason: >-
+      sync_settings_ui-v0.8.7 requires material_ui 1.12.0, but
+      github_device_auth-v0.5.1 (latest tag) requires material_ui 1.11.1.
+      Both are git-pinned in phone_app/pubspec.yaml and cannot coexist with
+      different material_ui versions. A new github_device_auth release accepting
+      material_ui 1.12.0 is needed first.
+    blocked_by: "github_device_auth-v0.5.1 (kuhyx/utils) pins material_ui 1.11.1"
+    expires: "2027-02-01"
+  - ecosystem: gittag
+    package: sync_settings_ui
+    pinned: "0.8.6"
+    reason: >-
+      sync_settings_ui-v0.8.7 (kuhyx/utils) pins material_ui 1.12.0 which
+      conflicts with github_device_auth-v0.5.1 (the latest git tag) that
+      requires material_ui 1.11.1. Both are git-pinned in
+      phone_app/pubspec.yaml and cannot coexist with different material_ui
+      versions. A new github_device_auth release accepting material_ui 1.12.0
+      is needed first.
+    blocked_by: "sync_settings_ui-v0.8.7 (kuhyx/utils) pins material_ui 1.12.0"
+    expires: "2027-02-01"
+  - ecosystem: gittag
+    package: kuhy-credit
+    pinned: "0.3.2"
+    latest_known: "0.3.3"
+    reason: >-
+      freedays-v0.4.4 (pulled by sickdays-v0.5.10) depends on
+      kuhy-credit-v0.3.2 exactly, so kuhy-credit-v0.3.3 creates conflicting
+      URLs in requirements.txt and fails `uv pip install -r requirements.txt`.
+      A new freedays release accepting kuhy-credit-v0.3.3 is needed first.
+    blocked_by: "freedays-v0.4.4 (kuhyx/utils) pins kuhy-credit-v0.3.2"
+    expires: "2027-02-01"
