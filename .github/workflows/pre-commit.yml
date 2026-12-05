@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 jobs:
-  # mypy and pylint check the whole repo and are the two slowest hooks, so
+  # ty and pylint check the whole repo and are the two slowest hooks, so
   # each gets its own runner and the other hooks share a third; the workflow
   # takes as long as the slowest group rather than the sum.
   pre-commit:

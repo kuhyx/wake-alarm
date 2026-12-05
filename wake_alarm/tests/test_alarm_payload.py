@@ -22,6 +22,7 @@ from wake_alarm._alarm_payload import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
     from pathlib import Path
 
 
@@ -60,7 +61,7 @@ def fallback_files(tmp_path: Path) -> tuple[Path, Path]:
 @pytest.fixture(autouse=True)
 def _patch_paths(
     config_file: Path, cache_file: Path, fallback_files: tuple[Path, Path]
-) -> None:
+) -> Iterator[None]:
     """Redirect every on-disk path into tmp_path for every test."""
     with (
         patch("wake_alarm._sync_token.SYNC_CONFIG_FILE", config_file),

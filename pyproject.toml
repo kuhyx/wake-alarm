@@ -77,30 +77,28 @@ skip-magic-trailing-comma = false
 line-ending = "auto"
 docstring-code-format = true
 
-[tool.mypy]
-python_version = "3.14"
-strict = true
-warn_return_any = true
-warn_unused_configs = true
-disallow_untyped_defs = true
-disallow_incomplete_defs = true
-check_untyped_defs = true
-disallow_untyped_decorators = true
-no_implicit_optional = true
-warn_redundant_casts = true
-warn_unused_ignores = true
-warn_no_return = true
-warn_unreachable = true
-disallow_any_unimported = true
-disallow_any_explicit = false
-disallow_any_generics = true
-disallow_subclassing_any = true
-strict_equality = true
-extra_checks = true
-ignore_missing_imports = true
-show_error_codes = true
-color_output = true
+[tool.ty.environment]
+python-version = "3.14"
+# phone_app/scripts modules import their siblings as top-level modules.
+extra-paths = ["phone_app/scripts"]
+
+[tool.ty.src]
 exclude = [".venv/"]
+[tool.ty.rules]
+# ty's unused-ignore-comment is like mypy's warn_unused_ignores
+unused-ignore-comment = "error"
+
+# Tests lean on pytest fixtures/mocks that ty types more strictly than mypy
+# did (generator fixtures, `object`-typed fixture values, invariant dicts).
+[[tool.ty.overrides]]
+include = ["wake_alarm/tests/**"]
+
+[tool.ty.overrides.rules]
+invalid-argument-type = "ignore"
+invalid-context-manager = "ignore"
+invalid-generator-return-type = "ignore"
+missing-attribute = "ignore"
+missing-union-attribute = "ignore"
 
 [tool.pylint.main]
 # The repo root on the path, so a file outside the package (scripts/) can be

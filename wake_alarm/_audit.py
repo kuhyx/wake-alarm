@@ -45,6 +45,8 @@ from wake_alarm._sync_transport import fetch_firebase_logs
 from wake_alarm._workday_penalty import issued_date
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from wake_alarm._enforcement_records import PhoneEvent
 
 _MARK = {True: "[x]", False: "[ ]", None: "[-]"}
@@ -100,7 +102,7 @@ def _shown(ev: Evidence, at: datetime, phone: PhoneEvent | None = None) -> bool:
     return phone is not None and phone.data.get("date") == ev.day.isoformat()
 
 
-def _row(at: datetime, source: str, name: str, data: dict[str, object]) -> str:
+def _row(at: datetime, source: str, name: str, data: Mapping[str, object]) -> str:
     """One ``| time | source | event | details |`` row."""
     detail = ", ".join(f"{k}={v}" for k, v in sorted(data.items()))
     return f"| {at:%m-%d %H:%M:%S} | {source} | {name} | {detail} |"

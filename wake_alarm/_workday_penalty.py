@@ -27,6 +27,7 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta
 import json
 import logging
+from typing import TYPE_CHECKING
 
 import freedays
 from gatelock.log_integrity import compute_entry_hmac
@@ -36,6 +37,9 @@ from wake_alarm._events import emit
 from wake_alarm._session_policy import NONE_OUTCOME
 from wake_alarm._sick import alarm_stands_down, alarm_stands_down_synced
 
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
 _logger = logging.getLogger(__name__)
 
 
@@ -44,7 +48,7 @@ def is_stick_day(day: date) -> bool:
     return freedays.is_workday(day)
 
 
-def is_workday_miss(entry: dict[str, object], now: datetime) -> bool:
+def is_workday_miss(entry: Mapping[str, object], now: datetime) -> bool:
     """Whether today's session entry is a genuine miss, not just late.
 
     ``failed`` is always a miss. ``none`` is only a miss once its own grace

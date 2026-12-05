@@ -54,7 +54,7 @@ from wake_alarm._workday_penalty import cancel_for_sick_day as _cancel_for_sick_
 from wake_alarm._workday_penalty import maybe_apply as _maybe_apply_workday_penalty
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
 
 _logger = logging.getLogger(__name__)
 
@@ -160,7 +160,7 @@ def refresh(
     return entry
 
 
-def describe(entry: dict[str, object], now: datetime) -> str:
+def describe(entry: Mapping[str, object], now: datetime) -> str:
     """One line a human can read off ``--show``."""
     until = entry.get("exempt_until")
     if not isinstance(until, str):

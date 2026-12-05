@@ -49,6 +49,10 @@ def python_pool(root: Path) -> Path:
 def reading(pool: Path) -> dict[str, object]:
     """Every semantic view of a pool that a gate or the picker relies on."""
     log = load(pool)
+    marked = freedays.lookup(date(2026, 9, 12), log_path=pool)
+    if marked is None:
+        msg = "the oracle pool lost the day it just marked"
+        raise AssertionError(msg)
     return {
         "remaining": remaining(log, 2026),
         "spent": [d.isoformat() for d in spent_days_in_year(log, 2026)],
@@ -56,7 +60,7 @@ def reading(pool: Path) -> dict[str, object]:
         "is_free_day": {
             d.isoformat(): freedays.is_free_day(d, log_path=pool) for d in DAYS
         },
-        "reason": freedays.lookup(date(2026, 9, 12), log_path=pool).reason,
+        "reason": marked.reason,
     }
 
 
