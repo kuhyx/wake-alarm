@@ -1,4 +1,7 @@
 lang: en
+# Agent prompt, not prose for people.
+exclude:
+  - DOCS-verify-and-fix-prompt.md
 terms:
   alarm:
     forms: [alarm, alarms]
