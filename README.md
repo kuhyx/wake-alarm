@@ -1,68 +1,86 @@
-# wake_alarm
+# The phone wakes you, and `wake_alarm` starts your day
 
-**The phone is the alarm.** `phone_app/` arms and rings it, and getting past it
-means walking between two NFC tags and answering three questions. This repo's
-Python half no longer wakes anyone: all it does is read the alarm time the
-phone published and start the morning routine (the workout lock) at that time.
+**The phone holds the alarm.**
+The `phone_app/` code sets the alarm and rings it.
+You stop it with a walk from one NFC tag to a second tag.
+Then you solve three challenges.
+The Python half of this repo does not wake you now.
+It just reads the alarm time that the phone posts.
+At that time, it starts the first job of your day: the workout lock.
 
-## The dismiss sequence
+## You pass these steps to stop the alarm
 
-Strict, ordered, and latched — every stage required, and a stage once passed
-never reverts:
+- The app sets the steps in one strict line.
+- You must pass each step.
+- The app keeps each step that you pass, for good.
 
 ```
 tag 1  ->  25 steps + 2 min  ->  tag 2  ->  3 challenges
 ```
 
-The two tags must be *distinct* and live in different rooms; the same id in
-both slots is refused at registration. Answers are cumulative, so a wrong one
-costs the attempt and nothing else.
+- Each tag needs its own code and its own room.
+- If you add the same code in both slots, the app turns it down.
+- The app keeps each right pick that you make.
+- So a wrong pick costs you that one try and nothing else.
 
-**One fallback, deliberately narrow.** After 5 minutes of ringing — or
-immediately if NFC is off or fewer than two tags are registered — the two *tag*
-stages are skipped and the challenge count rises to 6. The walk is never
-skipped. Without a hatch of some kind, a dead tag at 06:00 leaves an alarm that
-cannot be switched off at all.
+**The app has one way out, and it keeps that way small.**
 
-Details, and the things that are a hard crash or a silent no-ring:
-**`DOCS-phone-alarm.md`**.
+- After 5 minutes of rings, the app skips the two tag steps.
+- It skips them at once when NFC is off.
+- It skips them at once when the app knows less than two tags.
+- Then the app asks 6 challenges, not 3.
+- The app never skips the walk.
+- The way out has a clear goal.
+- A dead tag at 06:00 would leave an alarm that you cannot stop.
 
-## The PC half
+**`DOCS-phone-alarm.md`** gives the full facts.
+It also lists the flaws that crash the app hard.
+It lists the flaws that make the phone skip the ring with no sign.
 
-A per-minute systemd user timer (`wake-alarm-trigger.timer`) reads the alarm
-the phone published through the shared `crdt_sync` transport, and at that time
-starts `morning-routine.service`, which runs the workout lock. It records a
-once-per-day latch so the rest of the catch-up window does not restart it.
+## The PC half starts the first job of your day
 
-That is all it does. There is no alarm window, no audio, no smart plug, no
-`rtcwake`, and no `shutdown` wrapper.
+The systemd user timer `wake-alarm-trigger.timer` runs a check each minute.
+The check reads the alarm time that the phone posts.
+It gets that time through the shared `crdt_sync` path.
+At that time, the check starts the `morning-routine.service` job.
+That job runs the workout lock.
+The check sets a flag once per day.
+That flag stops a new start in the rest of the catch-up span.
 
-## Install
+The PC half does just that.
+It has no alarm window, no sound, and no smart plug.
+It has no `rtcwake` and no wrap script for `shutdown`.
 
-```bash
-bash install.sh      # trigger timer
-bash uninstall.sh    # removes it, and any retired waking machinery
-```
-
-`install.sh` installs the package into system Python's user site-packages (the
-units run `/usr/bin/python` directly, not a venv — see `CLAUDE.md`) and enables
-the timer. It also clears the retired pieces an older install left behind,
-notably `/usr/local/bin/shutdown`, which is root-owned and would otherwise keep
-turning `shutdown now` into a hibernate forever.
-
-Reading the phone's alarm uses the shared `~/.config/crdt-sync/firebase.json`.
-The GitHub mirror (fallback only) needs a `repo`-scoped token at
-`~/.config/wake_alarm/sync.json` as `{"token": "..."}`.
-
-## Usage
+## These steps install the timer
 
 ```bash
-python -m wake_alarm._sync --show        # what alarm time the PC resolves
-python -m wake_alarm._trigger --dry-run  # what the next tick would do
-journalctl --user -fu wake-alarm-trigger.service  # watch it live
+bash install.sh      # it installs the timer
+bash uninstall.sh    # it drops the timer and all the old parts that woke you
 ```
 
-## Development
+`install.sh` puts the package in the user `site-packages` of the Python in `/usr/bin`.
+The systemd jobs run `/usr/bin/python` straight, and they skip each `venv`.
+`CLAUDE.md` tells you why.
+Then the script starts the timer.
+It also clears the old parts that an old install left.
+Root owns one such part, `/usr/local/bin/shutdown`.
+If that part stays, it turns each `shutdown now` into a sleep to disk.
+It does that for good.
+
+The check reads the phone alarm with the shared `~/.config/crdt-sync/firebase.json` file.
+The check reads the GitHub mirror only as a last step.
+The GitHub mirror needs a key with the `repo` scope.
+It reads that key from `~/.config/wake_alarm/sync.json` as `{"token": "..."}`.
+
+## These calls show what the timer does
+
+```bash
+python -m wake_alarm._sync --show        # it shows the alarm time that the PC finds
+python -m wake_alarm._trigger --dry-run  # it shows what the next tick would do
+journalctl --user -fu wake-alarm-trigger.service  # you watch the job live
+```
+
+## These steps build and test the code
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -r requirements.txt
@@ -71,8 +89,13 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt
 cd phone_app && flutter test && flutter analyze
 ```
 
-The dev venv lacks `gatelock`, so anything importing `_state` (including
-`_trigger`) needs `/usr/bin/python3`, not `.venv/bin/python`.
+The `venv` for tests has no `gatelock` tool.
+So each file that loads `_state` must use `/usr/bin/python3`.
+The `_trigger` file needs it too.
+Those files cannot use `.venv/bin/python`.
 
-See `CLAUDE.md` for the sync resolution chain, the cross-repo coupling to
-`morning_routine`, and production deployment gotchas.
+`CLAUDE.md` gives you more facts:
+
+- It shows the chain of steps that finds the alarm time.
+- It shows how this repo ties to the `morning_routine` repo.
+- It lists the traps of a real deploy.

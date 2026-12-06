@@ -1,0 +1,20 @@
+lang: en
+terms:
+  alarm:
+    forms: [alarm, alarms]
+    means: The alarm rings the phone at the time that you set.
+  timer:
+    forms: [timer, timers]
+    means: A timer in systemd starts a job at set times.
+  challenge:
+    forms: [challenge, challenges]
+    means: A challenge asks you a short task that you must solve.
+  workout:
+    forms: [workout]
+    means: The workout lock keeps the PC locked until you train.
+  mirror:
+    forms: [mirror]
+    means: The GitHub mirror keeps a spare copy of the alarm time.
+names:
+  NFC: An NFC tag sends its code to a phone that you hold near it.
+  systemd: Systemd starts and stops the jobs on this PC.
