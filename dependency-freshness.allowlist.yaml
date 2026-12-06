@@ -39,14 +39,3 @@ exceptions:
       is needed first.
     blocked_by: "sync_settings_ui-v0.8.7 (kuhyx/utils) pins material_ui 1.12.0"
     expires: "2027-02-01"
-  - ecosystem: gittag
-    package: kuhy-credit
-    pinned: "0.3.2"
-    latest_known: "0.3.3"
-    reason: >-
-      freedays-v0.4.4 (pulled by sickdays-v0.5.10) depends on
-      kuhy-credit-v0.3.2 exactly, so kuhy-credit-v0.3.3 creates conflicting
-      URLs in requirements.txt and fails `uv pip install -r requirements.txt`.
-      A new freedays release accepting kuhy-credit-v0.3.3 is needed first.
-    blocked_by: "freedays-v0.4.4 (kuhyx/utils) pins kuhy-credit-v0.3.2"
-    expires: "2027-02-01"
