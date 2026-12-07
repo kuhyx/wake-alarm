@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:wake_alarm_sync/screens/home_history_card.dart';
+import 'package:wake_alarm_sync/screens/ramp_graph_screen.dart';
 import 'package:wake_alarm_sync/screens/stakes_card.dart';
+import 'package:wake_alarm_sync/ui/motion_route.dart';
 
-/// The two detail tiles under the alarm time: today's stakes and the last
-/// week of mornings.
+/// The detail tiles under the alarm time: today's stakes, the last week of
+/// mornings, and the ramp graph.
 ///
 /// The home screen fits one phone screen with no scrolling, so these cards
 /// moved behind a tap instead of stacking under the control. Each opens its
@@ -55,6 +57,19 @@ class HomeTiles extends StatelessWidget {
             ),
           ),
         ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: _Tile(
+            key: const Key('home-tile-graph'),
+            icon: Icons.show_chart,
+            semanticLabel: 'Ramp graph',
+            // A full screen, not a sheet: the chart needs the room.
+            onTap: (context) => Navigator.push<void>(
+              context,
+              appRoute<void>(context, (_) => const RampGraphScreen()),
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -64,13 +79,15 @@ class _Tile extends StatelessWidget {
   const _Tile({
     required this.icon,
     required this.semanticLabel,
-    required this.sheet,
+    this.sheet,
+    this.onTap,
     super.key,
   });
 
   final IconData icon;
   final String semanticLabel;
-  final Widget sheet;
+  final Widget? sheet;
+  final void Function(BuildContext context)? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -80,16 +97,18 @@ class _Tile extends StatelessWidget {
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => showModalBottomSheet<void>(
-          context: context,
-          isScrollControlled: true,
-          builder: (_) => SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: sheet,
-            ),
-          ),
-        ),
+        onTap: () => onTap != null
+            ? onTap!(context)
+            : showModalBottomSheet<void>(
+                context: context,
+                isScrollControlled: true,
+                builder: (_) => SafeArea(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(24),
+                    child: sheet,
+                  ),
+                ),
+              ),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 12),
           child: Column(

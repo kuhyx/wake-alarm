@@ -7,6 +7,7 @@ import 'package:flutter/material.dart' as fw show DefaultMaterialLocalizations;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:wake_alarm_sync/screens/home_screen.dart';
+import 'package:wake_alarm_sync/screens/ramp_graph_screen.dart';
 import 'package:wake_alarm_sync/screens/ring_screen.dart';
 import 'package:wake_alarm_sync/screens/session_screen.dart';
 import 'package:wake_alarm_sync/services/alarm_policy.dart';
@@ -14,6 +15,7 @@ import 'package:wake_alarm_sync/services/alarm_scheduler.dart';
 import 'package:wake_alarm_sync/services/day_pool_refresh.dart';
 import 'package:wake_alarm_sync/services/enforcement_publish.dart';
 import 'package:wake_alarm_sync/services/headless_ring_start.dart';
+import 'package:wake_alarm_sync/services/platform_layer.dart';
 import 'package:wake_alarm_sync/ui/app_name.dart';
 import 'package:wake_alarm_sync/ui/theme.dart';
 
@@ -28,15 +30,21 @@ final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 ///
 /// `ensureInitialized` is required before any MethodChannel call: the
 /// startup re-arm below runs before the first frame.
+///
+/// One entry for every platform: [PlatformLayer.current] decides whether
+/// this build arms the alarm (Android) or only reads and plots (desktop).
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final layer = PlatformLayer.current;
   // The alarm is not opt-in: launching the app is enough to arm it. There is
   // no "set alarm" button to forget, and no cancel to reach for at 02:00 —
   // AlarmPolicy fixes the time (the daily ramp, 08:00 down to 07:00) and
-  // only ever lets it move earlier.
-  final policy = await AlarmPolicy.load();
-  await AlarmScheduler().armSchedule(policy.hour, policy.minute);
-  runApp(const WakeAlarmSyncApp());
+  // only ever lets it move earlier. Desktop has no alarm to arm.
+  if (layer.hasAlarm) {
+    final policy = await AlarmPolicy.load();
+    await layer.scheduler().armSchedule(policy.hour, policy.minute);
+  }
+  runApp(WakeAlarmSyncApp(layer: layer));
 }
 
 /// Headless entry point: the daily alarm starts it natively
@@ -60,7 +68,15 @@ Future<void> poolSyncMain() => runHeadlessPoolSync();
 /// Root application widget.
 class WakeAlarmSyncApp extends StatelessWidget {
   /// Creates a [WakeAlarmSyncApp]; [newScheduler] is the probes' seam.
-  const WakeAlarmSyncApp({super.key, this.newScheduler});
+  const WakeAlarmSyncApp({
+    super.key,
+    this.newScheduler,
+    this.layer = PlatformLayer.android,
+  });
+
+  /// Which half of the app runs: the alarm (Android) or the read-only
+  /// desktop graph. Desktop has no ring, session or enforcement route.
+  final PlatformLayer layer;
 
   /// Builds the platform bridge for the ring and session screens.
   ///
@@ -84,16 +100,25 @@ class WakeAlarmSyncApp extends StatelessWidget {
       ],
       // AlarmActivity sets its initial route to kRingRoute, so the ring screen
       // is what comes up over the lockscreen; the launcher still gets home.
-      routes: <String, WidgetBuilder>{
-        '/': (_) => const HomeScreen(),
-        kRingRoute: (_) => RingScreen(scheduler: newScheduler?.call()),
-        // Reached by pushReplacement from the ring screen, or as
-        // AlarmActivity's initial route when the launcher or the ongoing
-        // notification reopens a live session (SessionNotice.kt). Always
-        // inside AlarmActivity: NFC reader mode and the kept-on screen live
-        // there.
-        kSessionRoute: (_) => SessionScreen(scheduler: newScheduler?.call()),
-      },
+      routes: layer.isDesktop
+          ? <String, WidgetBuilder>{'/': (_) => const RampGraphScreen()}
+          : <String, WidgetBuilder>{
+              '/': (_) => const HomeScreen(),
+              kRingRoute: (_) => RingScreen(scheduler: newScheduler?.call()),
+              // Reached by pushReplacement from the ring screen, or as
+              // AlarmActivity's initial route when the launcher or the
+              // ongoing notification reopens a live session
+              // (SessionNotice.kt). Always inside AlarmActivity: NFC reader
+              // mode and the kept-on screen live there.
+              kSessionRoute: (_) =>
+                  SessionScreen(scheduler: newScheduler?.call()),
+            },
+      // Desktop: any other route (a stray initial route) lands on the
+      // graph, never on an alarm screen.
+      onUnknownRoute: layer.isDesktop
+          ? (_) =>
+                MaterialPageRoute<void>(builder: (_) => const RampGraphScreen())
+          : null,
     );
   }
 }

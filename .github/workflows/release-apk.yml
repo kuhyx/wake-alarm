@@ -38,6 +38,10 @@ jobs:
   release:
     name: release (APK)
     runs-on: ubuntu-latest
+    outputs:
+      # The desktop jobs attach their bundles to the same releases.
+      tag: ${{ steps.pre.outputs.tag }}
+      clean_tag: ${{ steps.clean.outputs.tag }}
     defaults:
       run:
         working-directory: phone_app
@@ -168,6 +172,7 @@ jobs:
           echo "path=$out" >> "$GITHUB_OUTPUT"
 
       - name: Publish the per-commit prerelease
+        id: pre
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -178,11 +183,15 @@ jobs:
             --target "${{ github.sha }}" \
             --title "$tag" \
             --notes "Automated build of ${{ github.sha }} (versionCode ${{ steps.vc.outputs.code }})."
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       # Cut a clean vX.Y.Z the first time a pubspec version is seen. A failing
       # `gh release view` is the "not published yet" signal, which also covers
       # the first-ever run on a repo with no releases.
+      # `tag` is set only when this run created the release, so the desktop
+      # jobs never add files to a release cut by an earlier commit.
       - name: Publish the clean version release
+        id: clean
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -198,3 +207,101 @@ jobs:
             --target "${{ github.sha }}" \
             --title "$tag" \
             --notes "Release $tag (versionCode ${{ steps.vc.outputs.code }})."
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+  # The desktop ramp-graph build (one main.dart; the desktop platform layer
+  # arms nothing). Each OS builds on its own runner and attaches its bundle
+  # to the release the APK job just made. The Desktop OAuth client is baked
+  # in from secrets; a missing secret fails the job rather than shipping a
+  # build that cannot sign in. Windows and macOS are built here but never
+  # launched by anyone; Linux is launched on kuhy's PC.
+  desktop:
+    name: release (${{ matrix.os }} desktop)
+    needs: release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: linux
+            runner: ubuntu-latest
+            asset: wake-alarm-linux-x64.tar.gz
+          - os: windows
+            runner: windows-latest
+            asset: wake-alarm-windows-x64.zip
+          - os: macos
+            runner: macos-latest
+            asset: wake-alarm-macos-unsigned.zip
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: phone_app
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the GTK toolchain
+        if: matrix.os == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config \
+            libgtk-3-dev liblzma-dev libstdc++-12-dev libsecret-1-dev
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.2
+          channel: stable
+          cache: true
+
+      # Never echoed: written to a private file read by --dart-define-from-file.
+      - name: Write the Desktop OAuth client
+        env:
+          DESKTOP_CLIENT_ID: ${{ secrets.DESKTOP_CLIENT_ID }}
+          DESKTOP_CLIENT_SECRET: ${{ secrets.DESKTOP_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -z "$DESKTOP_CLIENT_ID" ] || [ -z "$DESKTOP_CLIENT_SECRET" ]; then
+            echo "::error::DESKTOP_CLIENT_ID/SECRET not set; refusing to publish."
+            exit 1
+          fi
+          umask 077
+          jq -n --arg id "$DESKTOP_CLIENT_ID" --arg sec "$DESKTOP_CLIENT_SECRET" \
+            '{DESKTOP_CLIENT_ID: $id, DESKTOP_CLIENT_SECRET: $sec}' \
+            > "$RUNNER_TEMP/desktop_client.json"
+
+      - run: flutter pub get
+
+      - name: Build
+        run: |
+          flutter build ${{ matrix.os }} --release \
+            --dart-define-from-file="$RUNNER_TEMP/desktop_client.json"
+
+      - name: Shred the client file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/desktop_client.json"
+
+      - name: Pack
+        run: |
+          set -euo pipefail
+          out="$GITHUB_WORKSPACE/${{ matrix.asset }}"
+          case "${{ matrix.os }}" in
+            linux)
+              tar -C build/linux/x64/release -czf "$out" bundle ;;
+            windows)
+              (cd build/windows/x64/runner/Release && 7z a -tzip "$out" .) ;;
+            macos)
+              # Unsigned: Gatekeeper needs a right-click "Open" the first time.
+              ditto -c -k --keepParent \
+                build/macos/Build/Products/Release/wake_alarm_sync.app "$out" ;;
+          esac
+
+      - name: Attach to the releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release.outputs.tag }}
+          CLEAN_TAG: ${{ needs.release.outputs.clean_tag }}
+        run: |
+          set -euo pipefail
+          for t in "$TAG" $CLEAN_TAG; do
+            gh release upload "$t" "$GITHUB_WORKSPACE/${{ matrix.asset }}" \
+              --repo "${{ github.repository }}" --clobber
+          done

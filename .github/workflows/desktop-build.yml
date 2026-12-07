@@ -1,0 +1,62 @@
+name: desktop-build
+
+# The desktop half of phone_app (the read-only ramp graph): proves the
+# Linux, Windows and macOS builds still compile on every PR. Plain
+# subosito/flutter-action, not the flutter-setup action, so the GTK
+# toolchain install stays in this file. No secrets: the build without a
+# Desktop client shows "Desktop sign-in not configured", which is fine for
+# a compile check. Publishing lives in release-apk.yml.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'phone_app/**'
+      - '.fvmrc'
+      - '.github/workflows/desktop-build.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'phone_app/**'
+      - '.fvmrc'
+      - '.github/workflows/desktop-build.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: linux
+            runner: ubuntu-latest
+          - os: windows
+            runner: windows-latest
+          - os: macos
+            runner: macos-latest
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: phone_app
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the GTK toolchain
+        if: matrix.os == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config \
+            libgtk-3-dev liblzma-dev libstdc++-12-dev libsecret-1-dev
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.2
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - run: flutter build ${{ matrix.os }} --debug

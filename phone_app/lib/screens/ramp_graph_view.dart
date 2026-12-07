@@ -1,0 +1,188 @@
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+import 'package:wake_alarm_sync/screens/ramp_graph_painter.dart';
+import 'package:wake_alarm_sync/services/alarm_ramp.dart';
+import 'package:wake_alarm_sync/services/ramp_graph_service.dart';
+import 'package:wake_alarm_sync/ui/spoken_label.dart';
+
+/// Forecast days shown before "Expand".
+const int kShortForecastDays = 30;
+
+/// The chart with its readout, legend, chips and caption.
+///
+/// Holds only view state: whether the forecast is expanded, whether the
+/// dismiss times show (off on every visit, never saved) and the selected
+/// day. Mouse hover and click/tap both select; no touch-only gesture, no
+/// zoom, no pan, so it works the same with a mouse on desktop.
+class RampGraphView extends StatefulWidget {
+  /// Creates the view over [graph].
+  const RampGraphView({required this.graph, super.key});
+
+  /// The computed series.
+  final RampGraph graph;
+
+  @override
+  State<RampGraphView> createState() => _RampGraphViewState();
+}
+
+class _RampGraphViewState extends State<RampGraphView> {
+  bool _expanded = false;
+  bool _showDismiss = false;
+  int? _selected;
+
+  RampGraph get _g => widget.graph;
+
+  List<RampPoint> get _forecast {
+    final all = _g.forecast.points;
+    if (!_expanded) return all.take(kShortForecastDays).toList();
+    final floor = _g.forecast.floorDate;
+    if (floor == null) return all;
+    final upTo = all.indexWhere((p) => !p.day.isBefore(floor));
+    return upTo < 0 ? all : all.take(upTo + 8).toList();
+  }
+
+  void _select(Offset at, Size size, int count) {
+    final i = nearestDayIndex(at.dx, size, count);
+    if (i != _selected) setState(() => _selected = i);
+  }
+
+  String _readout(List<RampPoint> days) {
+    final i = _selected;
+    if (i == null || i >= days.length) return ' ';
+    final p = days[i];
+    final key = rampDateKey(p.day);
+    final future = i >= _g.history.length ? ' (forecast)' : '';
+    final dismissed = _g.dismiss[key];
+    final extra = _showDismiss && dismissed != null
+        ? ' · dismissed ${formatMinutes(dismissed)}'
+        : '';
+    return '$key · ${formatMinutes(p.ringMinutes)}$future$extra';
+  }
+
+  String get _rateText {
+    final f = _g.forecast;
+    final pct = (f.hitRate * 100).round();
+    return f.rateKind == RampRateKind.ideal
+        ? 'ideal rate (every eligible day)'
+        : 'observed rate ($pct% of eligible days)';
+  }
+
+  String get _caption {
+    final f = _g.forecast;
+    if (f.stalled) return 'No projection: the ramp is stalled. $_rateText.';
+    final floor = f.floorDate;
+    if (floor == null) return 'No projection within ten years. $_rateText.';
+    if (f.daysLeft == 0) return '07:00 reached.';
+    return '07:00 on ${rampDateKey(floor)} (${f.daysLeft} days left) '
+        'if you keep this pace: $_rateText.';
+  }
+
+  String get _summary {
+    final f = _g.forecast;
+    final now = formatMinutes(_g.currentMinutes);
+    final left = f.stalled || f.daysLeft == null
+        ? 'no projection'
+        : '07:00 in ${f.daysLeft} days';
+    return 'Ring time now $now; $left; assumed $_rateText.';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = RampGraphColors.of(theme);
+    final forecast = _forecast;
+    final days = [..._g.history, ...forecast];
+    final ring = days.map((p) => p.ringMinutes);
+    final shown = _showDismiss ? _g.dismiss : const <String, int>{};
+    final yRange = yRangeFor(ring, dismiss: shown.values);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final chartHeight = math
+            .max(220, math.min(640, box.maxHeight - 230))
+            .toDouble();
+        return SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                _readout(days),
+                key: const Key('ramp-readout'),
+                style: theme.textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              SpokenLabel(
+                semanticLabel: _summary,
+                child: SizedBox(
+                  height: chartHeight,
+                  child: LayoutBuilder(
+                    builder: (context, chart) {
+                      final size = chart.biggest;
+                      return MouseRegion(
+                        onHover: (e) =>
+                            _select(e.localPosition, size, days.length),
+                        child: GestureDetector(
+                          key: const Key('ramp-chart'),
+                          behavior: HitTestBehavior.opaque,
+                          onTapDown: (e) =>
+                              _select(e.localPosition, size, days.length),
+                          child: CustomPaint(
+                            size: size,
+                            painter: RampGraphPainter(
+                              history: _g.history,
+                              forecast: _g.forecast.stalled
+                                  ? const []
+                                  : forecast,
+                              dismiss: shown,
+                              yRange: yRange,
+                              colors: colors,
+                              selected: _selected,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '● earned  ○ free  ▲ sick  × missed  - - forecast  '
+                '— 07:00 floor',
+                key: const Key('ramp-legend'),
+                style: theme.textTheme.bodySmall?.copyWith(color: colors.label),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  FilterChip(
+                    key: const Key('ramp-expand'),
+                    label: const Text('Expand'),
+                    selected: _expanded,
+                    onSelected: _g.forecast.stalled
+                        ? null
+                        : (v) => setState(() {
+                            _expanded = v;
+                            _selected = null;
+                          }),
+                  ),
+                  FilterChip(
+                    key: const Key('ramp-dismiss'),
+                    label: const Text('Show dismiss times'),
+                    selected: _showDismiss,
+                    onSelected: (v) => setState(() => _showDismiss = v),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(_caption, key: const Key('ramp-caption')),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
