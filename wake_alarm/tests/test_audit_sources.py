@@ -33,8 +33,9 @@ def _line(ts: str, **extra: object) -> str:
     return json.dumps({"ts": ts, "msg": "m", **extra})
 
 
-def _usec(*parts: int) -> int:
-    return int(datetime(*parts).astimezone().timestamp() * 1_000_000)
+def _usec(year: int, month: int, day: int, hour: int, minute: int = 0) -> int:
+    local = datetime(year, month, day, hour, minute).astimezone()
+    return int(local.timestamp() * 1_000_000)
 
 
 def test_windows() -> None:
