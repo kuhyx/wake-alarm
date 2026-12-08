@@ -32,6 +32,7 @@ object WorkdayStick {
 
     /** Locks down through [until], inclusive (`yyyy-MM-dd` on the wire). */
     fun sendLockdown(context: Context, until: LocalDate) {
+        if (!ProductionInstall.allows(context, "lockdown signal")) return
         Log.i(TAG, "signalling focus-owner lockdown through $until")
         context.sendBroadcast(
             Intent(ACTION_LOCKDOWN)
@@ -43,6 +44,7 @@ object WorkdayStick {
 
     /** Clears any lockdown now (the escape hatch). */
     fun sendLift(context: Context) {
+        if (!ProductionInstall.allows(context, "lift signal")) return
         Log.i(TAG, "signalling focus-owner lift")
         context.sendBroadcast(
             Intent(ACTION_LIFT).setPackage(FOCUS_OWNER_PACKAGE),
@@ -52,6 +54,7 @@ object WorkdayStick {
 
     /** Asks focus-owner for a pass now, which lifts a suspension of this app. */
     fun sendUnsuspend(context: Context) {
+        if (!ProductionInstall.allows(context, "unsuspend signal")) return
         Log.i(TAG, "signalling focus-owner unsuspend")
         context.sendBroadcast(
             Intent(ACTION_UNSUSPEND).setPackage(FOCUS_OWNER_PACKAGE),

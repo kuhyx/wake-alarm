@@ -42,6 +42,7 @@ object StickAlarm {
     private const val TAG = "WakeAlarmStickAlarm"
 
     fun schedule(context: Context, alarm: LocalTime) {
+        if (!ProductionInstall.allows(context, "stick check arm")) return
         val now = LocalDateTime.now()
         val at = StickSchedule.choose(
             now,

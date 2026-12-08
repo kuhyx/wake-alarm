@@ -15,4 +15,14 @@
     <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
         <item name="android:windowBackground">?android:colorBackground</item>
     </style>
+    <!-- AlarmActivity only: LaunchTheme (light or night, resolved per config)
+         with NO starting window. On 2026-12-08 two full-screen alarm launches
+         raced; WM hid this activity before its process attached, and the
+         splash added for it was never removed once Flutter drew (allDrawn
+         stayed false). The ring screen sat behind an opaque black window for
+         the whole morning. Without a starting window there is nothing to
+         strand: the activity's own first frame is the first thing shown. -->
+    <style name="AlarmLaunchTheme" parent="LaunchTheme">
+        <item name="android:windowDisablePreview">true</item>
+    </style>
 </resources>

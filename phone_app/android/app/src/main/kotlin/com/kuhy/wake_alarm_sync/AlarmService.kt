@@ -57,6 +57,7 @@ class AlarmService : Service() {
 
         /** Starts the ring. Safe to call when already ringing — start is idempotent. */
         fun start(context: Context) {
+            if (!ProductionInstall.allows(context, "ring start")) return
             val intent = Intent(context, AlarmService::class.java)
             context.startForegroundService(intent)
         }

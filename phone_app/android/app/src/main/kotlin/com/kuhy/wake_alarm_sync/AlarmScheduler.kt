@@ -55,6 +55,7 @@ object AlarmScheduler {
      */
     fun schedule(context: Context, hour: Int, minute: Int) {
         persist(context, hour, minute)
+        if (!ProductionInstall.allows(context, "alarm arm")) return
         val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val at = nextOccurrence(hour, minute)
         // showIntent is what the system Clock surfaces; the fire intent is separate.
@@ -114,6 +115,7 @@ object AlarmScheduler {
      * deadline at a time.
      */
     fun scheduleReRing(context: Context, atMillis: Long) {
+        if (!ProductionInstall.allows(context, "re-ring arm")) return
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putLong(KEY_RERING_AT, atMillis).apply()
         val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
