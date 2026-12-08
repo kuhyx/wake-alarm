@@ -95,6 +95,27 @@ class AlarmPublisher {
     }
     return armProblem ?? syncedStatus(hour, minute, inClock: inClock);
   }
+
+  /// On an install that has never published a time, pulls the synced record
+  /// first so the ramp progress is restored before any time is published.
+  /// Returns true when it pulled (the caller must then re-resolve the policy).
+  /// Never throws.
+  Future<bool> restoreBeforeFirstPublish(
+    AlarmSyncService? service, {
+    http.Client? httpClient,
+  }) async {
+    if (service == null || service.currentAlarm != null) return false;
+    final settings = await SyncSettings.load();
+    final configured = settings.isConfigured || await loadAccount() != null;
+    if (!configured) return false;
+    try {
+      await service.push(settings.token, httpClient: httpClient);
+      await applySyncedSettings(service);
+      return true;
+    } on Exception {
+      return false;
+    }
+  }
 }
 
 /// The "Armed for HH:MM." prefix every status line shares: the local arm is

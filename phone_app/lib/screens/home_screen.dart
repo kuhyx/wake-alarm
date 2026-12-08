@@ -63,6 +63,9 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _bootstrapSync() async {
     await _applyPolicy();
     await _loadSyncState();
+    if (await _publisher.restoreBeforeFirstPublish(_service)) {
+      await _applyPolicy();
+    }
     await _syncToPc();
     // Last, and silent: free and sick days marked on the PC reach the
     // native ring path here; an unreadable pool means the alarm rings.

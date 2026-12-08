@@ -135,7 +135,10 @@ class AlarmPolicy {
     final hadOverride = prefs.getInt(kOverrideKey) != null;
     await prefs.remove(kOverrideKey);
     if (hadOverride) {
-      await prefs.setString(kConsumedDateKey, rampDateKey(now ?? DateTime.now()));
+      await prefs.setString(
+        kConsumedDateKey,
+        rampDateKey(now ?? DateTime.now()),
+      );
     }
   }
 }
