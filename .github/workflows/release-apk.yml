@@ -178,11 +178,26 @@ jobs:
         run: |
           set -euo pipefail
           tag="v${{ steps.ver.outputs.semver }}-build.${{ steps.vc.outputs.code }}"
-          gh release create "$tag" "${{ steps.art.outputs.path }}" \
-            --prerelease \
-            --target "${{ github.sha }}" \
-            --title "$tag" \
-            --notes "Automated build of ${{ github.sha }} (versionCode ${{ steps.vc.outputs.code }})."
+          asset="${{ steps.art.outputs.path }}"
+          # The GitHub API answers 5xx now and then (run 48148636697: HTTP 500
+          # on releases). Retry; if a failed attempt created the release anyway,
+          # only the asset upload is repeated.
+          ok=0
+          for attempt in 1 2 3 4 5; do
+            if gh release view "$tag" >/dev/null 2>&1; then
+              gh release upload "$tag" "$asset" --clobber && { ok=1; break; }
+            else
+              gh release create "$tag" "$asset" \
+                --prerelease \
+                --target "${{ github.sha }}" \
+                --title "$tag" \
+                --notes "Automated build of ${{ github.sha }} (versionCode ${{ steps.vc.outputs.code }})." \
+                && { ok=1; break; }
+            fi
+            echo "::warning::release attempt $attempt failed; retrying"
+            sleep $(( attempt * 15 ))
+          done
+          [ "$ok" = 1 ] || { echo "::error::could not publish $tag"; exit 1; }
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       # Cut a clean vX.Y.Z the first time a pubspec version is seen. A failing
@@ -203,10 +218,22 @@ jobs:
           if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
             echo "Tag $tag exists without a release; refusing to clobber."; exit 0
           fi
-          gh release create "$tag" "${{ steps.art.outputs.path }}" \
-            --target "${{ github.sha }}" \
-            --title "$tag" \
-            --notes "Release $tag (versionCode ${{ steps.vc.outputs.code }})."
+          asset="${{ steps.art.outputs.path }}"
+          ok=0
+          for attempt in 1 2 3 4 5; do
+            if gh release view "$tag" >/dev/null 2>&1; then
+              gh release upload "$tag" "$asset" --clobber && { ok=1; break; }
+            else
+              gh release create "$tag" "$asset" \
+                --target "${{ github.sha }}" \
+                --title "$tag" \
+                --notes "Release $tag (versionCode ${{ steps.vc.outputs.code }})." \
+                && { ok=1; break; }
+            fi
+            echo "::warning::release attempt $attempt failed; retrying"
+            sleep $(( attempt * 15 ))
+          done
+          [ "$ok" = 1 ] || { echo "::error::could not publish $tag"; exit 1; }
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
   # The desktop ramp-graph build (one main.dart; the desktop platform layer
