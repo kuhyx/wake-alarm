@@ -12,9 +12,12 @@
 # `bash install.sh`; this script fails if the timers it relies on are not
 # enabled and active, so a missing install is a red deploy, not a silent one.
 #
-# Idempotent: pip is skipped while the live import already resolves to the
-# live checkout; the phone is skipped when the installed base.apk already
-# equals the APK built from the live checkout.
+# pip is skipped while the live import already resolves to the live
+# checkout. The phone step always builds and installs once, through
+# phone_deploy.sh (data-preserving `install -r`). There is no pre-build here:
+# phone_deploy builds arm64-only with a fresh --build-number, so an APK built
+# here never equalled the installed one, and the second Gradle run is what
+# failed on 2026-12-08 (APK not rewritten, phone_deploy exit 34).
 #
 # Usage: scripts/deploy.sh [--desktop-only | --build-only | --check]
 #   --desktop-only  PC half only, no phone step
@@ -93,18 +96,11 @@ installed_apk_sha() {
 
 deploy_phone() {
     local want have
-    build_apk "$LIVE_REPO"
-    want=$(sha256sum "$LIVE_REPO/$APK_REL" | awk '{print $1}')
-    have=$(installed_apk_sha)
-    if [[ $have == "$want" ]]; then
-        log "phone already runs this APK ($PACKAGE)"
-        return
-    fi
-    log "phone: installing $PACKAGE"
+    log "phone: building and installing $PACKAGE"
     # phone_deploy never uninstalls or clears data; its exit code names the
-    # failure (30 unreachable, 32 signature change, 35 install, ...).
+    # failure (30 unreachable, 32 signature change, 34 build, 35 install, ...).
     "$PHONE_DEPLOY" "$LIVE_REPO/phone_app" --release || fail phone "phone_deploy.sh exited $?"
-    # phone_deploy rebuilt the APK in place: compare against what it installed.
+    # Compare what phone_deploy built against what the phone now runs.
     want=$(sha256sum "$LIVE_REPO/$APK_REL" | awk '{print $1}')
     have=$(installed_apk_sha)
     [[ $have == "$want" ]] || fail phone "installed APK ${have:-absent} != built $want"
