@@ -32,6 +32,8 @@
          "not at home". -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <!-- All-files access for sync login mirror survival across uninstall (crdt_sync_flutter 0.10.0) -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
     <!-- Lets WorkdayStick reach focus-owner's signature-protected receiver;
          both apps are signed with the same release key. -->
     <uses-permission android:name="com.kuhy.focus_owner.permission.SIGNAL_LOCKDOWN"/>

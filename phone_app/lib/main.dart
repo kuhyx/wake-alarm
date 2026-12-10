@@ -16,6 +16,7 @@ import 'package:wake_alarm_sync/services/day_pool_refresh.dart';
 import 'package:wake_alarm_sync/services/enforcement_publish.dart';
 import 'package:wake_alarm_sync/services/headless_ring_start.dart';
 import 'package:wake_alarm_sync/services/platform_layer.dart';
+import 'package:wake_alarm_sync/services/sync_login_restore.dart';
 import 'package:wake_alarm_sync/ui/app_name.dart';
 import 'package:wake_alarm_sync/ui/theme.dart';
 
@@ -35,6 +36,11 @@ final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 /// this build arms the alarm (Android) or only reads and plots (desktop).
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Sync login mirror from external storage (survives uninstall)
+  // Must be called before runApp and must never throw into main().
+  await restoreSyncLogin();
+
   final layer = PlatformLayer.current;
   // The alarm is not opt-in: launching the app is enough to arm it. There is
   // no "set alarm" button to forget, and no cancel to reach for at 02:00 —

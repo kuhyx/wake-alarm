@@ -18,7 +18,7 @@ dependencies:
   crdt_sync_flutter:
     git:
       url: https://github.com/kuhyx/utils
-      ref: crdt_sync_flutter-v0.9.2
+      ref: crdt_sync_flutter-v0.10.0
       path: crdt_sync_flutter
   cupertino_icons: 2.0.0
 
@@ -50,9 +50,10 @@ dependencies:
       url: https://github.com/kuhyx/utils
       ref: kuhy-credit-v0.3.4
       path: kuhy_credit/flutter
-  material_ui: 1.11.1
+  material_ui: 1.13.0
   path: 1.9.1
   path_provider: 2.1.6
+  permission_handler: 13.1.1
   shared_preferences: 2.5.6
 
   # Shared "Sync settings" screen (Firebase + optional local backup), reused
@@ -61,10 +62,10 @@ dependencies:
   sync_settings_ui:
     git:
       url: https://github.com/kuhyx/utils
-      ref: sync_settings_ui-v0.8.6
+      ref: sync_settings_ui-v0.8.7
       path: sync_settings_ui
   url_launcher: 6.3.3
-  uuid: 4.6.0
+  uuid: 4.7.0
 
 dev_dependencies:
   # Generates the Android launcher icons from assets/icon/ (see
@@ -76,6 +77,13 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+dependency_overrides:
+  # crdt_sync_flutter 0.10.0 pins material_ui 1.13.0 while sync_settings_ui
+  # pins 1.12.0; override to the newer version for compatibility.
+  material_ui: 1.13.0
+  # crdt_sync_flutter 0.10.0 pins uuid 4.6.0; 4.7.0 is the latest stable.
+  uuid: 4.7.0
 
 # Launcher icon generation. Source art is produced by the shared generator:
 #   PYTHONPATH=~/src/testsAndMisc python3 -m python_pkg.app_icons generate --app <key>

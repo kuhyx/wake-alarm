@@ -39,3 +39,22 @@ exceptions:
       is needed first.
     blocked_by: "sync_settings_ui-v0.8.7 (kuhyx/utils) pins material_ui 1.12.0"
     expires: "2027-02-01"
+  - ecosystem: pub
+    package: material_ui
+    pinned: "1.13.0"
+    latest_known: "1.13.0"
+    reason: >-
+      crdt_sync_flutter-v0.10.0 requires material_ui 1.13.0. Override is
+      needed because sync_settings_ui-v0.8.7 pins material_ui 1.12.0.
+      This override is intentional and tracked by the repo.
+    blocked_by: "crdt_sync_flutter-v0.10.0 requires material_ui 1.13.0"
+    expires: "2027-03-01"
+  - ecosystem: pub
+    package: uuid
+    pinned: "4.7.0"
+    latest_known: "4.7.0"
+    reason: >-
+      Override to the latest stable. crdt_sync_flutter-v0.10.0 pins uuid
+      4.6.0 exactly, so phone_app cannot take 4.7.0 as a plain dependency.
+    blocked_by: "crdt_sync_flutter-v0.10.0 (kuhyx/utils) pins uuid 4.6.0"
+    expires: "2027-03-01"
