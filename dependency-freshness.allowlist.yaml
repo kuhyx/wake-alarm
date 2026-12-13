@@ -58,3 +58,12 @@ exceptions:
       4.6.0 exactly, so phone_app cannot take 4.7.0 as a plain dependency.
     blocked_by: "crdt_sync_flutter-v0.10.0 (kuhyx/utils) pins uuid 4.6.0"
     expires: "2027-03-01"
+  - ecosystem: pub
+    package: http
+    pinned: "1.7.0"
+    latest_known: "1.7.0"
+    reason: >-
+      Override to the latest stable. github_device_auth-v0.5.1 pins http
+      1.6.0 exactly, so phone_app cannot take 1.7.0 as a plain dependency.
+    blocked_by: "github_device_auth-v0.5.1 (kuhyx/utils) pins http 1.6.0"
+    expires: "2027-03-13"

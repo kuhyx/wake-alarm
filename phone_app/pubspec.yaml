@@ -44,7 +44,7 @@ dependencies:
       url: https://github.com/kuhyx/utils
       ref: google_account_token-v0.1.0
       path: google_account_token
-  http: 1.6.0
+  http: 1.7.0
   kuhy_credit:
     git:
       url: https://github.com/kuhyx/utils
@@ -84,6 +84,8 @@ dependency_overrides:
   material_ui: 1.13.0
   # crdt_sync_flutter 0.10.0 pins uuid 4.6.0; 4.7.0 is the latest stable.
   uuid: 4.7.0
+  # github_device_auth 0.5.1 pins http 1.6.0; 1.7.0 is the latest stable.
+  http: 1.7.0
 
 # Launcher icon generation. Source art is produced by the shared generator:
 #   PYTHONPATH=~/src/testsAndMisc python3 -m python_pkg.app_icons generate --app <key>
