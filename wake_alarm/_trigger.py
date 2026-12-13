@@ -36,6 +36,7 @@ from wake_alarm._constants import (
     TRIGGER_TARGET_UNIT,
 )
 from wake_alarm._logging_setup import configure_logging
+from wake_alarm._seven_latch import maybe_latch
 from wake_alarm._sick import alarm_stands_down
 from wake_alarm._state import (
     save_trigger_fired,
@@ -224,6 +225,7 @@ def main() -> None:
         sys.stdout.write(f"{now:%Y-%m-%d %H:%M} — {verdict}: {reason}\n")
         return
 
+    maybe_latch(alarm)
     if not should_fire:
         _logger.debug("Not firing: %s", reason)
         return

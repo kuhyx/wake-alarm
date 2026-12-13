@@ -141,6 +141,10 @@ shown comes from Dart constants mirrored against the Python ones by
   (`YYYY-MM-DD`, inclusive). Missing extra = today (old senders keep working).
 - `com.kuhy.focus_owner.action.LIFT_LOCKDOWN` — clears any lockdown now.
 - `com.kuhy.focus_owner.action.UNSUSPEND` — run a pass now (lifts a pause).
+- `com.kuhy.focus_owner.action.SEVEN_REACHED` — extra `from` (`YYYY-MM-DD`,
+  the ring date). Sent on every arm at 07:00 or earlier. focus-owner keeps the
+  earliest date; from it on, the night curfew starts at 22:00
+  (`DOCS-ramp.md`).
 
 ### PC files (`~/.local/state/wake_alarm/`)
 

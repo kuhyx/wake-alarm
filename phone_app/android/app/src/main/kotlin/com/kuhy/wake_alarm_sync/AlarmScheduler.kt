@@ -6,7 +6,9 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import java.time.Instant
 import java.time.LocalTime
+import java.time.ZoneId
 import java.util.Calendar
 
 /**
@@ -70,6 +72,12 @@ object AlarmScheduler {
         PoolSyncAlarm.schedule(context, LocalTime.of(hour, minute))
         // And the 21:00 notifications check (NotifAlarm.kt).
         NotifAlarm.schedule(context)
+        // At 07:00 or earlier the phone curfew moves to 22:00 (SevenSignal.kt).
+        SevenSignal.maybeSend(
+            context,
+            LocalTime.of(hour, minute),
+            Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).toLocalDate(),
+        )
     }
 
     /** Cancels the armed alarm and forgets the stored time. */

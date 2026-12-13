@@ -44,7 +44,7 @@ Future<void> main() async {
   final layer = PlatformLayer.current;
   // The alarm is not opt-in: launching the app is enough to arm it. There is
   // no "set alarm" button to forget, and no cancel to reach for at 02:00 —
-  // AlarmPolicy fixes the time (the daily ramp, 08:00 down to 07:00) and
+  // AlarmPolicy fixes the time (the daily ramp, 08:00 down to 06:00) and
   // only ever lets it move earlier. Desktop has no alarm to arm.
   if (layer.hasAlarm) {
     final policy = await AlarmPolicy.load();

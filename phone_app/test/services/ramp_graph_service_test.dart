@@ -120,10 +120,10 @@ void main() {
       expect(at.ringMinutes, rampFloorMinutes);
     });
 
-    test('at the floor already: 07:00 reached, zero days left', () {
-      final many = _nonWorkdays(DateTime(2026, 9, 28), DateTime(2027, 4));
+    test('at the floor already: 06:00 reached, zero days left', () {
+      final many = _nonWorkdays(DateTime(2026, 9, 28), DateTime(2027, 9));
       final f = forecastRamp(
-        DateTime(2027, 4, 6),
+        DateTime(2027, 9, 7),
         earned: many,
         free: {},
         sick: {},
@@ -140,7 +140,7 @@ void main() {
       expect(f.daysLeft, isNull);
     });
 
-    test('future free and sick days push the 07:00 date later', () {
+    test('future free and sick days push the floor date later', () {
       final base = forecastRamp(today, earned: allEarned, free: {}, sick: {});
       final future = _nonWorkdays(
         DateTime(2026, 11, 11),
@@ -166,9 +166,9 @@ void main() {
   });
 
   test('y range fits ring times and the floor; dismiss capped at +2 h', () {
-    expect(yRangeFor([450, 460]), (418, 462));
-    expect(yRangeFor([450, 460], dismiss: [470]), (418, 472));
-    expect(yRangeFor([450, 460], dismiss: [900]), (418, 582));
+    expect(yRangeFor([450, 460]), (358, 462));
+    expect(yRangeFor([450, 460], dismiss: [470]), (358, 472));
+    expect(yRangeFor([450, 460], dismiss: [900]), (358, 582));
   });
 
   test('formatMinutes pads', () {

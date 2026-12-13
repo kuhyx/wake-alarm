@@ -1,12 +1,13 @@
 import 'dart:math' as math;
 
-// The baseline wake time, lowered one *earned* minute at a time to 07:00.
+// The baseline wake time, lowered one *earned* minute at a time to 06:00.
 //
 // "Cooking the frog": a Monday/Friday/Saturday/Sunday morning whose alarm
 // rang and was dismissed that same day earns one minute, and the alarm moves
 // a minute earlier from the next non-workday on. Workdays (Tue/Wed/Thu) earn
 // nothing and hold the latest earned time; a free day never rings so it earns
-// nothing; a missed alarm earns nothing. 07:00 is the floor, for good.
+// nothing; a missed alarm earns nothing. 06:00 is the floor, for good
+// (kuhy, 2026-12-13: past 07:00 the same ramp walks on down to 06:00).
 //
 // The earned dates are a grow-only set (`RampProgress`, synced so a reinstall
 // gets them back): each date counts once, so no bug can run it away, and the
@@ -23,13 +24,23 @@ const Set<int> workdays = {
 /// Minutes of day before anything was earned (08:00).
 const int rampStartMinutes = 8 * 60;
 
-/// The floor the ramp stops at, for good (07:00).
-const int rampFloorMinutes = 7 * 60;
+/// The floor the ramp stops at, for good (06:00). It was 07:00 until
+/// 2026-12-13; the minutes keep counting, so nothing jumps.
+const int rampFloorMinutes = 6 * 60;
+
+/// The first ring at or before 07:00 moves the PC shutdown ceiling to 22:00
+/// and the phone curfew with it (`AlarmScheduler` tells focus-owner).
+const int rampSevenMinutes = 7 * 60;
 
 /// Minutes earned before earned dates were recorded: the three dismissed
 /// mornings that had already taken the alarm to 07:59 (Sat), 07:58 (Sun) and
 /// 07:57 (Mon) when the ramp stopped being a pure calendar count, 2026-09-27.
 const Set<String> rampSeedDates = {'2026-09-25', '2026-09-26', '2026-09-27'};
+
+/// `HH:MM` of the ramp floor (06:00), for captions.
+String get rampFloorLabel =>
+    '${(rampFloorMinutes ~/ 60).toString().padLeft(2, '0')}:'
+    '${(rampFloorMinutes % 60).toString().padLeft(2, '0')}';
 
 /// Whether [day] is a weekly workday, on which the ramp holds.
 bool isWorkday(DateTime day) => workdays.contains(day.weekday);

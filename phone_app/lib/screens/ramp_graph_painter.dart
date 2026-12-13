@@ -41,7 +41,7 @@ class RampGraphColors {
   /// Step line (history) and dashed forecast.
   final Color line;
 
-  /// The 07:00 floor line.
+  /// The ramp floor line (06:00).
   final Color floor;
 
   /// Gridlines and axes.
@@ -78,7 +78,7 @@ int nearestDayIndex(double dx, Size size, int count) {
   return i.clamp(0, count - 1);
 }
 
-/// Draws the ring-time step line, the 07:00 floor, the dashed forecast, the
+/// Draws the ring-time step line, the 06:00 floor, the dashed forecast, the
 /// day markers and (optionally) the dismiss times.
 class RampGraphPainter extends CustomPainter {
   /// Creates the painter.

@@ -106,7 +106,7 @@ void main() {
     expect(_text(tester, 'ramp-readout'), startsWith('2026-09-25'));
   });
 
-  testWidgets('Expand runs the x-axis to the 07:00 date', (tester) async {
+  testWidgets('Expand runs the x-axis to the floor date', (tester) async {
     final g = _graph();
     await _pump(tester, const Size(1200, 800), graph: g);
     final chart = tester.getRect(find.byKey(const Key('ramp-chart')));
@@ -120,7 +120,7 @@ void main() {
     await tester.pump();
     final long = _text(tester, 'ramp-readout');
     expect(short, isNot(long));
-    expect(long, contains('07:00'));
+    expect(long, contains(rampFloorLabel));
     expect(
       _text(tester, 'ramp-caption'),
       contains(rampDateKey(g.forecast.floorDate!)),

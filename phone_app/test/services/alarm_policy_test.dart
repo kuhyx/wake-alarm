@@ -40,13 +40,13 @@ void main() {
     expect(hm(policy), '07:56');
   });
 
-  test('past the floor it stays at 07:00', () {
+  test('past the floor it stays at 06:00', () {
     final earned = {
-      for (var i = 0; i < 200; i++) rampDateKey(DateTime(2026, 10, 2 + i)),
+      for (var i = 0; i < 400; i++) rampDateKey(DateTime(2026, 10, 2 + i)),
     };
     expect(
-      hm(AlarmPolicy.resolve(DateTime(2027, 12, 1, 12), null, earned)),
-      '07:00',
+      hm(AlarmPolicy.resolve(DateTime(2028, 12, 1, 12), null, earned)),
+      '06:00',
     );
   });
 

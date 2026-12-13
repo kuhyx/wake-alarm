@@ -59,6 +59,8 @@ readonly RING_SCRIPT_DST="/usr/local/lib/wake-alarm/ring_alsa.sh"
 readonly ALSA_UNIT="wake-alarm-ring-alsa.service"
 # The silent monitor check (wake_alarm/_ring_probe.py starts it once).
 readonly PROBE_UNIT="wake-alarm-ring-probe.service"
+# Writes /etc/wake-alarm/seven_from once (wake_alarm/_seven_latch.py).
+readonly SEVEN_LATCH_DST="/usr/local/lib/wake-alarm/seven_latch.sh"
 readonly SUDOERS_FILE="/etc/sudoers.d/wake-alarm"
 readonly POWERKEY_DST="/etc/systemd/logind.conf.d/wake-alarm-powerkey.conf"
 INSTALL_USER="$(id -un)"
@@ -67,6 +69,7 @@ readonly SUDOERS_LINES=(
     "$INSTALL_USER ALL=(root) NOPASSWD: /usr/bin/systemctl start $ALSA_UNIT"
     "$INSTALL_USER ALL=(root) NOPASSWD: /usr/bin/systemctl stop $ALSA_UNIT"
     "$INSTALL_USER ALL=(root) NOPASSWD: /usr/bin/systemctl start $PROBE_UNIT"
+    "$INSTALL_USER ALL=(root) NOPASSWD: $SEVEN_LATCH_DST"
 )
 
 TEMP_DIR=""
@@ -85,6 +88,7 @@ install_ring_audio() {
     sudo install -D -m 0644 "$TEMP_DIR/wav/ring.wav" "$WAV_DIR/ring.wav"
     sudo install -D -m 0644 "$TEMP_DIR/wav/ring_loop.wav" "$WAV_DIR/ring_loop.wav"
     sudo install -D -m 0755 "$PC_DIR/ring_alsa.sh" "$RING_SCRIPT_DST"
+    sudo install -D -m 0755 "$PC_DIR/seven_latch.sh" "$SEVEN_LATCH_DST"
     sed "s/@USER@/$INSTALL_USER/" "$PC_DIR/$ALSA_UNIT" >"$TEMP_DIR/$ALSA_UNIT"
     sudo install -m 0644 "$TEMP_DIR/$ALSA_UNIT" "/etc/systemd/system/$ALSA_UNIT"
     sudo install -m 0644 "$PC_DIR/$PROBE_UNIT" "/etc/systemd/system/$PROBE_UNIT"

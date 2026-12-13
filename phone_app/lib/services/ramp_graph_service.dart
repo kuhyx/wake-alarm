@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:wake_alarm_sync/services/alarm_ramp.dart';
 
-// The ramp graph's maths: the backfilled history and the forecast to 07:00.
+// The ramp graph's maths: the backfilled history and the forecast to 06:00.
 //
 // Pure Dart on purpose (no Flutter, no plugin, no clock): it runs the same on
 // the phone and the desktop build, and every rule here is unit-tested.
@@ -11,7 +11,7 @@ import 'package:wake_alarm_sync/services/alarm_ramp.dart';
 // earned set (`rampMinutesOn`), so it is recomputed for every calendar day
 // from the first seed (2026-09-25, 07:59) to today and has no gaps. The
 // forecast reuses the same function on a synthetic earned set, so the
-// workday lag and the 07:00 floor match the real alarm exactly.
+// workday lag and the 06:00 floor match the real alarm exactly.
 
 /// The first day the graph shows: the first seed date.
 final DateTime rampGraphStart = DateTime(2026, 9, 25);
@@ -25,7 +25,7 @@ const int rampRateWindowDays = 28;
 /// Fewer days of data than this uses the ideal rate.
 const int rampRateMinDataDays = 14;
 
-/// The forecast stops searching for 07:00 after this many days.
+/// The forecast stops searching for the floor (06:00) after this many days.
 const int rampForecastMaxDays = 3650;
 
 /// What happened on one past (or today's) calendar day.
@@ -93,7 +93,7 @@ class RampForecast {
   /// Earned / eligible days assumed for the future.
   final double hitRate;
 
-  /// First day whose ring time is 07:00, or null with no projection.
+  /// First day whose ring time is the floor (06:00), or null without one.
   final DateTime? floorDate;
 
   /// Calendar days from today to [floorDate], or null.
@@ -195,7 +195,7 @@ bool isEligible(DateTime day, Set<String> free, Set<String> sick) {
   return (hits / eligible, RampRateKind.observed);
 }
 
-/// Forecasts from the day after [today] until 07:00 (or [minDays]).
+/// Forecasts from the day after [today] until the floor (06:00) (or [minDays]).
 ///
 /// Day by day: a future free or sick day earns 0; any other future
 /// Mon/Fri/Sat/Sun earns at the hit rate ([hitRateOn]), accumulated as a fraction, and each
@@ -298,7 +298,7 @@ String formatMinutes(int minutes) {
 
 /// The y-axis range `(low, high)` in minutes of day.
 ///
-/// Fits [ring] and the 07:00 floor; with [dismiss] shown it widens to fit
+/// Fits [ring] and the 06:00 floor; with [dismiss] shown it widens to fit
 /// those points, capped at two hours past the latest ring time.
 (int, int) yRangeFor(Iterable<int> ring, {Iterable<int> dismiss = const []}) {
   var low = rampFloorMinutes;

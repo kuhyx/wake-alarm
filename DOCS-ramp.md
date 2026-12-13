@@ -1,8 +1,12 @@
 # The wake-time ramp ("cooking the frog")
 
 The alarm starts at 08:00 and moves one **earned** minute earlier at a time,
-down to a permanent 07:00. Owned entirely by the phone
+down to a permanent 06:00. Owned entirely by the phone
 (`phone_app/lib/services/alarm_ramp.dart`, `ramp_progress.dart`).
+
+The floor was 07:00 until 2026-12-13. Now the ramp keeps going past 07:00 to
+06:00, with the same rule. The earned minutes keep counting, so the ring time
+does not jump.
 
 ## The rule
 
@@ -15,7 +19,23 @@ down to a permanent 07:00. Owned entirely by the phone
 - A **free day** never rings, so it earns nothing. A **missed** alarm (rang,
   never dismissed) earns nothing.
 - Ring time for day D = 08:00 − |earned dates before the latest non-workday
-  ≤ D|, floored at 07:00.
+  ≤ D|, floored at 06:00.
+
+## What changes at 07:00
+
+The first alarm set for 07:00 or earlier moves bedtime limits earlier:
+
+- PC: the trigger calls `wake_alarm/_seven_latch.py`. That runs the root
+  helper `scripts/pc/seven_latch.sh`, which writes tomorrow's date to
+  `/etc/wake-alarm/seven_from` once and never changes it. From that date,
+  `earned_time` puts the PC shutdown ceiling at 22:00 instead of 22:30.
+- Phone: each time the alarm is set for 07:00 or earlier,
+  `SevenSignal.kt` sends focus-owner `SEVEN_REACHED` with the ring date.
+  focus-owner keeps the earliest date. From that date the night curfew starts
+  at 22:00 instead of 22:30.
+
+An earlier one-shot alarm at 07:00 or before also counts. Both sides only
+look at the ring time.
 
 ## Why a set of dates, not a counter
 
@@ -60,15 +80,15 @@ plots the ring time for each calendar day as a step line from 2026-09-25
   by day: a future free or sick day earns 0, and each other eligible day adds
   the hit rate to a running sum. Each time the sum passes a whole minute,
   that day becomes a made-up earned date, and the ring time is read with the
-  real `rampMinutesOn`. So the lag and the 07:00 floor match the real alarm.
+  real `rampMinutesOn`. So the lag and the 06:00 floor match the real alarm.
   Free and sick days you mark later move the forecast the next time the
   screen opens.
-- **Caption**: the first date that rings at 07:00 "if you keep this pace",
+- **Caption**: the first date that rings at 06:00 "if you keep this pace",
   the calendar days left, and which rate is in use ("observed" or "ideal").
   When the observed rate is 0, the caption says "no projection" and no
   dashed line is drawn.
 - **Expand** switches the x-axis between a 30-day forecast and the full
-  forecast to the 07:00 date.
+  forecast to the 06:00 date.
 - **Show dismiss times** is a chip that is off on every visit. When on, it
   plots the dismiss time of the mornings that exist (up to the last 30; never
   backfilled) and widens the y-axis to fit them, up to 2 h past the ring time.

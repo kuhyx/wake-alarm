@@ -157,6 +157,9 @@ def _hermetic(tmp_path: Path) -> Generator[None]:
     patches = [
         patch("gatelock.log_integrity.DEFAULT_HMAC_KEY_FILE", key_file),
         patch("wake_alarm._state.WAKE_STATE_FILE", tmp_path / "wake_state.json"),
+        # Never the real /etc switch file, never a real sudo.
+        patch("wake_alarm._seven_latch.SWITCH_FILE", tmp_path / "seven_from"),
+        patch("wake_alarm._seven_latch.LATCH_CMD", ("/bin/false",)),
         # _logging_setup imported these by value, so patch its names, not
         # _constants'.
         patch("wake_alarm._logging_setup.LOG_JSONL_FILE", tmp_path / "events.jsonl"),

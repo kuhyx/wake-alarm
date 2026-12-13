@@ -42,11 +42,24 @@ void main() {
     expect(_on(2026, 10, 2, {'nonsense', ''}), '07:57');
   });
 
-  test('07:00 is the floor', () {
+  test('06:00 is the floor', () {
     final earned = {
-      for (var i = 0; i < 200; i++) rampDateKey(DateTime(2026, 10, 2 + i)),
+      for (var i = 0; i < 400; i++) rampDateKey(DateTime(2026, 10, 2 + i)),
     };
-    expect(_on(2027, 12, 31, earned), '07:00');
+    expect(_on(2028, 12, 31, earned), '06:00');
+  });
+
+  test('the ramp walks on past 07:00 one minute at a time', () {
+    final earned = {
+      for (var i = 0; i < 400; i++) rampDateKey(DateTime(2026, 10, 2 + i)),
+    };
+    final seen = {
+      for (var i = 0; i < 600; i++)
+        rampMinutesOn(DateTime(2026, 10, 2 + i), earned),
+    };
+    for (var m = rampSevenMinutes + 1; m >= rampFloorMinutes; m--) {
+      expect(seen, contains(m));
+    }
   });
 
   test('only the date matters, not the time of day', () {
@@ -60,6 +73,10 @@ void main() {
     expect(workdays, {DateTime.tuesday, DateTime.wednesday, DateTime.thursday});
     expect(isWorkday(DateTime(2026, 9, 29)), isTrue);
     expect(isWorkday(DateTime(2026, 9, 28)), isFalse);
+  });
+
+  test('the floor label is 06:00', () {
+    expect(rampFloorLabel, '06:00');
   });
 
   test('date keys are zero-padded ISO dates', () {

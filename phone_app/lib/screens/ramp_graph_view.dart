@@ -73,8 +73,8 @@ class _RampGraphViewState extends State<RampGraphView> {
     if (f.stalled) return 'No projection: the ramp is stalled. $_rateText.';
     final floor = f.floorDate;
     if (floor == null) return 'No projection within ten years. $_rateText.';
-    if (f.daysLeft == 0) return '07:00 reached.';
-    return '07:00 on ${rampDateKey(floor)} (${f.daysLeft} days left) '
+    if (f.daysLeft == 0) return '$rampFloorLabel reached.';
+    return '$rampFloorLabel on ${rampDateKey(floor)} (${f.daysLeft} days left) '
         'if you keep this pace: $_rateText.';
   }
 
@@ -83,7 +83,7 @@ class _RampGraphViewState extends State<RampGraphView> {
     final now = formatMinutes(_g.currentMinutes);
     final left = f.stalled || f.daysLeft == null
         ? 'no projection'
-        : '07:00 in ${f.daysLeft} days';
+        : '$rampFloorLabel in ${f.daysLeft} days';
     return 'Ring time now $now; $left; assumed $_rateText.';
   }
 
@@ -149,7 +149,7 @@ class _RampGraphViewState extends State<RampGraphView> {
               const SizedBox(height: 8),
               Text(
                 '● earned  ○ free  ▲ sick  × missed  - - forecast  '
-                '— 07:00 floor',
+                '— $rampFloorLabel floor',
                 key: const Key('ramp-legend'),
                 style: theme.textTheme.bodySmall?.copyWith(color: colors.label),
               ),
