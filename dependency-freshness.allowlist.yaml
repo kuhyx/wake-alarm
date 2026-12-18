@@ -67,3 +67,13 @@ exceptions:
       1.6.0 exactly, so phone_app cannot take 1.7.0 as a plain dependency.
     blocked_by: "github_device_auth-v0.5.1 (kuhyx/utils) pins http 1.6.0"
     expires: "2027-03-13"
+  - ecosystem: pub
+    package: path_provider
+    pinned: "2.1.6"
+    latest_known: "2.1.7"
+    reason: >-
+      data_transfer_flutter (git pin in kuhyx/utils) declares path_provider
+      2.1.6 exactly, so 2.1.7 cannot resolve in phone_app. The fix is a new
+      data_transfer_flutter release in kuhyx/utils that accepts 2.1.7.
+    blocked_by: "data_transfer_flutter (kuhyx/utils) pins path_provider 2.1.6"
+    expires: "2027-02-01"

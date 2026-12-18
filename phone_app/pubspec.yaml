@@ -12,13 +12,13 @@ dependencies:
   crdt_sync:
     git:
       url: https://github.com/kuhyx/utils
-      ref: crdt_sync_dart-v0.14.2
+      ref: crdt_sync_dart-v0.14.3
       path: crdt_sync_dart
   # Keystore-backed end-to-end encryption open + the passphrase lock button.
   crdt_sync_flutter:
     git:
       url: https://github.com/kuhyx/utils
-      ref: crdt_sync_flutter-v0.10.0
+      ref: crdt_sync_flutter-v0.10.1
       path: crdt_sync_flutter
   cupertino_icons: 2.0.0
 
@@ -37,7 +37,7 @@ dependencies:
   github_device_auth:
     git:
       url: https://github.com/kuhyx/utils
-      ref: github_device_auth-v0.5.1
+      ref: github_device_auth-v0.5.2
       path: github_device_auth
   google_account_token:
     git:
@@ -48,7 +48,7 @@ dependencies:
   kuhy_credit:
     git:
       url: https://github.com/kuhyx/utils
-      ref: kuhy-credit-v0.3.4
+      ref: kuhy-credit-v0.3.6
       path: kuhy_credit/flutter
   material_ui: 1.13.0
   path: 1.9.1
@@ -62,7 +62,7 @@ dependencies:
   sync_settings_ui:
     git:
       url: https://github.com/kuhyx/utils
-      ref: sync_settings_ui-v0.8.7
+      ref: sync_settings_ui-v0.8.8
       path: sync_settings_ui
   url_launcher: 6.3.3
   uuid: 4.7.0
