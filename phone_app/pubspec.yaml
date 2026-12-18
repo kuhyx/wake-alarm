@@ -18,7 +18,7 @@ dependencies:
   crdt_sync_flutter:
     git:
       url: https://github.com/kuhyx/utils
-      ref: crdt_sync_flutter-v0.10.1
+      ref: crdt_sync_flutter-v0.10.2
       path: crdt_sync_flutter
   cupertino_icons: 2.0.0
 
@@ -26,7 +26,7 @@ dependencies:
   data_transfer_flutter:
     git:
       url: https://github.com/kuhyx/utils
-      ref: data_transfer_flutter-v0.2.4
+      ref: data_transfer_flutter-v0.2.5
       path: data_transfer_flutter
   flutter:
     sdk: flutter
@@ -37,7 +37,7 @@ dependencies:
   github_device_auth:
     git:
       url: https://github.com/kuhyx/utils
-      ref: github_device_auth-v0.5.2
+      ref: github_device_auth-v0.5.3
       path: github_device_auth
   google_account_token:
     git:
@@ -48,11 +48,11 @@ dependencies:
   kuhy_credit:
     git:
       url: https://github.com/kuhyx/utils
-      ref: kuhy-credit-v0.3.6
+      ref: kuhy-credit-v0.3.7
       path: kuhy_credit/flutter
-  material_ui: 1.13.0
+  material_ui: 1.14.0
   path: 1.9.1
-  path_provider: 2.1.6
+  path_provider: 2.1.7
   permission_handler: 13.1.1
   shared_preferences: 2.5.6
 
@@ -62,11 +62,10 @@ dependencies:
   sync_settings_ui:
     git:
       url: https://github.com/kuhyx/utils
-      ref: sync_settings_ui-v0.8.8
+      ref: sync_settings_ui-v0.8.9
       path: sync_settings_ui
   url_launcher: 6.3.3
   uuid: 4.7.0
-
 dev_dependencies:
   # Generates the Android launcher icons from assets/icon/ (see
   # python_pkg/app_icons in testsAndMisc for the shared style).
@@ -77,15 +76,6 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-
-dependency_overrides:
-  # crdt_sync_flutter 0.10.0 pins material_ui 1.13.0 while sync_settings_ui
-  # pins 1.12.0; override to the newer version for compatibility.
-  material_ui: 1.13.0
-  # crdt_sync_flutter 0.10.0 pins uuid 4.6.0; 4.7.0 is the latest stable.
-  uuid: 4.7.0
-  # github_device_auth 0.5.1 pins http 1.6.0; 1.7.0 is the latest stable.
-  http: 1.7.0
 
 # Launcher icon generation. Source art is produced by the shared generator:
 #   PYTHONPATH=~/src/testsAndMisc python3 -m python_pkg.app_icons generate --app <key>
