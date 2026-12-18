@@ -65,7 +65,7 @@ if [[ $full -eq 0 && ( ${#tests[@]} -gt 0 || $dart -eq 1 ) ]]; then
     [[ $dart -eq 1 ]] && { dart_run || rc=$?; }
     exit $rc
 fi
-if [[ $full -eq 0 ]] && ! printf '%s\n' "${CHANGED[@]}" | grep -q '\.py$'; then
+if [[ $full -eq 0 ]] && ! printf '%s\n' "${CHANGED[@]}" | grep '\.py$' >/dev/null; then
     echo "no python changes: nothing to test"; exit 0
 fi
 echo "no mapped tests: running full suite"
