@@ -135,11 +135,31 @@ jobs:
 
       - run: flutter pub get
 
+      # Size: keep the APK (and its installed footprint) small.
+      #  * arm64-v8a only. This is a personal single-device sideload (Pixel
+      #    6a), so the armeabi-v7a and x86_64 copies of libflutter/libapp were
+      #    dead weight; the fat APK was ~3x the size. Drop --target-platform
+      #    to rebuild a fat APK for another device.
+      #  * --split-debug-info moves the Dart debug info out of libapp.so. The
+      #    symbols are uploaded below, so `flutter symbolize` can still read a
+      #    crash trace.
+      #  * Native libs stay uncompressed + page-aligned (no
+      #    useLegacyPackaging): that is a smaller on-device footprint, which
+      #    is what Android's "unused apps" list shows, at the cost of a
+      #    bigger download.
       - name: Build signed APK
         run: |
-          flutter build apk --release \
+          flutter build apk --release --target-platform android-arm64 \
+            --split-debug-info="$RUNNER_TEMP/symbols" \
             --build-name="${{ steps.ver.outputs.semver }}" \
             --build-number="${{ steps.vc.outputs.code }}"
+
+      - name: Keep the Dart debug symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: dart-symbols
+          path: ${{ runner.temp }}/symbols
+          retention-days: 90
 
       # Fail closed. `findByName("release") ?: debug` silently falls back to
       # the debug key if key.properties is misplaced, producing a green build
@@ -170,6 +190,11 @@ jobs:
           out="wake-alarm-${{ steps.ver.outputs.semver }}-build.${{ steps.vc.outputs.code }}.apk"
           cp build/app/outputs/flutter-apk/app-release.apk "$out"
           echo "path=$out" >> "$GITHUB_OUTPUT"
+          size=$(stat -c %s "$out")
+          echo "$out is $size bytes"
+          if [ "$size" -ge 10000000 ]; then
+            echo "::warning::$out is $size bytes, over the 10 MB size target."
+          fi
 
       - name: Publish the per-commit prerelease
         id: pre

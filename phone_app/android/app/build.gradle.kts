@@ -111,3 +111,16 @@ androidComponents {
         )
     }
 }
+
+// Release APKs are arm64-v8a only (see release-apk.yml). `flutter build
+// --target-platform` filters Flutter's own libraries but not the prebuilt
+// ones plugins ship in their AARs (libdartjni, and book-guard's tesseract and
+// leptonica), so those other-ABI copies are dropped here. Debug keeps every
+// ABI: the x86_64 emulator needs them.
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        variant.packaging.jniLibs.excludes.addAll(
+            listOf("lib/armeabi-v7a/**", "lib/x86/**", "lib/x86_64/**"),
+        )
+    }
+}
