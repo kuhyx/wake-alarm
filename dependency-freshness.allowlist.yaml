@@ -1,4 +1,14 @@
 # Repo-local dependency-freshness exceptions. Adds to the fleet-wide file in
 # kuhyx/utils; an entry here for the same ecosystem:package overrides it.
 
-exceptions: []
+exceptions:
+  - ecosystem: gittag
+    package: kuhy-credit
+    pinned: "0.3.6"
+    latest_known: "0.3.7"
+    reason: >-
+      freedays 0.4.6 (its newest release) pins kuhy-credit 0.3.6 exactly, so
+      pip cannot resolve 0.3.7 next to it (ResolutionImpossible, 2026-12-20).
+      0.3.7 only touches the example app's repo contract and its web lockfile,
+      nothing this repo imports. Clears when freedays is released on 0.3.7.
+    blocked_by: "transitive:freedays@0.4.6"
