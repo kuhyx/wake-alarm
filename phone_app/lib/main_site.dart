@@ -12,10 +12,9 @@ import 'package:wake_alarm_sync/services/alarm_scheduler.dart';
 import 'package:wake_alarm_sync/services/session_store.dart';
 import 'package:wake_alarm_sync/site/beeper.dart';
 import 'package:wake_alarm_sync/site/browser_phone.dart';
-import 'package:wake_alarm_sync/site/phone_panel.dart';
 import 'package:wake_alarm_sync/site/sample_data.dart';
 import 'package:wake_alarm_sync/site/site_binding.dart';
-import 'package:wake_alarm_sync/ui/theme.dart';
+import 'package:wake_alarm_sync/site/site_shell.dart';
 
 Future<void> main() async {
   SiteBinding();
@@ -38,28 +37,7 @@ Future<void> main() async {
   });
 
   final live = (await SessionStore(prefs: prefs).loadCurrent())?.isActive;
-  runApp(
-    Listener(
-      // Any tap lets the browser play the alarm later.
-      onPointerDown: (_) => beeper.unlock(),
-      onPointerUp: (_) => beeper.unlock(),
-      child: Directionality(
-        textDirection: TextDirection.ltr,
-        child: Column(
-          children: <Widget>[
-            const Expanded(child: WakeAlarmSyncApp()),
-            MediaQuery.fromView(
-              view: WidgetsBinding.instance.platformDispatcher.views.first,
-              child: Theme(
-                data: buildAppTheme(),
-                child: PhonePanel(phone: phone),
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
+  runApp(SiteShell(phone: phone, onTouch: beeper.unlock));
   // A reload must not be a way out of a ring or a running morning.
   WidgetsBinding.instance.addPostFrameCallback((_) {
     if (phone.ringing) {

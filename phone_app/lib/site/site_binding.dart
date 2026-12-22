@@ -2,6 +2,7 @@
 library;
 
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -14,6 +15,29 @@ const StandardMethodCodec _codec = StandardMethodCodec();
 class SiteBinding extends WidgetsFlutterBinding {
   /// The phone that answers the alarm channel, once it is built.
   static BrowserPhone? phone;
+
+  /// Whether the visitor has tapped the page. A browser refuses, and logs an
+  /// error for, any vibration before that.
+  static bool touched = false;
+
+  bool _laidOut = false;
+
+  @override
+  void initInstances() {
+    super.initInstances();
+    addPostFrameCallback((_) => _laidOut = true);
+  }
+
+  @override
+  void handleViewFocusChanged(ViewFocusEvent event) {
+    // The browser focuses the page before the first frame is laid out, and the
+    // search for a widget to focus reads sizes that do not exist yet.
+    if (_laidOut) {
+      super.handleViewFocusChanged(event);
+    } else {
+      addPostFrameCallback((_) => super.handleViewFocusChanged(event));
+    }
+  }
 
   @override
   BinaryMessenger createBinaryMessenger() =>
@@ -36,6 +60,13 @@ class _PhoneMessenger extends BinaryMessenger {
 
   @override
   Future<ByteData?>? send(String channel, ByteData? message) {
+    if (channel == SystemChannels.platform.name &&
+        !SiteBinding.touched &&
+        message != null &&
+        const JSONMethodCodec().decodeMethodCall(message).method ==
+            'HapticFeedback.vibrate') {
+      return Future<ByteData?>.value();
+    }
     final phone = SiteBinding.phone;
     if (channel != AlarmScheduler.channelName || phone == null) {
       return _inner.send(channel, message);
