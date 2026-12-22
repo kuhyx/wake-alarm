@@ -9,6 +9,7 @@ import 'package:wake_alarm_sync/services/free_day_pool.dart';
 import 'package:wake_alarm_sync/services/free_day_sync.dart';
 import 'package:wake_alarm_sync/services/sick_day_pool.dart';
 import 'package:wake_alarm_sync/services/sick_day_sync.dart';
+import 'package:wake_alarm_sync/site_app.dart';
 import 'package:wake_alarm_sync/ui/cues.dart';
 import 'package:wake_alarm_sync/ui/theme.dart';
 
@@ -189,10 +190,11 @@ class _SickDaysScreenState extends State<SickDaysScreen> {
       appBar: AppBar(
         title: const Row(children: [Icon(Icons.sick_outlined)]),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.sync, semanticLabel: 'Sync now'),
-            onPressed: _busy ? null : () => unawaited(_sync()),
-          ),
+          if (!siteApp)
+            IconButton(
+              icon: const Icon(Icons.sync, semanticLabel: 'Sync now'),
+              onPressed: _busy ? null : () => unawaited(_sync()),
+            ),
         ],
       ),
       body: pool == null

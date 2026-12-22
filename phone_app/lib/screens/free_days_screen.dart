@@ -7,6 +7,7 @@ import 'package:wake_alarm_sync/services/free_day_pool.dart';
 import 'package:wake_alarm_sync/services/free_day_sync.dart';
 import 'package:wake_alarm_sync/services/sick_day_pool.dart';
 import 'package:wake_alarm_sync/services/sick_day_sync.dart';
+import 'package:wake_alarm_sync/site_app.dart';
 import 'package:wake_alarm_sync/ui/cues.dart';
 
 /// The one picker for the shared free-day pool.
@@ -176,13 +177,14 @@ class _FreeDaysScreenState extends State<FreeDaysScreen> {
       appBar: AppBar(
         // title removed
         actions: [
-          Tooltip(
-            message: 'Sync',
-            child: IconButton(
-              icon: const Icon(Icons.sync, semanticLabel: 'Sync now'),
-              onPressed: _busy ? null : () => unawaited(_sync()),
+          if (!siteApp)
+            Tooltip(
+              message: 'Sync',
+              child: IconButton(
+                icon: const Icon(Icons.sync, semanticLabel: 'Sync now'),
+                onPressed: _busy ? null : () => unawaited(_sync()),
+              ),
             ),
-          ),
         ],
       ),
       body: pool == null

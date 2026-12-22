@@ -1,6 +1,7 @@
 import 'dart:developer' as developer;
 
 import 'package:crdt_sync/crdt_sync.dart';
+import 'package:wake_alarm_sync/site_app.dart';
 
 /// One pull/merge/push tick for a day pool (free days, sick days), then a
 /// refresh of that pool's native ring-path cache.
@@ -39,7 +40,8 @@ Future<String> syncDayPoolLog({
   }
   if (client == null) {
     await publish();
-    return 'Not synced — connect Firebase in Settings.';
+    // The public build has no sync, so it reports nothing.
+    return siteApp ? '' : 'Not synced — connect Firebase in Settings.';
   }
   try {
     final merged = await syncLog(

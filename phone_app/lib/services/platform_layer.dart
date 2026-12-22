@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:wake_alarm_sync/services/alarm_scheduler.dart';
+import 'package:wake_alarm_sync/site_app.dart';
 
 /// Which half of the app this platform runs.
 ///
@@ -26,7 +27,9 @@ enum PlatformLayer {
   /// Keyed on [defaultTargetPlatform], not `dart:io`'s `Platform`, so a
   /// widget test (which runs on a Linux host but targets Android) keeps the
   /// phone layer, and `debugDefaultTargetPlatformOverride` can pick desktop.
-  static PlatformLayer get current => forTarget(defaultTargetPlatform);
+  static PlatformLayer get current =>
+      // A desktop browser is still the phone app in the public build.
+      siteApp ? android : forTarget(defaultTargetPlatform);
 
   /// The layer for [target].
   static PlatformLayer forTarget(TargetPlatform target) => switch (target) {
