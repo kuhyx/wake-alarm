@@ -2,7 +2,8 @@
 # ============================================================================
 # deploy.sh -- deploy wake-alarm everywhere it runs: the PC half (an editable
 # install of ~/src/wake-alarm under the system python, driven by the user
-# timers) and the phone app on the Pixel (release build via phone_deploy.sh).
+# timers) and the phone app (release build onto kuhy's app store via
+# phone_deploy.sh; the phone installs it from there, so none has to be attached).
 #
 # CLAUDE.md's deploy line pulls ~/src/wake-alarm first and then runs THIS copy
 # from there, so the freshly pulled script is what executes.
@@ -13,11 +14,8 @@
 # enabled and active, so a missing install is a red deploy, not a silent one.
 #
 # pip is skipped while the live import already resolves to the live
-# checkout. The phone step always builds and installs once, through
-# phone_deploy.sh (data-preserving `install -r`). There is no pre-build here:
-# phone_deploy builds arm64-only with a fresh --build-number, so an APK built
-# here never equalled the installed one, and the second Gradle run is what
-# failed on 2026-12-08 (APK not rewritten, phone_deploy exit 34).
+# checkout. The phone step always builds, once, through phone_deploy.sh, which
+# checks that the store serves the APK. Exit 48 there: the store itself failed.
 #
 # Usage: scripts/deploy.sh [--desktop-only | --build-only | --check]
 #   --desktop-only  PC half only, no phone step
@@ -36,7 +34,6 @@ readonly LIVE_REPO="${WAKE_ALARM_LIVE_REPO:-$HOME/src/wake-alarm}"
 # The trigger service runs /usr/bin/python, never a venv (CLAUDE.md).
 readonly SYSTEM_PYTHON="${DEPLOY_PYTHON:-/usr/bin/python3}"
 readonly PHONE_DEPLOY="${PHONE_DEPLOY:-$HOME/.claude/scripts/phone_deploy.sh}"
-readonly SERIAL="${ADB_SERIAL:-23181JEGR08034}"
 readonly PACKAGE="com.kuhy.wake_alarm_sync"
 readonly TIMERS=("wake-alarm-trigger.timer" "wake-alarm-session.timer")
 readonly APK_REL="phone_app/build/app/outputs/flutter-apk/app-release.apk"
@@ -86,25 +83,11 @@ build_apk() {
     [[ -s "$1/$APK_REL" ]] || fail phone-build "no APK at $1/$APK_REL"
 }
 
-# sha256 of the installed base.apk; empty when the phone or app is absent.
-installed_apk_sha() {
-    local path
-    path=$(adb -s "$SERIAL" shell pm path "$PACKAGE" 2>/dev/null | tr -d '\r' | sed -n 's/^package://p' | head -1 || true)
-    [[ -n $path ]] || return 0
-    adb -s "$SERIAL" shell sha256sum "$path" 2>/dev/null | awk '{print $1}' || true
-}
-
 deploy_phone() {
-    local want have
-    log "phone: building and installing $PACKAGE"
-    # phone_deploy never uninstalls or clears data; its exit code names the
-    # failure (30 unreachable, 32 signature change, 34 build, 35 install, ...).
+    log "phone: building $PACKAGE for the app store"
+    # Its exit code names the failure (34 build, 48 the store failed, ...).
     "$PHONE_DEPLOY" "$LIVE_REPO/phone_app" --release || fail phone "phone_deploy.sh exited $?"
-    # Compare what phone_deploy built against what the phone now runs.
-    want=$(sha256sum "$LIVE_REPO/$APK_REL" | awk '{print $1}')
-    have=$(installed_apk_sha)
-    [[ $have == "$want" ]] || fail phone "installed APK ${have:-absent} != built $want"
-    log "phone OK: $PACKAGE matches the built APK"
+    log "phone OK: $PACKAGE is on the app store"
 }
 
 main() {
