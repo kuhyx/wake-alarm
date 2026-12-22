@@ -3,6 +3,7 @@ import 'package:wake_alarm_sync/screens/home_presence_line.dart';
 import 'package:wake_alarm_sync/screens/home_tiles.dart';
 import 'package:wake_alarm_sync/ui/cues.dart';
 import 'package:wake_alarm_sync/ui/theme.dart';
+import 'package:wake_alarm_sync/site_app.dart';
 
 /// The home screen's body: the armed time, the earlier-only control and the
 /// status line.
@@ -148,7 +149,7 @@ class HomeBody extends StatelessWidget {
                     busy: busy,
                     onEscaped: onEscaped,
                   ),
-                  if (!configured) ...[
+                  if (!configured && !siteApp) ...[
                     const SizedBox(height: 16),
                     Tooltip(
                       message: 'Offline',

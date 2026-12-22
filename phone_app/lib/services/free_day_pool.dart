@@ -1,9 +1,5 @@
-import 'dart:io';
-
 import 'package:crdt_sync/crdt_sync.dart';
-import 'package:crdt_sync/crdt_sync_io.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
+import 'package:wake_alarm_sync/services/default_persistence.dart';
 import 'package:wake_alarm_sync/services/alarm_sync_service.dart';
 
 /// The shared free-day pool, as the phone sees it.
@@ -61,8 +57,7 @@ class FreeDayPool {
   }
 
   static Future<LogPersistence> _defaultPersistence() async {
-    final dir = await getApplicationDocumentsDirectory();
-    return FileLogPersistence(File(p.join(dir.path, 'free_days_log.json')));
+    return defaultLogPersistence('free_days_log.json');
   }
 
   /// Today as a local calendar date, midnight-truncated.

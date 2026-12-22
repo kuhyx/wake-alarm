@@ -17,6 +17,7 @@ import 'package:wake_alarm_sync/services/firebase_backend.dart';
 import 'package:wake_alarm_sync/services/google_sign_in_backend.dart';
 import 'package:wake_alarm_sync/ui/motion_route.dart';
 import 'package:wake_alarm_sync/ui/theme.dart';
+import 'package:wake_alarm_sync/site_app.dart';
 
 /// Settings screen: links to the two sync surfaces.
 ///
@@ -86,6 +87,7 @@ class SettingsScreen extends StatelessWidget {
         actions: [
           // End-to-end encryption passphrase: a closed lock while the last
           // sync found no usable key, so nothing reaches the PC until set.
+          if (!siteApp)
           ValueListenableBuilder<bool>(
             valueListenable: alarmSyncLocked,
             builder: (_, locked, _) => E2ePassphraseButton(
@@ -120,6 +122,7 @@ class SettingsScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          if (!siteApp)
           ListTile(
             key: const Key('settings-sync'),
             contentPadding: EdgeInsets.zero,
@@ -164,6 +167,7 @@ class SettingsScreen extends StatelessWidget {
               appRoute<void>(context, (_) => const SessionTagsScreen()),
             ),
           ),
+          if (!siteApp)
           ListTile(
             key: const Key('settings-home'),
             contentPadding: EdgeInsets.zero,
@@ -176,6 +180,7 @@ class SettingsScreen extends StatelessWidget {
               appRoute<void>(context, (_) => const HomeLocationScreen()),
             ),
           ),
+          if (!siteApp)
           ListTile(
             key: const Key('settings-github'),
             contentPadding: EdgeInsets.zero,

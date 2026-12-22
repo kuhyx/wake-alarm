@@ -5,6 +5,7 @@ import 'package:wake_alarm_sync/services/alarm_sync_service.dart';
 import 'package:wake_alarm_sync/services/firebase_backend.dart';
 import 'package:wake_alarm_sync/services/settings_sync.dart';
 import 'package:wake_alarm_sync/services/sync_settings.dart';
+import 'package:wake_alarm_sync/site_app.dart';
 
 /// Publishes the armed alarm to the PC and arms the phone's own alarm.
 ///
@@ -52,7 +53,7 @@ class AlarmPublisher {
     try {
       armProblem = await arming.arm(hour, minute);
       if (armProblem == null) {
-        inClock = await arming.registerWithClockApp(hour, minute);
+        inClock = !siteApp && await arming.registerWithClockApp(hour, minute);
       }
     } on Exception catch (e) {
       armProblem ??= 'Error: $e';
@@ -64,6 +65,9 @@ class AlarmPublisher {
 
     // The sync half: stage the settings that ride on the record, push, take
     // the winners back into prefs (how a fresh install gets its tags).
+    // The public browser build has no PC to sync to.
+    if (siteApp) return armProblem ?? armedFor(hour, minute);
+
     if (service != null) {
       final settings = await SyncSettings.load();
       // syncBackend() falls back to GitHub alone, or pushes to Firebase alone

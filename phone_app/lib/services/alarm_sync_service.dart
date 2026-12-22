@@ -1,12 +1,8 @@
-import 'dart:io';
-
 import 'package:crdt_sync/crdt_sync.dart';
-import 'package:crdt_sync/crdt_sync_io.dart';
 import 'package:http/http.dart' as http;
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
+import 'package:wake_alarm_sync/services/default_persistence.dart';
 import 'package:wake_alarm_sync/services/alarm_sync_e2e.dart';
 import 'package:wake_alarm_sync/services/firebase_backend.dart';
 
@@ -105,8 +101,7 @@ class AlarmSyncService {
   }
 
   static Future<LogPersistence> _defaultPersistence() async {
-    final dir = await getApplicationDocumentsDirectory();
-    return FileLogPersistence(File(p.join(dir.path, 'alarm_log.json')));
+    return defaultLogPersistence('alarm_log.json');
   }
 
   /// The alarm currently stored locally, or `null` if none is set yet.

@@ -1,9 +1,5 @@
-import 'dart:io';
-
 import 'package:crdt_sync/crdt_sync.dart';
-import 'package:crdt_sync/crdt_sync_io.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
+import 'package:wake_alarm_sync/services/default_persistence.dart';
 import 'package:wake_alarm_sync/services/alarm_sync_service.dart';
 import 'package:wake_alarm_sync/services/free_day_pool.dart';
 import 'package:wake_alarm_sync/services/sick_day_keep.dart';
@@ -64,8 +60,7 @@ class SickDayPool {
   }
 
   static Future<LogPersistence> _defaultPersistence() async {
-    final dir = await getApplicationDocumentsDirectory();
-    return FileLogPersistence(File(p.join(dir.path, 'sick_days_log.json')));
+    return defaultLogPersistence('sick_days_log.json');
   }
 
   /// The whole log, for `syncLog`.
