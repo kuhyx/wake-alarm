@@ -113,6 +113,23 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
     });
 
+    testWidgets('busy spinner stays round when stretched', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [StatusCue(semanticLabel: 'Syncing…')],
+            ),
+          ),
+        ),
+      );
+      expect(
+        tester.getSize(find.byType(CircularProgressIndicator)),
+        const Size.square(28),
+      );
+    });
+
     testWidgets('renders SizedBox.shrink for empty label', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(

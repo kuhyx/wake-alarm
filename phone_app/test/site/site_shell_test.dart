@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:wake_alarm_sync/main.dart';
 import 'package:wake_alarm_sync/site/browser_phone.dart';
 import 'package:wake_alarm_sync/site/sample_data.dart';
 import 'package:wake_alarm_sync/site/site_shell.dart';
@@ -22,6 +23,10 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.text('Ring now'), findsOneWidget);
+      expect(
+        tester.getSize(find.byType(WakeAlarmSyncApp)).width,
+        size.width.clamp(0, SiteShell.phoneWidth),
+      );
     });
   }
 }

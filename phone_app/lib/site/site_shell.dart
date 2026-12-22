@@ -16,6 +16,9 @@ class SiteShell extends StatelessWidget {
   /// The stand-in phone.
   final BrowserPhone phone;
 
+  /// Widest the app is drawn; wider windows leave the sides empty.
+  static const double phoneWidth = 480;
+
   /// Called on each touch of the page.
   final VoidCallback onTouch;
 
@@ -28,17 +31,27 @@ class SiteShell extends StatelessWidget {
     },
     child: Directionality(
       textDirection: TextDirection.ltr,
-      child: Column(
-        children: <Widget>[
-          const Expanded(child: WakeAlarmSyncApp()),
-          MediaQuery.fromView(
-            view: View.of(context),
-            child: Theme(
-              data: buildAppTheme(),
-              child: PhonePanel(phone: phone),
+      child: ColoredBox(
+        color: buildAppTheme().scaffoldBackgroundColor,
+        // The app is laid out for a phone: a wide window gets it centred.
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: phoneWidth),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                const Expanded(child: WakeAlarmSyncApp()),
+                MediaQuery.fromView(
+                  view: View.of(context),
+                  child: Theme(
+                    data: buildAppTheme(),
+                    child: PhonePanel(phone: phone),
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     ),
   );

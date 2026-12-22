@@ -222,9 +222,14 @@ class _StatusCueState extends State<StatusCue>
     late final Widget child;
     switch (kind) {
       case CueKind.busy:
-        child = const SizedBox.square(
-          dimension: 28,
-          child: CircularProgressIndicator(strokeWidth: 3),
+        // The factors keep it round in a parent that stretches its children.
+        child = const Center(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: SizedBox.square(
+            dimension: 28,
+            child: CircularProgressIndicator(strokeWidth: 3),
+          ),
         );
       case CueKind.ok:
       case CueKind.error:
