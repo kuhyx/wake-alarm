@@ -1,6 +1,6 @@
 import 'package:crdt_sync/crdt_sync.dart';
-import 'package:wake_alarm_sync/services/default_persistence.dart';
 import 'package:wake_alarm_sync/services/alarm_sync_service.dart';
+import 'package:wake_alarm_sync/services/default_persistence.dart';
 import 'package:wake_alarm_sync/services/free_day_pool.dart';
 import 'package:wake_alarm_sync/services/sick_day_keep.dart';
 
@@ -60,7 +60,7 @@ class SickDayPool {
   }
 
   static Future<LogPersistence> _defaultPersistence() async {
-    return defaultLogPersistence('sick_days_log.json');
+    return await defaultLogPersistence('sick_days_log.json');
   }
 
   /// The whole log, for `syncLog`.

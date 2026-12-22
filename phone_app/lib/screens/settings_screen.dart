@@ -5,7 +5,6 @@ import 'package:crdt_sync_flutter/crdt_sync_flutter.dart'
 import 'package:kuhy_credit/kuhy_credit.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sync_settings_ui/sync_settings_ui.dart';
-
 import 'package:wake_alarm_sync/screens/github_mirror_screen.dart';
 import 'package:wake_alarm_sync/screens/home_location_screen.dart';
 import 'package:wake_alarm_sync/screens/room_proof_screen.dart';
@@ -15,9 +14,9 @@ import 'package:wake_alarm_sync/services/alarm_sync_service.dart';
 import 'package:wake_alarm_sync/services/data_transfer.dart';
 import 'package:wake_alarm_sync/services/firebase_backend.dart';
 import 'package:wake_alarm_sync/services/google_sign_in_backend.dart';
+import 'package:wake_alarm_sync/site_app.dart';
 import 'package:wake_alarm_sync/ui/motion_route.dart';
 import 'package:wake_alarm_sync/ui/theme.dart';
-import 'package:wake_alarm_sync/site_app.dart';
 
 /// Settings screen: links to the two sync surfaces.
 ///

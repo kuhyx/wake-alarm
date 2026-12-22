@@ -1,0 +1,12 @@
+# Repo-contract settings, read by ~/src/utils/repo_contract.
+# [site_app]: the browser version served at kuhy.duckdns.org/apps
+# (rules: ~/src/utils/site_app/CLAUDE.md).
+
+[site_app]
+name = "wake-alarm"
+title = "Wake Alarm"
+summary = "An alarm you can only stop by getting up: two tags, a walk, challenges, then a tracked morning."
+kind = "tool"
+build = "phone_app/scripts/build_site_app.sh"
+dist = "phone_app/build/site"
+limits = "NFC tags and walking are stand-in buttons. The alarm rings only while the tab is open, with sound after a tap. No PC sync or lockdown, home location or clock-app alarm."

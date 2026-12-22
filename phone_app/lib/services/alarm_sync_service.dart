@@ -2,8 +2,8 @@ import 'package:crdt_sync/crdt_sync.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
-import 'package:wake_alarm_sync/services/default_persistence.dart';
 import 'package:wake_alarm_sync/services/alarm_sync_e2e.dart';
+import 'package:wake_alarm_sync/services/default_persistence.dart';
 import 'package:wake_alarm_sync/services/firebase_backend.dart';
 
 /// The alarm time this device holds, as read from or written to the store.
@@ -101,7 +101,7 @@ class AlarmSyncService {
   }
 
   static Future<LogPersistence> _defaultPersistence() async {
-    return defaultLogPersistence('alarm_log.json');
+    return await defaultLogPersistence('alarm_log.json');
   }
 
   /// The alarm currently stored locally, or `null` if none is set yet.

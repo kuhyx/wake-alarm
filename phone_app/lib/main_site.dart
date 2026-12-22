@@ -22,11 +22,9 @@ Future<void> main() async {
   final prefs = await SharedPreferences.getInstance();
   await seedSampleData(prefs, DateTime.now());
   final phone = BrowserPhone(prefs: prefs, sendTag: SiteBinding.sendTag)
-    ..onScreen = (screen) => unawaited(
-      navigatorKey.currentState?.pushNamedAndRemoveUntil(
-        screen == PhoneScreen.ring ? kRingRoute : '/',
-        (_) => false,
-      ),
+    ..onScreen = (screen) => navigatorKey.currentState?.pushNamedAndRemoveUntil(
+      screen == PhoneScreen.ring ? kRingRoute : '/',
+      (_) => false,
     );
   SiteBinding.phone = phone;
 
@@ -54,7 +52,7 @@ Future<void> main() async {
               view: WidgetsBinding.instance.platformDispatcher.views.first,
               child: Theme(
                 data: buildAppTheme(),
-                child: PhonePanel(phone: phone, beeper: beeper),
+                child: PhonePanel(phone: phone),
               ),
             ),
           ],
@@ -67,7 +65,7 @@ Future<void> main() async {
     if (phone.ringing) {
       phone.onScreen?.call(PhoneScreen.ring);
     } else if (live ?? false) {
-      unawaited(navigatorKey.currentState?.pushNamed(kSessionRoute));
+      navigatorKey.currentState?.pushNamed(kSessionRoute);
     }
   });
 }

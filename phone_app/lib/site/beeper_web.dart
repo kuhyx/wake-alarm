@@ -15,6 +15,8 @@ extension type _Context._(JSObject _) implements JSObject {
 
 extension type _Oscillator._(JSObject _) implements JSObject {
   external _Param get frequency;
+  // Web Audio attributes are only written here.
+  // ignore: avoid_setters_without_getters
   external set type(String value);
   external void connect(JSObject node);
   external void start(double when);
@@ -22,6 +24,8 @@ extension type _Oscillator._(JSObject _) implements JSObject {
 }
 
 extension type _Param._(JSObject _) implements JSObject {
+  // Only written here.
+  // ignore: avoid_setters_without_getters
   external set value(double v);
 }
 

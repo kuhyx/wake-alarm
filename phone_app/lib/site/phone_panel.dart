@@ -2,20 +2,16 @@
 library;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:wake_alarm_sync/site/beeper.dart';
 import 'package:wake_alarm_sync/site/browser_phone.dart';
 import 'package:wake_alarm_sync/site/sample_data.dart';
 
-/// Buttons for what a browser lacks: sound permission, NFC tags and steps.
+/// Buttons for what a browser lacks: NFC tags and steps.
 class PhonePanel extends StatelessWidget {
   /// Creates the panel.
-  const PhonePanel({required this.phone, required this.beeper, super.key});
+  const PhonePanel({required this.phone, super.key});
 
   /// The stand-in phone.
   final BrowserPhone phone;
-
-  /// The alarm tone.
-  final Beeper beeper;
 
   Widget _button(String label, VoidCallback onPressed) => OutlinedButton(
     style: OutlinedButton.styleFrom(minimumSize: const Size(48, 44)),
@@ -38,7 +34,7 @@ class PhonePanel extends StatelessWidget {
               Text(
                 phone.listening || phone.ringing
                     ? 'Stand-in for NFC tags and walking · ${phone.steps} steps'
-                    : 'Browser demo · keep this tab open for the alarm',
+                    : 'Demo: keep this tab open. Sound works after a tap.',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
@@ -49,7 +45,6 @@ class PhonePanel extends StatelessWidget {
                 runSpacing: 6,
                 children: <Widget>[
                   if (!phone.ringing) _button('Ring now', phone.ring),
-                  if (!beeper.unlocked) _button('Sound on', () {}),
                   if (phone.ringing) _button('Walk +5', () => phone.walk(5)),
                   if (phone.listening)
                     for (final tag in siteTags.entries)

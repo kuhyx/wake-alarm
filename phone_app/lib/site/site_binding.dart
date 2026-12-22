@@ -54,12 +54,12 @@ class _PhoneMessenger extends BinaryMessenger {
   }
 
   @override
-  // The deprecated member is part of the interface being wrapped.
-  // ignore: deprecated_member_use
   Future<void> handlePlatformMessage(
     String channel,
     ByteData? data,
     PlatformMessageResponseCallback? callback,
-    // ignore: deprecated_member_use
-  ) => _inner.handlePlatformMessage(channel, data, callback);
+  ) =>
+      // The deprecated member is part of the interface being wrapped.
+      // ignore: deprecated_member_use
+      _inner.handlePlatformMessage(channel, data, callback);
 }
