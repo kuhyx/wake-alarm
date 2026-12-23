@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/services.dart';
@@ -13,6 +14,7 @@ import 'package:wake_alarm_sync/services/challenge.dart';
 import 'package:wake_alarm_sync/services/home_location_settings.dart';
 import 'package:wake_alarm_sync/services/ramp_progress.dart';
 import 'package:wake_alarm_sync/services/room_proof_settings.dart';
+import 'package:wake_alarm_sync/services/session_handoff.dart';
 import 'package:wake_alarm_sync/services/session_store.dart';
 import 'package:wake_alarm_sync/services/session_tag_settings.dart';
 
@@ -64,13 +66,17 @@ void main() {
 
   /// Pumps the ring inside an app that also knows the session route, with
   /// each screen building its own scheduler exactly as production does.
-  Future<ChallengeGenerator> pumpApp(WidgetTester tester) async {
+  Future<ChallengeGenerator> pumpApp(
+    WidgetTester tester, {
+    SessionHandoff? handoff,
+  }) async {
     await tester.pumpWidget(
       MaterialApp(
         routes: <String, WidgetBuilder>{
           '/': (_) => RingScreen(
             generator: ChallengeGenerator(random: Random(1)),
             clock: () => const Duration(minutes: 3),
+            handoff: handoff,
           ),
           kSessionRoute: (_) => SessionScreen(publish: () async => 'ok'),
         },
@@ -157,7 +163,16 @@ void main() {
   testWidgets('away from home the dismiss still just closes', (tester) async {
     await HomeLocationSettings.capture(ssid: 'Orange_Home');
     presence = <String, Object?>{'ssid': 'Hotel_Guest', 'reason': 'ok'};
-    final answers = await pumpApp(tester);
+    // The push of `dismissed` runs in this activity's engine: closing first
+    // killed it, and the PC never learned the ring was answered.
+    final push = Completer<bool>();
+    final answers = await pumpApp(
+      tester,
+      handoff: SessionHandoff(
+        scheduler: AlarmScheduler(),
+        publishNow: () => push.future,
+      ),
+    );
     await tester.pump();
     // Away: tags skipped, so the walk and three answers are the whole gate.
     await tester.pump(kStepPollInterval);
@@ -167,6 +182,10 @@ void main() {
       await tester.tap(find.byKey(const Key('ring-submit')));
       await tester.pump();
     }
+    await tester.pumpAndSettle();
+    expect(calls, contains('dismiss'));
+    expect(calls, isNot(contains('closeRingScreen')));
+    push.complete(true);
     await tester.pumpAndSettle();
     expect(calls.last, 'closeRingScreen');
     expect(find.byType(SessionScreen), findsNothing);

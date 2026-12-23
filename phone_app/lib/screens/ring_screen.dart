@@ -234,7 +234,7 @@ class _RingScreenState extends State<RingScreen> {
       return;
     }
     developer.log('dismiss: closing screen', name: 'WakeAlarmRing');
-    await _scheduler.closeRingScreen();
+    await handoff.closeWhenPublished();
   }
 
   @override

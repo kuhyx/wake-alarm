@@ -36,6 +36,23 @@ class SessionHandoff {
   /// it reads one newer than the bypass.
   final Future<bool> Function() _publishNow;
 
+  /// The push the last [afterDismiss] started.
+  Future<bool>? _publishing;
+
+  /// How long [closeWhenPublished] waits: a dead network must not hold the
+  /// screen of a ring that is already over.
+  static const Duration publishWait = Duration(seconds: 15);
+
+  /// Closes the ring's activity once the push of `dismissed` has ended.
+  ///
+  /// Closing destroys this engine, and a push still running in it. Away from
+  /// home no session keeps the activity open, so the PC never read the
+  /// `dismissed` and took the day for a missed one (emulator, 2026-12-23).
+  Future<void> closeWhenPublished() async {
+    await _publishing?.timeout(publishWait, onTimeout: () => false);
+    await scheduler.closeRingScreen();
+  }
+
   /// Starts or resumes today's session; false when the ring should just end.
   ///
   /// [away] is the ring's verdict that the phone is not at home: no scale,
@@ -48,7 +65,7 @@ class SessionHandoff {
     // leaves the native side knowing the ring was answered.
     await scheduler.markRingDismissed();
     // Not awaited: the session must not wait on the network.
-    unawaited(_publishNow());
+    unawaited(_publishing = _publishNow());
     final now = _now();
     final today = SessionRules.dateKey(now);
     final current = await store.loadCurrent();

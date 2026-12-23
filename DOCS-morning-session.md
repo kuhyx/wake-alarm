@@ -32,7 +32,10 @@ up, and the shower's 8-minute floor still applies.
 Legs latch like the ring's stages. A leg whose tag is not registered is
 **skipped at start** (`LegPass.skipped`), so the feature is usable before it
 is configured: with no session tags at all it is a weigh-in and nothing
-else. Away from home (`RingSkip.away`) there is no session.
+else. Away from home (`RingSkip.away`) there is no session. Then the
+ring screen closes only once its push of `dismissed` has ended (at most 15 s):
+closing kills the engine, and until 2026-12-23 the PC never read an away
+morning's `dismissed`.
 
 **Weight and energy.** The weight is typed, 30–250 kg; more than 3 kg from
 the last confirmed value must be typed twice (`weight_entry.dart`). The

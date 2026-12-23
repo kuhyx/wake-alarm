@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -65,6 +67,39 @@ void main() {
       expect(calls, contains('markRingDismissed'));
     },
   );
+
+  testWidgets('the ring closes only after its dismiss was pushed', (
+    tester,
+  ) async {
+    final push = Completer<bool>();
+    final ring = SessionHandoff(
+      scheduler: AlarmScheduler(),
+      now: () => now,
+      publishNow: () => push.future,
+    );
+    expect(await ring.afterDismiss(away: true), isFalse);
+    final closing = ring.closeWhenPublished();
+    await tester.pump(const Duration(seconds: 5));
+    expect(calls, isNot(contains('closeRingScreen')));
+    push.complete(true);
+    await closing;
+    expect(calls.last, 'closeRingScreen');
+  });
+
+  testWidgets('a push that never ends does not hold the ring screen', (
+    tester,
+  ) async {
+    final ring = SessionHandoff(
+      scheduler: AlarmScheduler(),
+      now: () => now,
+      publishNow: () => Completer<bool>().future,
+    );
+    await ring.afterDismiss(away: true);
+    final closing = ring.closeWhenPublished();
+    await tester.pump(SessionHandoff.publishWait);
+    await closing;
+    expect(calls.last, 'closeRingScreen');
+  });
 
   test('a bypass that rang during a live session names the re-ring', () async {
     final store = SessionStore();
