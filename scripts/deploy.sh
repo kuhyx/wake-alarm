@@ -36,6 +36,9 @@ readonly SYSTEM_PYTHON="${DEPLOY_PYTHON:-/usr/bin/python3}"
 readonly PHONE_DEPLOY="${PHONE_DEPLOY:-$HOME/.claude/scripts/phone_deploy.sh}"
 readonly PACKAGE="com.kuhy.wake_alarm_sync"
 readonly TIMERS=("wake-alarm-trigger.timer" "wake-alarm-session.timer")
+# While nobody is home, away mode (~/src/digital-wellbeing) stops the wake timers
+# and starts them again at the end of its window.
+readonly AWAY_MODE="${AWAY_MODE:-/usr/local/bin/away-mode}"
 readonly APK_REL="phone_app/build/app/outputs/flutter-apk/app-release.apk"
 
 log() { printf 'deploy: %s\n' "$1" >&2; }
@@ -62,6 +65,16 @@ install_package() {
         || fail pip "pip install -e $LIVE_REPO"
 }
 
+away_mode_on() { [[ -x $AWAY_MODE ]] && "$AWAY_MODE" active; }
+
+check_timer() {
+    local timer="$1"
+    systemctl --user is-enabled --quiet "$timer" || fail timers "$timer not enabled (run install.sh)"
+    systemctl --user is-active --quiet "$timer" && return
+    away_mode_on || fail timers "$timer not active (run install.sh)"
+    log "$timer is stopped by away mode, which starts it again at its end; left as it is"
+}
+
 check_desktop() {
     local file out timer
     live_python -c 'import wake_alarm, gatelock, crdt_sync, sickdays, freedays' \
@@ -69,8 +82,7 @@ check_desktop() {
     file=$(live_python -c 'import wake_alarm; print(wake_alarm.__file__)')
     [[ $file == "$LIVE_REPO/wake_alarm/"* ]] || fail imports "wake_alarm resolves to $file"
     for timer in "${TIMERS[@]}"; do
-        systemctl --user is-enabled --quiet "$timer" || fail timers "$timer not enabled (run install.sh)"
-        systemctl --user is-active --quiet "$timer" || fail timers "$timer not active (run install.sh)"
+        check_timer "$timer"
     done
     out=$(live_python -m wake_alarm._trigger --dry-run 2>&1) || fail trigger "_trigger --dry-run: $out"
     log "desktop OK: $out"
