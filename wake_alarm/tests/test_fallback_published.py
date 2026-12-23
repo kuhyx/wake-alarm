@@ -8,6 +8,7 @@ a planted world never rings or writes a latch.
 
 from __future__ import annotations
 
+from datetime import datetime
 import json
 from typing import TYPE_CHECKING
 from unittest.mock import MagicMock, patch
@@ -30,8 +31,13 @@ def _alarm_json(*events: dict[str, object]) -> dict[str, object]:
     return {"alarm": {"fields": {"phone_events": [list(events), "h"]}}}
 
 
+def _local(at: str) -> str:
+    """``at`` on DAY with this machine's offset: ``--at`` is local time too."""
+    return datetime.fromisoformat(f"{DAY}T{at}").astimezone().isoformat()
+
+
 def _bypass(at: str) -> dict[str, object]:
-    return {"at": f"{DAY}T{at}+01:00", "kind": "bypass", "data": {"date": DAY}}
+    return {"at": _local(at), "kind": "bypass", "data": {"date": DAY}}
 
 
 def _write(tmp_path: Path, content: object) -> str:
@@ -78,7 +84,7 @@ def test_an_evening_dry_run_reads_the_file_too(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     event = {
-        "at": f"{DAY}T21:00:00+01:00",
+        "at": _local("21:00:00"),
         "kind": "notifications",
         "data": {"enabled": False},
     }
