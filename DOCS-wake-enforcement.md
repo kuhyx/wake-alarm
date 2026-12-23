@@ -21,7 +21,8 @@ lever is something that bites *today*. Two holes made skipping cheap:
 ### PC fallback alarm (every ringing day)
 
 Let `A` be today's alarm (`_sync.get_alarm()`, clamped ≤ 08:00 like the
-trigger). Not on a free day, not on a sick day (below). Per-minute tick, `A-5min .. A+45min`:
+trigger). Not on a free day, not on a sick day (below), not on an away morning
+(`DOCS-phone-alarm.md`, home presence). Per-minute tick, `A-5min .. A+45min`:
 
 | condition (first match wins) | action |
 |---|---|
@@ -152,15 +153,16 @@ shown comes from Dart constants mirrored against the Python ones by
 - `fallback_ring.json` — today's latch: `{"date", "started_at", "stopped_at",
   "reason", "stop_reason"}`.
 - `workday_penalty.json` — unchanged shape; not written for an escaped day
-  or a sick day, and removed when an escape arrives for the day it was
-  issued or that day is marked sick.
+  or a sick day, nor for a morning with both `away` and `dismissed`; removed
+  when an escape arrives for the day it was issued or that day is marked sick.
 
 ### Event names
 
 Phone (`phone_events.kind`): `alarm_fired` (data: `reason` =
 `daily`|`rering`|`free_day`|`sick_day` — only `daily` is the morning's ring),
 `ring_screen_opened`, `ring_started_published` (data: `date`, `source` =
-`alarm`|`ring_screen`), `dismissed`, `stick_check` (data: `trigger` =
+`alarm`|`ring_screen`), `away` (data: `date`, `detail`; the ring measured
+it is not at home), `dismissed`, `stick_check` (data: `trigger` =
 `exact`|`boot`|`watchdog`, `date` judged, `verdict`, incl. `free_day`|`sick_day`), `bypass` (data: `cause`, `date`, `session`; `DOCS-bypass.md`),
 `bypass_ignored`, `notifications` (data: `enabled`, `trigger` =
 `evening`|`app_block`|`channel_block`; `DOCS-bypass.md`), `unsuspended`, `lockdown_sent` (data:

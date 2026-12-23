@@ -1,7 +1,8 @@
 """The PC fallback alarm's rule, as one pure function.
 
 ``DOCS-wake-enforcement.md``'s table, first match wins, inside
-``A - 5 min .. A + 45 min`` on a day that is neither free nor sick:
+``A - 5 min .. A + 45 min`` on a day that is neither free nor sick, and on
+which the phone has not measured that it is away from home (nobody to wake):
 
 =========================================================  ==================
 escape recorded for today, or a session started today      do not ring / stop
@@ -14,7 +15,7 @@ A **bypass** comes before the table (2026-11-22): a ``bypass`` phone event
 today (the app paused, its admin removed, a permission revoked, the ring
 killed) with no newer ``dismissed`` rings ``bypass`` for 30 minutes from the
 event, ignoring the window, a started session, a final reason and the
-day's own cap. Only a free or sick day, or an escape, stands it down.
+day's own cap. Only a free, sick or away day, or an escape, stands it down.
 
 The window gates *starting* a ring only. A ring that already started today
 and has not hit its cap is judged by the table alone, so a ringing process
@@ -52,6 +53,7 @@ FALLBACK_POLL_SECONDS: float = 20.0
 # Reasons, as they appear in events.jsonl and fallback_ring.json.
 FREE_DAY = "free_day"
 SICK_DAY = "sick_day"
+AWAY = "away"
 OUTSIDE_WINDOW = "outside_window"
 ESCAPE = "escape"
 SESSION_STARTED = "session_started"
@@ -70,7 +72,7 @@ BYPASS_WATCH: timedelta = timedelta(hours=4)
 # Once seen, these hold for the rest of the day even if Firebase later stops
 # answering: an unreachable backend fails toward ringing, but never toward
 # ringing at someone already known to be up.
-FINAL_REASONS: frozenset[str] = frozenset({ESCAPE, SESSION_STARTED, CAP})
+FINAL_REASONS: frozenset[str] = frozenset({AWAY, ESCAPE, SESSION_STARTED, CAP})
 
 
 @dataclass(frozen=True)
@@ -84,6 +86,8 @@ class Facts:
     alarm_at: datetime
     free_day: bool
     sick_day: bool = False
+    # The phone rang today and measured that it is not at home.
+    away: bool = False
     escaped: bool = False
     session_started: bool = False
     ring_started: bool = False
@@ -151,19 +155,21 @@ def is_capped(facts: Facts) -> bool:
 
 
 def day_off(facts: Facts) -> str | None:
-    """``free_day`` / ``sick_day`` when today rings nothing at all."""
+    """``free_day`` / ``sick_day`` / ``away`` when today rings nothing at all."""
     if facts.free_day:
         return FREE_DAY
     if facts.sick_day:
         return SICK_DAY
+    if facts.away:
+        return AWAY
     return None
 
 
 def stop_reason(facts: Facts) -> str | None:
     """Why a ring in progress must stop now, or None to keep ringing.
 
-    Only the contract's three stop conditions (plus a day that turned free
-    or sick):
+    Only the contract's three stop conditions (plus a day that turned free,
+    sick or away):
     a phone that comes back on mid-ring does not silence the PC -- getting up
     does.
     """

@@ -77,7 +77,7 @@ Future<void> stageEnforcementData(
       await stageField(
         service,
         phoneEventsField,
-        eventAt,
+        _logStamp(eventAt, events),
         events,
         configured: true,
       );
@@ -88,6 +88,17 @@ Future<void> stageEnforcementData(
     // way the sync itself must go on.
     developer.log('enforcement fields skipped: $e', name: 'WakeAlarmSync');
   }
+}
+
+/// The log's stamp: its newest `at`, plus 1 ms for every further event in that
+/// same second. `at` has whole seconds, so without this an event logged in the
+/// second of an already pushed one (`away` right after `ring_screen_opened`)
+/// was "not newer" and stayed on the phone until the next event.
+String _logStamp(String newestAt, List<Map<String, Object?>> events) {
+  final sameSecond = events.where((e) => e['at'] == newestAt).length;
+  return DateTime.parse(
+    newestAt,
+  ).add(Duration(milliseconds: sameSecond - 1)).toUtc().toIso8601String();
 }
 
 /// [events] cut to the contract's bounds: newest first, at most

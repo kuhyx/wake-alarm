@@ -6,6 +6,7 @@ import 'package:wake_alarm_sync/services/enforcement_bridge.dart';
 import 'package:wake_alarm_sync/services/enforcement_sync.dart';
 import 'package:wake_alarm_sync/services/firebase_backend.dart';
 import 'package:wake_alarm_sync/services/ring_started_store.dart';
+import 'package:wake_alarm_sync/services/session_rules.dart';
 import 'package:wake_alarm_sync/services/sync_settings.dart';
 
 /// Tells the PC the phone is ringing.
@@ -44,10 +45,35 @@ class RingStartRecorder {
   /// Which source published, in `ring_started_published`'s data.
   final String source;
 
+  /// The [record] in progress: [away] pushes after it, because two pushes
+  /// at once each send their own copy of the log and the older one can win.
+  Future<bool>? _recording;
+
   /// Logs the open, records today's start, and publishes it. Never throws.
   ///
   /// Returns whether the publish reached the backend, for tests.
-  Future<bool> record() async {
+  Future<bool> record() => _recording = _record();
+
+  /// Tells the PC nobody is at home today, so it does not ring an empty flat
+  /// (`_fallback_policy.py`, `away`). Never throws.
+  ///
+  /// [detail] says how the phone knows; call it for a measured away only.
+  /// Returns whether the publish reached the backend, for tests.
+  Future<bool> away(String detail) async {
+    try {
+      await _bridge.appendEvent('away', <String, Object?>{
+        'date': SessionRules.dateKey(_now()),
+        'detail': detail,
+      });
+      await _recording;
+      return await _publish('away');
+    } on Object catch (e) {
+      _log('away not published: $e');
+      return false;
+    }
+  }
+
+  Future<bool> _record() async {
     final opened = openedEvent;
     if (opened != null) {
       try {
@@ -59,17 +85,7 @@ class RingStartRecorder {
     try {
       final entry = await RingStartedStore.recordFirst(_now());
       if (await RingStartedStore.publishedOn(entry['date'])) return true;
-      final settings = await SyncSettings.load();
-      final hasFirebase = await loadAccount() != null;
-      if (!settings.isConfigured && !hasFirebase) {
-        _log('ring_started not published: no sync backend');
-        return false;
-      }
-      final service = await _open();
-      // Only the enforcement fields: the ring is no time to restage tags
-      // and history, and the push carries the whole log regardless.
-      await stageEnforcementData(service, bridge: _bridge, now: _now);
-      await _push(service, settings.token);
+      if (!await _publish('ring_started')) return false;
       final date = '${entry['date']}';
       await RingStartedStore.markPublished(date);
       await _bridge.appendEvent('ring_started_published', <String, Object?>{
@@ -81,6 +97,22 @@ class RingStartRecorder {
       _log('ring_started not published: $e');
       return false;
     }
+  }
+
+  /// Pushes the enforcement fields; false when no backend is set up.
+  Future<bool> _publish(String what) async {
+    final settings = await SyncSettings.load();
+    final hasFirebase = await loadAccount() != null;
+    if (!settings.isConfigured && !hasFirebase) {
+      _log('$what not published: no sync backend');
+      return false;
+    }
+    final service = await _open();
+    // Only the enforcement fields: the ring is no time to restage tags
+    // and history, and the push carries the whole log regardless.
+    await stageEnforcementData(service, bridge: _bridge, now: _now);
+    await _push(service, settings.token);
+    return true;
   }
 
   // developer.log is invisible in a release build; logcat needs debugPrint.

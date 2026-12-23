@@ -60,6 +60,7 @@ void main() {
       final verdict = HomePresence.decide(_home, _reading(ssid: 'Hotel_Guest'));
       expect(verdict.state, PresenceState.away);
       expect(verdict.detail, contains('Hotel_Guest'));
+      expect(verdict.measured, isTrue);
     });
 
     test('inside the radius is home', () {
@@ -71,6 +72,7 @@ void main() {
       final verdict = HomePresence.decide(_home, _reading(distance: 25712));
       expect(verdict.state, PresenceState.away);
       expect(verdict.detail, contains('26 km'));
+      expect(verdict.measured, isTrue);
     });
 
     test('a coarse fix counts in the user favour, not against it', () {
@@ -101,6 +103,7 @@ void main() {
         final verdict = HomePresence.decide(_home, _reading(reason: reason));
         expect(verdict.state, PresenceState.away, reason: reason);
         expect(verdict.detail, contains(text));
+        expect(verdict.measured, isFalse, reason: reason);
       }
     });
 

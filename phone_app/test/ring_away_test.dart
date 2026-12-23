@@ -25,6 +25,7 @@ void main() {
   var steps = 0;
   var elapsed = Duration.zero;
   Map<String, Object?>? presence;
+  final logged = <String>[];
 
   void mockChannel() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -34,6 +35,9 @@ void main() {
             if (call.method == 'stepCount') return steps;
             if (call.method == 'hasNfc') return true;
             if (call.method == 'readPresence') return presence;
+            if (call.method == 'appendEvent') {
+              logged.add('${(call.arguments as Map)['kind']}');
+            }
             return null;
           },
         );
@@ -43,6 +47,7 @@ void main() {
     steps = 0;
     elapsed = Duration.zero;
     presence = null;
+    logged.clear();
     SharedPreferences.setMockInitialValues(<String, Object>{});
     mockChannel();
   });
@@ -70,6 +75,7 @@ void main() {
 
     expect(find.byKey(const ValueKey<String>('ring-row-tag1')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('ring-row-tag2')), findsOneWidget);
+    expect(logged, isNot(contains('away')));
   });
 
   testWidgets('away it skips the tags, keeps the walk, and asks 3', (
@@ -83,6 +89,7 @@ void main() {
     // The persistent line, not the status that the step poll overwrites.
     expect(statusOf(tester), contains('Away from home'));
     expect(statusOf(tester), isNot(contains('Tags unavailable')));
+    expect(logged, contains('away'), reason: 'the PC must hear of it');
     expect(find.text('Tap tag 1'), findsNothing);
     expect(find.text('Tap tag 2'), findsNothing);
     // The walk is never skipped: away is where the tags are, not the bed.
@@ -126,6 +133,7 @@ void main() {
     await pumpRing(tester);
 
     expect(statusOf(tester), contains('location permission denied'));
+    expect(logged, isNot(contains('away')), reason: 'a guess stays here');
     expect(find.text('Tap tag 1'), findsNothing);
   });
 

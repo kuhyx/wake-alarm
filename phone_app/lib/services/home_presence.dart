@@ -17,13 +17,20 @@ enum PresenceState {
 /// stages, so the cause has to be visible somewhere.
 class PresenceVerdict {
   /// Creates a verdict.
-  const PresenceVerdict(this.state, this.detail);
+  const PresenceVerdict(this.state, this.detail, {this.measured = false});
 
   /// Whether the phone counts as being at home.
   final PresenceState state;
 
   /// Why, in words fit for the home screen.
   final String detail;
+
+  /// Whether [state] is `away` because something said so -- another Wi-Fi, or
+  /// a fix outside the radius -- and not because nothing could be read.
+  ///
+  /// Only a measured away silences the PC (`RingStartRecorder.away`):
+  /// switching location off at home must not.
+  final bool measured;
 
   /// Whether the two NFC tag stages should be skipped.
   bool get skipsTags => state == PresenceState.away;
@@ -101,12 +108,14 @@ class HomePresence {
       return PresenceVerdict(
         PresenceState.away,
         '${_readableDistance(distance)} from home',
+        measured: true,
       );
     }
     if (ssid != null || bssid != null) {
       return PresenceVerdict(
         PresenceState.away,
         'on ${ssid ?? bssid}, not the home Wi-Fi',
+        measured: true,
       );
     }
     return PresenceVerdict(

@@ -26,6 +26,7 @@ class RingStartup {
     required this.settings,
     required this.skip,
     required this.status,
+    this.measuredAway,
   });
 
   /// The registered tags, for `RoomProof`.
@@ -36,6 +37,10 @@ class RingStartup {
 
   /// A line for the ring screen; empty when the strict sequence applies.
   final String status;
+
+  /// Why the phone is certainly not at home, for the PC; null when it is at
+  /// home or its place could not be read ([PresenceVerdict.measured]).
+  final String? measuredAway;
 }
 
 /// Resolves what the ring screen should do, in one strictly ordered pass.
@@ -62,6 +67,7 @@ Future<RingStartup> resolveRingStartup({
       settings: settings,
       skip: RingSkip.away,
       status: 'Away from home (${verdict.detail}) — tags skipped.',
+      measuredAway: verdict.measured ? verdict.detail : null,
     );
   }
   // Nothing to wait for: without NFC or without two distinct tags the tag

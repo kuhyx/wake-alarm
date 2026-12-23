@@ -20,6 +20,9 @@ written for it, and one already issued that day is deleted. A sick day
 day, and a penalty *issued* on a day marked sick afterwards (a miss at 08:15,
 "sick" at 14:00) is deleted by the next ``--refresh`` or RTC tick. Other
 readers must not wait for that: see ``DOCS-wake-enforcement.md``.
+
+``up_away``: the phone measured it is not at home and was dismissed in full.
+No session follows there (no scale, no tags), so ``none`` is not a miss.
 """
 
 from __future__ import annotations
@@ -156,6 +159,7 @@ def skip_reason(
     now: datetime,
     *,
     escaped_dates: frozenset[str] = frozenset(),
+    up_away: bool = False,
 ) -> str | None:
     """Why today earns no penalty, or None when it does. Pure and local."""
     today = now.date()
@@ -167,6 +171,8 @@ def skip_reason(
         return "not a stick day"
     if alarm_stands_down(today):
         return "sick day"
+    if up_away:
+        return "dismissed away"
     if not is_workday_miss(entry, now):
         return "no miss"
     return None
@@ -177,6 +183,7 @@ def maybe_apply(
     now: datetime,
     *,
     escaped_dates: frozenset[str] = frozenset(),
+    up_away: bool = False,
 ) -> bool:
     """Write tomorrow's penalty when today is a missed stick-day; else no-op.
 
@@ -192,7 +199,8 @@ def maybe_apply(
     ``penalty_written`` is logged once per issued day, not on every
     two-minute refresh that rewrites the same entry.
     """
-    if skip_reason(entry, now, escaped_dates=escaped_dates) is not None:
+    skipped = skip_reason(entry, now, escaped_dates=escaped_dates, up_away=up_away)
+    if skipped is not None:
         return False
     today = now.date()
     previously = issued_date()

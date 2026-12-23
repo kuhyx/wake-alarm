@@ -69,6 +69,8 @@ class _RingScreenState extends State<RingScreen> {
       widget.generator ?? ChallengeGenerator();
   late final HomePresence _presence =
       widget.presence ?? HomePresence(scheduler: _scheduler);
+  late final RingStartRecorder _ringStart =
+      widget.ringStart ?? RingStartRecorder();
   late RoomProof _proof = RoomProof(scheduler: _scheduler);
   final DismissGate _gate = DismissGate();
   late Challenge _challenge = _generator.next();
@@ -88,7 +90,7 @@ class _RingScreenState extends State<RingScreen> {
     unawaited(_scheduler.beginStepCount());
     // Fire-and-forget, never throws: the PC's fallback alarm waits for it,
     // the ring must not.
-    unawaited((widget.ringStart ?? RingStartRecorder()).record());
+    unawaited(_ringStart.record());
     unawaited(_loadRoomProof());
     // The escape hatch. Set up before anything can fail, so a crash in the
     // settings load cannot leave an alarm with no way out.
@@ -105,6 +107,8 @@ class _RingScreenState extends State<RingScreen> {
       scheduler: _scheduler,
       presence: _presence,
     );
+    final away = startup.measuredAway;
+    if (away != null) unawaited(_ringStart.away(away));
     if (!mounted) return;
     setState(() {
       _proof = RoomProof(scheduler: _scheduler, settings: startup.settings);

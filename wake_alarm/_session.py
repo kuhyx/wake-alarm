@@ -162,7 +162,12 @@ def refresh(
     # today being a stick day (the escape may arrive the morning after).
     view = enforcement_view(published)
     note_escapes(view)
-    _maybe_apply_workday_penalty(entry, now, escaped_dates=view.escaped_dates())
+    _maybe_apply_workday_penalty(
+        entry,
+        now,
+        escaped_dates=view.escaped_dates(),
+        up_away=view.dismissed_away_on(today),
+    )
     return entry
 
 

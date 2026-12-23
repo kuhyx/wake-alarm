@@ -117,10 +117,11 @@ alarm that literally cannot be switched off.
 
 ## Home presence — the alarm knows where it is
 
-Away from home the two tags are screwed to walls in another city, so the
-sequence is unsatisfiable. `HomePresence.read` (Kotlin) reports raw
-observations and `lib/services/home_presence.dart` decides; away skips the two
-*tag* stages and **keeps the normal 3 challenges**. The walk still counts.
+Away from home the tags are out of reach. `HomePresence.read` (Kotlin) reports,
+`home_presence.dart` decides; away skips the two *tag* stages and **keeps the walk
+and 3 challenges**. A *measured* away (other Wi-Fi, a fix outside the radius) is also
+pushed as `away`, and the PC then stays quiet; an unreadable one is not, or location
+off at home would silence it.
 
 - **Never "modernise" `WifiManager.getConnectionInfo()`.** It is deprecated at
   API 31 in favour of `NetworkCapabilities.getTransportInfo()`, and that
@@ -133,8 +134,7 @@ observations and `lib/services/home_presence.dart` decides; away skips the two
   for it. Un-redacted `transportInfo` needs a `registerNetworkCallback`.
 - **A redacted BSSID is `02:00:00:00:00:00`, not null and not an error.**
   Android returns it when fine location is missing *or* location services are
-  off. Untreated it is a valid-looking MAC that never matches, so every
-  morning reads "away" and the ritual silently stops happening.
+  off. Untreated it never matches: every morning silently reads "away".
 - **Unreadable means away** — the user's explicit choice. A revoked permission
   therefore weakens the alarm rather than breaking it loudly, which is why
   `HomePresenceLine` puts the verdict *and its cause* on the home screen.
@@ -144,8 +144,8 @@ observations and `lib/services/home_presence.dart` decides; away skips the two
   Both skips latch one-way, so whichever fires first fixes the count; the
   other order would give every away morning with NFC off the punitive 6.
   Equally, `activateBypass()` is refused after `activateAwayProfile()` — the
-  ring screen's 5-minute timer fires unconditionally and an away morning
-  crosses 5 minutes routinely.
+  ring screen's 5-minute timer fires unconditionally, and away mornings
+  often cross it.
 - **Registration passes `withFix: true`; the ring screen does not.** A Wi-Fi
   answer short-circuits GPS, which is what makes the verdict instant at home —
   but it also meant capture never recorded a coordinate, so the GPS fallback

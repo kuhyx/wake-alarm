@@ -95,6 +95,21 @@ class EnforcementView:
         )
         return None if dismissed else newest
 
+    def away_on(self, day: str) -> bool:
+        """Whether the phone rang on ``day`` and measured it is not at home."""
+        return any(
+            e.kind == "away" and e.data.get("date") == day for e in self.phone_events
+        )
+
+    def dismissed_away_on(self, day: str) -> bool:
+        """Up, but elsewhere: ``away`` plus a ``dismissed`` on local ``day``."""
+        return self.away_on(day) and any(
+            e.kind == "dismissed"
+            and (at := parse_instant(e.at)) is not None
+            and at.date().isoformat() == day
+            for e in self.phone_events
+        )
+
     def notifications_off_since(self, day: str) -> datetime | None:
         """The newest ``notifications`` event of local ``day``, if it says off.
 

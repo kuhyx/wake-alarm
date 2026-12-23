@@ -29,7 +29,9 @@ if TYPE_CHECKING:
 
     from wake_alarm._audit_sources import PcEvent
 
-_FINAL_STOPS = frozenset({"escape", "session_started", "cap", "free_day", "sick_day"})
+_FINAL_STOPS = frozenset(
+    {"escape", "session_started", "cap", "free_day", "sick_day", "away"}
+)
 _RING_KINDS = frozenset({"ring_screen_opened", "ring_started_published"})
 # alarm_fired.data.reason: only the daily ring is the morning's ring -- a
 # free_day / sick_day firing rings nothing, and a rering presupposes an

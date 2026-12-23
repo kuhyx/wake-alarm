@@ -186,7 +186,7 @@ def describe(seen: Observation, decision: Decision) -> str:
     return (
         f"{facts.now:%Y-%m-%d %H:%M} — {verdict}: {decision.reason}\n"
         f"  alarm A={facts.alarm_at:%H:%M} free_day={facts.free_day} "
-        f"sick_day={facts.sick_day} "
+        f"sick_day={facts.sick_day} away={facts.away} "
         f"firebase={'ok' if seen.reachable else 'UNREACHABLE'}\n"
         f"  escaped={facts.escaped} session_started={facts.session_started} "
         f"ring_started={facts.ring_started} settled={facts.settled} "

@@ -93,6 +93,7 @@ def observe(
     return Observation(
         replace(
             facts,
+            away=view.away_on(day),
             escaped=view.escape_for(day) is not None,
             session_started=session is not None and session.date == day,
             ring_started=view.ring_started_on(day),

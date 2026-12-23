@@ -102,6 +102,16 @@ void main() {
       expect(service.field(phoneEventsField)!.$2, before);
     });
 
+    test('a second event in the same second is still staged', () async {
+      native.events.add(_event(DateTime(2026, 10, 1, 7), 'ring_screen_opened'));
+      final service = await _open();
+      await stageEnforcementData(service, now: () => now);
+      native.events.insert(0, _event(DateTime(2026, 10, 1, 7), 'away'));
+      await stageEnforcementData(service, now: () => now);
+      final events = service.field(phoneEventsField)!.$1! as List;
+      expect(events, hasLength(2));
+    });
+
     test('a stick never changed (no updatedAt) is not staged', () async {
       native.state = nativeState();
       final service = await _open();
@@ -138,6 +148,42 @@ void main() {
   });
 
   group('RingStartRecorder', () {
+    test('away: logged with the day, pushed after the ring start', () async {
+      SharedPreferences.setMockInitialValues({'github_token': 'ghp_x'});
+      final service = await _open();
+      final pushed = <List<Object?>>[];
+      final recorder = RingStartRecorder(
+        open: () async => service,
+        push: (s, token) async => pushed.add([
+          for (final e in s.field(phoneEventsField)!.$1! as List)
+            (e as Map)['kind'],
+        ]),
+        now: () => now,
+      );
+      final both = await Future.wait([
+        recorder.record(),
+        recorder.away('12 km from home'),
+      ]);
+      expect(both, [true, true]);
+      expect(pushed, hasLength(2));
+      expect(pushed.last, containsAll(['away', 'ring_started_published']));
+      expect(native.events.singleWhere((e) => e['kind'] == 'away')['data'], {
+        'date': '2026-10-01',
+        'detail': '12 km from home',
+      });
+    });
+
+    test('away with no backend is logged, not pushed, not thrown', () async {
+      expect(await RingStartRecorder(now: () => now).away('x'), isFalse);
+      expect(native.events.single['kind'], 'away');
+    });
+
+    test('away survives a missing platform', () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(native.channel, null);
+      expect(await RingStartRecorder(now: () => now).away('x'), isFalse);
+    });
+
     test('unconfigured: logs the open and keeps the start locally', () async {
       final recorder = RingStartRecorder(now: () => now);
       expect(await recorder.record(), isFalse);
