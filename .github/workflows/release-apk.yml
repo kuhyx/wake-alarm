@@ -204,25 +204,9 @@ jobs:
           set -euo pipefail
           tag="v${{ steps.ver.outputs.semver }}-build.${{ steps.vc.outputs.code }}"
           asset="${{ steps.art.outputs.path }}"
-          # The GitHub API answers 5xx now and then (run 48148636697: HTTP 500
-          # on releases). Retry; if a failed attempt created the release anyway,
-          # only the asset upload is repeated.
-          ok=0
-          for attempt in 1 2 3 4 5; do
-            if gh release view "$tag" >/dev/null 2>&1; then
-              gh release upload "$tag" "$asset" --clobber && { ok=1; break; }
-            else
-              gh release create "$tag" "$asset" \
-                --prerelease \
-                --target "${{ github.sha }}" \
-                --title "$tag" \
-                --notes "Automated build of ${{ github.sha }} (versionCode ${{ steps.vc.outputs.code }})." \
-                && { ok=1; break; }
-            fi
-            echo "::warning::release attempt $attempt failed; retrying"
-            sleep $(( attempt * 15 ))
-          done
-          [ "$ok" = 1 ] || { echo "::error::could not publish $tag"; exit 1; }
+          ../scripts/ci_publish_release.sh "$tag" "$asset" \
+            "Automated build of ${{ github.sha }} (versionCode ${{ steps.vc.outputs.code }})." \
+            --prerelease
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       # Cut a clean vX.Y.Z the first time a pubspec version is seen. A failing
@@ -244,32 +228,18 @@ jobs:
             echo "Tag $tag exists without a release; refusing to clobber."; exit 0
           fi
           asset="${{ steps.art.outputs.path }}"
-          ok=0
-          for attempt in 1 2 3 4 5; do
-            if gh release view "$tag" >/dev/null 2>&1; then
-              gh release upload "$tag" "$asset" --clobber && { ok=1; break; }
-            else
-              gh release create "$tag" "$asset" \
-                --target "${{ github.sha }}" \
-                --title "$tag" \
-                --notes "Release $tag (versionCode ${{ steps.vc.outputs.code }})." \
-                && { ok=1; break; }
-            fi
-            echo "::warning::release attempt $attempt failed; retrying"
-            sleep $(( attempt * 15 ))
-          done
-          [ "$ok" = 1 ] || { echo "::error::could not publish $tag"; exit 1; }
+          ../scripts/ci_publish_release.sh "$tag" "$asset" \
+            "Release $tag (versionCode ${{ steps.vc.outputs.code }})."
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
   # The desktop ramp-graph build (one main.dart; the desktop platform layer
-  # arms nothing). Each OS builds on its own runner and attaches its bundle
-  # to the release the APK job just made. The Desktop OAuth client is baked
+  # arms nothing). Each OS builds on its own runner beside the APK job, and
+  # `attach` adds the bundles to its release. The Desktop OAuth client is baked
   # in from secrets; a missing secret fails the job rather than shipping a
   # build that cannot sign in. Windows and macOS are built here but never
   # launched by anyone; Linux is launched on kuhy's PC.
   desktop:
     name: release (${{ matrix.os }} desktop)
-    needs: release
     strategy:
       fail-fast: false
       matrix:
@@ -346,6 +316,27 @@ jobs:
                 build/macos/Build/Products/Release/wake_alarm_sync.app "$out" ;;
           esac
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.os }}
+          path: ${{ matrix.asset }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  # One OS that failed to build does not keep the others from being attached.
+  attach:
+    name: attach the desktop bundles
+    needs: [release, desktop]
+    if: ${{ !cancelled() && needs.release.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: desktop-*
+          path: bundles
+          merge-multiple: true
+
       - name: Attach to the releases
         env:
           GH_TOKEN: ${{ github.token }}
@@ -354,6 +345,6 @@ jobs:
         run: |
           set -euo pipefail
           for t in "$TAG" $CLEAN_TAG; do
-            gh release upload "$t" "$GITHUB_WORKSPACE/${{ matrix.asset }}" \
+            gh release upload "$t" bundles/* \
               --repo "${{ github.repository }}" --clobber
           done

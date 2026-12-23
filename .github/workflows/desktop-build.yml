@@ -5,15 +5,10 @@ name: desktop-build
 # subosito/flutter-action, not the flutter-setup action, so the GTK
 # toolchain install stays in this file. No secrets: the build without a
 # Desktop client shows "Desktop sign-in not configured", which is fine for
-# a compile check. Publishing lives in release-apk.yml.
+# a compile check. A push to main is not built here: release-apk.yml
+# compiles the same three there, on the same paths.
 on:
   pull_request:
-    branches: [main]
-    paths:
-      - 'phone_app/**'
-      - '.fvmrc'
-      - '.github/workflows/desktop-build.yml'
-  push:
     branches: [main]
     paths:
       - 'phone_app/**'
