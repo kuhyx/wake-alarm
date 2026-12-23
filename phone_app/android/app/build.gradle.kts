@@ -85,17 +85,8 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
 }
 
-// Start the Dart compile first. Without the configuration cache (Flutter's
-// FlutterTask does not support it) Gradle runs one :app task at a time, and
-// `compileFlutterBuild<Variant>` sat ~190th in the plan: on a clean tree it
-// started ~8 s in, after :app had idled waiting on plugin resources, then
-// held :app for ~20 s while Kotlin, dex and manifests queued behind it.
-// Running it before pre<Variant>Build overlaps it with the plugin projects.
-// mustRunAfter only orders; it pulls the compile into no task graph.
-tasks.matching { it.name.matches(Regex("pre\\w+Build")) }.configureEach {
-    val variant = name.removePrefix("pre").removeSuffix("Build")
-    mustRunAfter(tasks.matching { it.name == "compileFlutterBuild$variant" })
-}
+// The Dart compile starts first and runs beside Kotlin, dex and packaging, not in :app's one task slot.
+apply(from = rootProject.file("flutter_worker.gradle"))
 
 // Debug APKs only reach the Pixel 6a (arm64-v8a) and the x86_64 emulator.
 // Flutter packs three ABIs into every debug APK (182 MB), and merging,
