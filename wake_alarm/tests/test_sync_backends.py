@@ -13,6 +13,7 @@ from unittest.mock import MagicMock, patch
 from crdt_sync import E2eLayout
 import pytest
 
+from wake_alarm import _sync_transport
 from wake_alarm._constants import (
     SYNC_ALARM_FILENAME,
     SYNC_ALARM_PATH,
@@ -185,6 +186,21 @@ class TestFetchFirebaseAlarm:
         client.get_file_text.side_effect = exc
         with self._patched(client=client):
             assert _fetch_firebase_alarm() is None
+
+    def test_a_refused_sign_in_raises_only_when_asked(self) -> None:
+        """A 4xx to the sign-in is told apart from a network error."""
+        refused = _FakeAuthError("failed to sign in: HTTP 400 (INVALID_LOGIN)")
+        offline = _FakeAuthError("network error trying to sign in")
+        client = MagicMock()
+        with self._patched(client=client):
+            client.list_directory.side_effect = refused
+            # Looked up here: the import test below reloads the module.
+            refused_error = _sync_transport.SignInRefusedError
+            assert _sync_transport.fetch_firebase_logs() is None
+            with pytest.raises(refused_error, match="INVALID_LOGIN"):
+                _sync_transport.fetch_firebase_logs(raise_refused=True)
+            client.list_directory.side_effect = offline
+            assert _sync_transport.fetch_firebase_logs(raise_refused=True) is None
 
 
 class TestOptionalCrdtSyncImport:

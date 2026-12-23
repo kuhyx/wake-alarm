@@ -16,6 +16,7 @@ from wake_alarm._constants import REFRESH_POLL_SECONDS, REFRESH_RETRY_SECONDS
 from wake_alarm._session import read_entry, refresh, to_entry, write_entry
 from wake_alarm._session_payload import SessionRecord
 from wake_alarm._sync import Alarm
+from wake_alarm._sync_transport import SignInRefusedError
 
 if TYPE_CHECKING:
     from wake_alarm.tests.conftest import FakeClock
@@ -82,6 +83,21 @@ class TestRefreshRetry:
         )
         warnings = [r.getMessage() for r in caplog.records if r.levelno >= 30]
         assert any(f"{REFRESH_RETRY_SECONDS} s" in w for w in warnings)
+
+    def test_a_refused_sign_in_is_not_retried(
+        self, caplog: pytest.LogCaptureFixture, fake_clock: FakeClock
+    ) -> None:
+        refused = SignInRefusedError("HTTP 400 (INVALID_LOGIN_CREDENTIALS)")
+        with (
+            patch(
+                "wake_alarm._session.fetch_firebase_logs", side_effect=refused
+            ) as fetch,
+            caplog.at_level(logging.WARNING),
+        ):
+            assert refresh(NOW, sleep=fake_clock.sleep, clock=fake_clock.now) is None
+        fetch.assert_called_once_with(raise_refused=True)
+        assert fake_clock.sleeps == []
+        assert "INVALID_LOGIN_CREDENTIALS" in caplog.text
 
     def test_sick_day_cancel_runs_once_before_the_loop(
         self, fake_clock: FakeClock

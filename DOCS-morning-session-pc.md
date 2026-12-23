@@ -87,7 +87,9 @@ normal with a WARNING. Status paths never wait; tests pin the retry to 0.
 The refresher itself retries an unreadable backend every 5 s for 150 s
 (`REFRESH_RETRY_SECONDS`) before exiting 1 with a WARNING: a PC booted at
 07:48 had no DNS for its first seconds, and the old single try left the next
-chance at the 07:50 tick (2026-11-07).
+chance at the 07:50 tick (2026-11-07). A sign-in that Firebase refuses (an old
+password in `~/.config/crdt-sync/password`) is not retried: it exits 1 at once,
+because each try counts towards the account's lock (2026-12-23).
 
 **`next_step`** (signed with the rest): while the session is `in_progress`,
 the label of the first leg not in the phone's `passed` map, else `null`.

@@ -49,7 +49,7 @@ from wake_alarm._logging_setup import configure_logging
 from wake_alarm._session_payload import newest_session
 from wake_alarm._session_policy import to_entry
 from wake_alarm._sync import get_alarm
-from wake_alarm._sync_transport import fetch_firebase_logs
+from wake_alarm._sync_transport import SignInRefusedError, fetch_firebase_logs
 from wake_alarm._workday_penalty import cancel_for_sick_day as _cancel_for_sick_day
 from wake_alarm._workday_penalty import maybe_apply as _maybe_apply_workday_penalty
 
@@ -99,11 +99,17 @@ def _fetch_with_retry(
 
     A PC booted mid-morning usually has no DNS for its first seconds, and the
     next timer tick is minutes away while consumers are already waiting on the
-    file. None only once ``REFRESH_RETRY_SECONDS`` have passed.
+    file. None once ``REFRESH_RETRY_SECONDS`` have passed, or at once when
+    Firebase refuses the sign-in: with an old password on a PC (2026-12-23)
+    the retries only earned TOO_MANY_ATTEMPTS_TRY_LATER.
     """
     started = clock()
     while True:
-        published = fetch_firebase_logs()
+        try:
+            published = fetch_firebase_logs(raise_refused=True)
+        except SignInRefusedError as exc:
+            _logger.warning("Morning session not refreshed, no retry: %s", exc)
+            return None
         if published is not None:
             return published
         waited = clock() - started

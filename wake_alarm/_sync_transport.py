@@ -73,6 +73,10 @@ except ImportError:
 E2E_ARGON2_PARAMS: Argon2Params | None = None
 
 
+class SignInRefusedError(Exception):
+    """Firebase answered the sign-in with a 4xx: a retry sends the same answer."""
+
+
 def _read_passphrase() -> str:
     """The shared crdt-sync passphrase, or "" (locked) when there is none."""
     try:
@@ -123,13 +127,16 @@ def _read_published(client: RemoteStore) -> list[tuple[str, str]]:
     return published
 
 
-def fetch_firebase_logs(*, offline_cache: bool = False) -> list[tuple[str, str]] | None:
+def fetch_firebase_logs(
+    *, offline_cache: bool = False, raise_refused: bool = False
+) -> list[tuple[str, str]] | None:
     """Fetch every device's decrypted ``alarm.json`` from Firebase.
 
     Shared by the alarm reader and ``_weight``: the morning session's
     weigh-in rides on the same record, so one fetch serves both.
 
-    Returns None — never raises — for every failure mode, including
+    Returns None — never raises, unless *raise_refused* asks for the one
+    failure a retry cannot cure — for every failure mode, including
     ``crdt_sync`` not being importable on this interpreter and a locked
     (no or wrong passphrase) store, so the caller can fall back to GitHub and
     then to the cache.
@@ -142,10 +149,15 @@ def fetch_firebase_logs(*, offline_cache: bool = False) -> list[tuple[str, str]]
 
     Args:
         offline_cache: Serve the last cached logs when the fetch fails.
+        raise_refused: Raise when Firebase refuses the sign-in itself, for a
+            caller that would otherwise retry it.
 
     Returns:
         ``(device_id, raw_json)`` per device, or None if unconfigured,
         locked or unreadable.
+
+    Raises:
+        SignInRefusedError: With *raise_refused*, on a 4xx to the sign-in.
     """
     if not _FIREBASE_AVAILABLE:
         return None
@@ -166,6 +178,14 @@ def fetch_firebase_logs(*, offline_cache: bool = False) -> list[tuple[str, str]]
         E2eLockedError,
     ) as exc:
         _logger.info("Cannot fetch the alarm from Firebase: %s", exc)
+        # crdt_sync names the status only in the text: "failed to sign in:
+        # HTTP 400 (INVALID_LOGIN_CREDENTIALS)"; a network error has none.
+        if (
+            raise_refused
+            and isinstance(exc, FirebaseAuthError)
+            and ": HTTP 4" in str(exc)
+        ):
+            raise SignInRefusedError(str(exc)) from exc
         return read_synced_logs_cache() if offline_cache else None
     if not published:
         _logger.info("No alarm published to Firebase yet")
