@@ -27,7 +27,10 @@ const earlyOverrideField = 'early_override';
 ///
 /// An install that never set or cleared one has no stamp and contributes
 /// nothing, so a fresh install cannot clobber a pending override with blanks.
-Future<void> stageOverride(AlarmSyncService service) async {
+/// One set before overrides had stamps is dated and stamped here first; [now]
+/// is injectable for tests.
+Future<void> stageOverride(AlarmSyncService service, {DateTime? now}) async {
+  await AlarmPolicy.stampOldOverride(now: now);
   final prefs = await SharedPreferences.getInstance();
   await stageField(
     service,

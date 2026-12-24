@@ -164,6 +164,24 @@ class AlarmPolicy {
     return true;
   }
 
+  /// Dates and stamps an override set before overrides carried either.
+  ///
+  /// Without this an early alarm already pending when the app was updated
+  /// would never sync, so a reinstall that night would lose it. Its day is the
+  /// one it would fire on now; one that is not in force is left alone.
+  static Future<void> stampOldOverride({DateTime? now}) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getInt(kOverrideKey) == null ||
+        prefs.getString(kOverrideEditedKey) != null) {
+      return;
+    }
+    final at = now ?? DateTime.now();
+    final policy = await load(now: at);
+    if (!policy.isOverridden) return;
+    await prefs.setString(kOverrideDateKey, policy.fireDate!);
+    await prefs.setString(kOverrideEditedKey, _stamp(at));
+  }
+
   /// Clears the one-shot override, returning to the baseline.
   ///
   /// Called after the alarm fires. Without this the first early start would

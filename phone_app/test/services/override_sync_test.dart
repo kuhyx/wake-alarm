@@ -53,6 +53,35 @@ void main() {
       expect(field?.$2.wallTimeMs, _now.millisecondsSinceEpoch);
     });
 
+    test('one set before the update is dated, stamped and staged', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        AlarmPolicy.kOverrideKey: 375,
+      });
+      final service = await _open();
+      await stageOverride(service, now: _now);
+      final field = service.field(earlyOverrideField);
+      expect(field?.$1, {'minutes': 375, 'fire_date': _fireDate});
+      expect(field?.$2.wallTimeMs, _now.millisecondsSinceEpoch);
+      final policy = await AlarmPolicy.load(now: _now);
+      expect(policy.hour * 60 + policy.minute, 375);
+
+      // Staging again later must not restamp it.
+      await stageOverride(service, now: _now.add(const Duration(hours: 1)));
+      expect(
+        service.field(earlyOverrideField)?.$2.wallTimeMs,
+        _now.millisecondsSinceEpoch,
+      );
+    });
+
+    test('an old override that is not in force stays unstaged', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        AlarmPolicy.kOverrideKey: _baseline,
+      });
+      final service = await _open();
+      await stageOverride(service, now: _now);
+      expect(service.field(earlyOverrideField), isNull);
+    });
+
     test('a fired override stages as the cleared shape', () async {
       await AlarmPolicy.setEarlier(6, 15, now: _now);
       await AlarmPolicy.resetAfterFire(now: DateTime(2026, 10, 3, 6, 15));

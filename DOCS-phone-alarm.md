@@ -256,6 +256,9 @@ override is taken only if its log copy is newer, its fire date is today or
 later and not the local `consumedDate`, and it is earlier than the restored
 ramp on that day; an override dated before the day being resolved lapses.
 
+The old app kept no day and no stamp for that time.
+`AlarmPolicy.stampOldOverride` adds the day and the stamp.
+
 ## The home screen's startup order, and the ring's clock
 
 Moved here from `CLAUDE.md` on 2026-09-16 for its line cap; nothing below
