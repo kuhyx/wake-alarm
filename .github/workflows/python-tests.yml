@@ -71,7 +71,7 @@ jobs:
           uv pip install --quiet --python .freedays-venv/bin/python .utils/crdt-sync
           uv pip install --quiet --python .freedays-venv/bin/python --no-deps .utils/freedays
 
-      - uses: kuhyx/utils/flutter-setup@flutter-setup-v1
+      - uses: kuhyx/utils/flutter-setup@flutter-setup-v2
         with:
           flutter-version: 3.50.4
           working-directory: phone_app
