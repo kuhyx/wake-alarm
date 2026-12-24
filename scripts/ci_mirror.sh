@@ -1,23 +1,20 @@
 #!/bin/bash
 # ============================================================================
-# ci_mirror.sh — run the exact CI gates locally before a push can leave.
+# ci_mirror.sh — run the full gates locally, in a clean environment.
 #
 # Why: the installed pre-commit hook only checks *staged* files, and the local
-# dev environment already has every dependency installed. CI does neither — it
-# runs `pre-commit run --all-files` and installs a fresh environment from
-# requirements.txt. That gap is why green-locally repos went red in CI
-# (missing runtime deps, --all-files lint debt, order-dependent test flakes).
+# dev environment already has every dependency installed. That gap can hide
+# missing runtime deps, --all-files lint debt and order-dependent test flakes.
 #
-# This script reproduces both CI workflows on the developer machine:
-#   1. a venv built ONLY from requirements.txt (mirrors the Tests workflow's
-#      `pip install -r requirements.txt`), rebuilt only when requirements.txt
-#      changes (hash-gated so day-to-day pushes stay fast);
-#   2. `pre-commit run --all-files` (mirrors the pre-commit workflow);
-#   3. `python -m pytest` inside that clean venv (mirrors Tests).
+# Steps:
+#   1. a venv built ONLY from requirements.txt, rebuilt only when
+#      requirements.txt changes (hash-gated so later runs stay fast);
+#   2. `pre-commit run --all-files`;
+#   3. `python -m pytest` inside that clean venv.
 #
 # Runs on demand (`scripts/check_gate_stamp.sh full`, pre-commit's manual
-# stage) and in CI. It left the pre-push path on 2026-09-20: 10+ minutes
-# per push under the resource cap, for work finish_auto.sh had just done.
+# stage). It left the pre-push path on 2026-09-20: 10+ minutes per push under
+# the resource cap, for work finish_auto.sh had just done.
 # ============================================================================
 
 set -euo pipefail
@@ -38,7 +35,7 @@ log() { printf 'ci-mirror: %s\n' "$1" >&2; }
 
 fail() {
     log "FAILED — $1"
-    log "CI would be red. Fix the above before pushing."
+    log "The gate is red. Fix the above before pushing."
     exit 1
 }
 
@@ -62,9 +59,9 @@ ensure_venv() {
         return
     fi
 
-    log "requirements.txt changed — rebuilding clean venv (mirrors CI install)"
+    log "requirements.txt changed — rebuilding clean venv (fresh install)"
     rm -rf "$VENV_DIR"
-    # uv is what CI installs with (`uv pip install -r`), and it rebuilt this
+    # uv (`uv pip install -r`) rebuilt this
     # venv in 2.1 s where venv + pip took 18.3 s (2026-10-16) -- the largest
     # cold-path cost of `check_gate_stamp.sh full`. pip stays as the fallback.
     if command -v uv >/dev/null 2>&1; then
@@ -102,7 +99,7 @@ main() {
     ensure_venv
     run_precommit_all_files
     run_pytest_clean_venv "$@"
-    log "all CI gates passed locally — safe to push"
+    log "all gates passed locally — safe to push"
 }
 
 main "$@"

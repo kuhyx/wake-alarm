@@ -127,8 +127,9 @@ scripts/run-ramp-graph.sh --rebuild  # build again first
 ```
 
 The script reads the client from `~/.config/crdt-sync/desktop_client.json`.
-CI builds Linux, Windows and macOS on every PR (`desktop-build.yml`). Each
-release also gets `wake-alarm-linux-x64.tar.gz`, a Windows zip and an
-unsigned macOS `.app` zip, built from the `DESKTOP_CLIENT_ID` and
-`DESKTOP_CLIENT_SECRET` repo secrets. Linux has been launched on kuhy's PC.
-Windows and macOS have been built in CI but never launched.
+The night run (`scripts/nightly.sh`) builds the Linux app.
+Nothing builds the Windows or Mac app now.
+We ship no desktop files.
+We ran the Linux app on this PC.
+We never ran the Windows app.
+We never ran the Mac app.

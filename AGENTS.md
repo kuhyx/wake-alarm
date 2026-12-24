@@ -216,6 +216,7 @@ self-wake's `rtcwake` and the root ring unit's `systemctl` lines live there.
 
 - run: n/a: no single entry point; systemd timers (`install.sh`) drive it, inspect with `python -m wake_alarm._sync --show`, `python -m wake_alarm._session --show`, `python -m wake_alarm._trigger --dry-run`
 - test: `python -m pytest -q wake_alarm/tests/ && cd phone_app && flutter test --reporter=compact`
+- nightly: `scripts/nightly.sh`
 - test-changed: `scripts/test_changed.sh`
 - lint: n/a: dropped (kuhy, 2026-11-27)
 - coverage: n/a: dropped (kuhy, 2026-11-27)

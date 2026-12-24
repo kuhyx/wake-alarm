@@ -79,7 +79,7 @@ repos:
   - repo: local
     hooks:
       # Fails a commit that still points crdt_sync at a local path. Local
-      # tests would go green against a library CI has never seen, silently.
+      # tests would go green against a library no release build has, silently.
       - id: crdt-sync-override
         name: no local crdt_sync dependency_override
         entry: bash scripts/check_no_crdt_sync_override.sh phone_app/pubspec.yaml
@@ -139,7 +139,7 @@ repos:
       # Runs WITHOUT --strict on purpose. Offline it degrades to the cached
       # answer and passes with a loud banner; `--no-verify` is banned here, so
       # a hook that hard-failed on a flaky connection would leave no way to
-      # commit at all. CI, always online, is the strict authority.
+      # commit at all. scripts/nightly.sh runs the other checks each night.
       - id: dependency-freshness
         name: dependencies on newest stable
         entry: scripts/check_dependency_freshness.sh
@@ -155,7 +155,7 @@ repos:
     hooks:
       # The only pre-push hook. Everything that used to run here is now
       # `stages: [manual]` -- run on demand with `scripts/check_gate_stamp.sh
-      # full`, and by CI on every push. finish_auto.sh stamps HEAD after its
+      # full`, and by scripts/nightly.sh each night. finish_auto.sh stamps HEAD after its
       # gate; a tree without that receipt cannot leave the machine.
       - id: gate-stamp
         name: pushed tree passed the local gate (stamp check)
