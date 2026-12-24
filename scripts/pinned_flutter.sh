@@ -43,16 +43,19 @@ path_with_bin() {
 
 # use_pinned_flutter REPO_DIR: export PATH so `flutter` is the pinned SDK.
 use_pinned_flutter() {
-    local version cache bin
+    local version context cache bin
     version="$(pinned_flutter_version "$1")" || return 1
     if command -v fvm >/dev/null; then
-        cache="$(fvm api context | jq -er '.context.config.cachePath')" || {
+        # fvm's own exit status is kept: 75 means the build queue is busy, and
+        # the nightly run asks again only when it sees that status.
+        context="$(fvm api context)" || return
+        cache="$(jq -er '.context.config.cachePath' <<<"$context")" || {
             echo "Error: fvm reported no cache path" >&2
             return 1
         }
         bin="$cache/versions/$version/bin"
         if [[ ! -x "$bin/flutter" ]]; then
-            fvm install "$version" >&2 || return 1
+            fvm install "$version" >&2 || return
         fi
         PATH="$(path_with_bin "$bin")"
         export PATH
