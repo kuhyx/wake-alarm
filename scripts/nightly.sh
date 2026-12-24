@@ -5,6 +5,8 @@
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+# Tests must never reach the real desktop (they can change its keyboard options).
+unset DISPLAY WAYLAND_DISPLAY XAUTHORITY
 failed=()
 
 # exit 75 means the build queue is busy: ask again until the command has run.
