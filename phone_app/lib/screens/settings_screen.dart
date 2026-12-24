@@ -49,8 +49,6 @@ class SettingsScreen extends StatelessWidget {
     BuildContext context,
     Future<bool> Function() action,
   ) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final colors = Theme.of(context).colorScheme;
     var ok = false;
     try {
       if (!await action()) return;
@@ -63,17 +61,15 @@ class SettingsScreen extends StatelessWidget {
         stackTrace: stack,
       );
     }
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Icon(
-            ok ? Icons.check_circle : Icons.error_outline,
-            color: ok ? colors.primary : colors.error,
-            semanticLabel: ok ? 'Done' : 'Failed',
-          ),
-        ),
-      );
+    if (!context.mounted) return;
+    showMark(
+      context,
+      Icon(
+        ok ? Icons.check_circle : Icons.error_outline,
+        semanticLabel: ok ? 'Done' : 'Failed',
+      ),
+      error: !ok,
+    );
   }
 
   @override

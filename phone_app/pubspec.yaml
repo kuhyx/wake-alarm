@@ -2,7 +2,7 @@ name: wake_alarm_sync
 description: "Wake alarm phone-side sync app — sets the phone alarm and syncs the time to the PC via the shared crdt_sync transport."
 publish_to: 'none'
 
-version: 1.0.1+2
+version: 1.0.2+3
 
 environment:
   sdk: ^3.12.2
@@ -32,7 +32,7 @@ dependencies:
   design_system:
     git:
       url: https://github.com/kuhyx/utils
-      ref: design_system-v0.6.2
+      ref: design_system-v0.6.5
       path: design_system
   flutter:
     sdk: flutter
