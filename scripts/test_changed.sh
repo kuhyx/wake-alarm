@@ -12,7 +12,7 @@ cd "$(git rev-parse --show-toplevel)"
 CHANGED=()
 while IFS= read -r f; do
     [[ -n "$f" && -e "$f" ]] && CHANGED+=("$f")
-done < <({ git diff --name-only HEAD 2>/dev/null || true; git ls-files --others --exclude-standard; } | sort -u)
+done < <({ git diff --name-only "${TEST_CHANGED_BASE:-HEAD}" 2>/dev/null || true; git ls-files --others --exclude-standard; } | sort -u)
 
 pytest_run() {
     if [[ -f uv.lock ]]; then uv run pytest "$@"
