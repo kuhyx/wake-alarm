@@ -18,6 +18,25 @@ terms:
   mirror:
     forms: [mirror]
     means: The GitHub mirror keeps a spare copy of the alarm time.
+  reinstall:
+    forms: [reinstall]
+    means: A reinstall wipes the app and puts a fresh one on the phone.
+  record:
+    forms: [record]
+    means: A record holds the alarm fields of one device.
+  push:
+    forms: [push, pushes]
+    means: The app pushes its log to the server.
+  merge:
+    forms: [merge, merges]
+    means: A merge joins two logs and keeps the last edit of each field.
+  stage:
+    forms: [stage, stages]
+    means: The app stages an edit in the log and sends it later.
+  early:
+    forms: [early]
+    means: The early alarm rings one time, at an hour that you pick.
 names:
+  HLC: An HLC stamp shows which edit came last.
   NFC: An NFC tag sends its code to a phone that you hold near it.
   systemd: Systemd starts and stops the jobs on this PC.

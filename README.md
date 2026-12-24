@@ -15,7 +15,7 @@ At that time, it starts the first job of your day: the workout lock.
 - The app keeps each step that you pass, for good.
 
 ```
-tag 1  ->  25 steps + 2 min  ->  tag 2  ->  3 challenges
+tag 1  ->  25 steps  ->  tag 2  ->  3 challenges
 ```
 
 - Each tag needs its own code and its own room.
@@ -30,6 +30,7 @@ tag 1  ->  25 steps + 2 min  ->  tag 2  ->  3 challenges
 - It skips them at once when the app knows less than two tags.
 - Then the app asks 6 challenges, not 3.
 - The app never skips the walk.
+- It then wants 100 steps, not 25.
 - The way out has a clear goal.
 - A dead tag at 06:00 would leave an alarm that you cannot stop.
 

@@ -75,7 +75,6 @@ void main() {
         routes: <String, WidgetBuilder>{
           '/': (_) => RingScreen(
             generator: ChallengeGenerator(random: Random(1)),
-            clock: () => const Duration(minutes: 3),
             handoff: handoff,
           ),
           kSessionRoute: (_) => SessionScreen(publish: () async => 'ok'),

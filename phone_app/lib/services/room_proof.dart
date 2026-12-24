@@ -6,14 +6,19 @@ enum RoomProofKind {
   /// Tapped the registered NFC tag for the stage that was live.
   nfc,
 
-  /// Walked far enough, for long enough, since the alarm started.
+  /// Walked far enough since the alarm started.
   steps,
 }
 
 /// Result of a room-proof attempt.
 class RoomProofResult {
   /// Creates a result; [kind] is null when nothing has satisfied yet.
-  const RoomProofResult({required this.satisfied, this.kind, this.detail = ''});
+  const RoomProofResult({
+    required this.satisfied,
+    this.kind,
+    this.detail = '',
+    this.steps = 0,
+  });
 
   /// Whether this particular check passed.
   final bool satisfied;
@@ -23,6 +28,9 @@ class RoomProofResult {
 
   /// Human-readable reason, shown on the ring screen.
   final String detail;
+
+  /// Steps counted so far; 0 for a tag check or an unreadable sensor.
+  final int steps;
 }
 
 /// The individual checks behind the dismiss sequence.
@@ -30,9 +38,9 @@ class RoomProofResult {
 /// **Every check is required, in order** — see `DismissGate`, which owns the
 /// sequencing. This class only answers "did this one thing pass right now".
 ///
-/// Steps deliberately require elapsed time as well as a count: the phone is
-/// stationary while you walk *to* it, so a bare step count can be faked by
-/// shaking it in bed. The pair is unchanged from when steps were a fallback.
+/// Nothing here waits on a clock. Until 2026-12-24 a walk without tags also
+/// had to outlast two minutes of ringing; it stopped nobody from shaking the
+/// phone and then lying there, and left an honest walker with nothing to do.
 class RoomProof {
   /// Creates a room-proof checker over [scheduler]'s platform channel.
   RoomProof({
@@ -46,16 +54,18 @@ class RoomProof {
   /// The registered tags, one per sequence stage.
   final RoomProofSettings settings;
 
-  /// Steps required, counted since the alarm started ringing.
+  /// Steps required between the tags, counted since the alarm started.
   static const int requiredSteps = 25;
 
-  /// Elapsed time also required **under bypass**, so shaking the phone
-  /// cannot pass when no tag proved the walk.
+  /// Steps required when the tags are skipped, about a minute of walking.
   ///
-  /// Not applied on the normal path since 2026-09-16: tag 1 has already
-  /// banked the steps by the time this stage is live, so the floor was two
-  /// minutes of ringing that nothing the user did could shorten.
-  static const Duration requiredElapsed = Duration(minutes: 2);
+  /// More than [requiredSteps] because the count is then the only proof of
+  /// the walk, with no tag at either end of it.
+  static const int requiredStepsNoTags = 100;
+
+  /// The walk's length, depending on whether the tag stages are skipped.
+  static int stepsRequired({required bool tagsSkipped}) =>
+      tagsSkipped ? requiredStepsNoTags : requiredSteps;
 
   /// Whether [tagId] is the tag registered for [slot].
   ///
@@ -80,15 +90,9 @@ class RoomProof {
     );
   }
 
-  /// Enough steps, and — when [floor] is set — enough elapsed time too.
-  ///
-  /// [elapsed] is passed in rather than measured here so the ring screen
-  /// owns the single clock. [floor] is the bypass profile's anti-shake
-  /// guard; with a tag stage passed the walk is already proven.
-  Future<RoomProofResult> checkSteps(
-    Duration elapsed, {
-    bool floor = true,
-  }) async {
+  /// Whether enough steps were walked since the ring started.
+  Future<RoomProofResult> checkSteps({bool tagsSkipped = false}) async {
+    final required = stepsRequired(tagsSkipped: tagsSkipped);
     final steps = await scheduler.stepsSinceRingStart();
     if (steps < 0) {
       return const RoomProofResult(
@@ -96,23 +100,18 @@ class RoomProof {
         detail: 'Step sensor unavailable',
       );
     }
-    if (steps < requiredSteps) {
+    if (steps < required) {
       return RoomProofResult(
         satisfied: false,
-        detail: '$steps/$requiredSteps steps',
+        detail: '$steps/$required steps',
+        steps: steps,
       );
     }
-    if (floor && elapsed < requiredElapsed) {
-      final left = requiredElapsed - elapsed;
-      return RoomProofResult(
-        satisfied: false,
-        detail: 'Keep moving for ${left.inSeconds}s more',
-      );
-    }
-    return const RoomProofResult(
+    return RoomProofResult(
       satisfied: true,
       kind: RoomProofKind.steps,
-      detail: 'Walked far enough, long enough',
+      detail: 'Walked far enough',
+      steps: steps,
     );
   }
 }

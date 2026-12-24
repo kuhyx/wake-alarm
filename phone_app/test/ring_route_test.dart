@@ -26,7 +26,6 @@ void main() {
   late List<String> calls;
   var steps = 0;
   var hasNfc = true;
-  var elapsed = Duration.zero;
 
   /// Installs the platform mock. Call after changing [steps] / [hasNfc].
   void mockChannel() {
@@ -65,22 +64,18 @@ void main() {
     calls = <String>[];
     steps = 0;
     hasNfc = true;
-    elapsed = Duration.zero;
     SharedPreferences.setMockInitialValues(<String, Object>{});
     mockChannel();
   });
 
-  /// A ring screen with both tags registered and a controllable clock.
+  /// A ring screen with both tags registered.
   Future<ChallengeGenerator> pumpRing(WidgetTester tester) async {
     await RoomProofSettings.saveNfcTagAt(0, _tag1);
     await RoomProofSettings.saveNfcTagAt(1, _tag2);
     await tester.pumpWidget(
       MaterialApp(
         theme: buildDarkTheme(),
-        home: RingScreen(
-          generator: ChallengeGenerator(random: Random(1)),
-          clock: () => elapsed,
-        ),
+        home: RingScreen(generator: ChallengeGenerator(random: Random(1))),
         routes: <String, WidgetBuilder>{
           kSessionRoute: (_) => const Scaffold(body: Text('SESSION')),
         },
@@ -136,7 +131,6 @@ void main() {
     await tapTag(tester, 'deadbeef');
     // Still past tag 1: the steps row is live, not the tag 1 row.
     steps = 500;
-    elapsed = const Duration(minutes: 3);
     await pollSteps(tester);
     expect(find.byKey(const ValueKey<String>('ring-row-tag2')), findsOneWidget);
   });
@@ -144,7 +138,6 @@ void main() {
   testWidgets('steps do not count before tag 1', (tester) async {
     await pumpRing(tester);
     steps = 500;
-    elapsed = const Duration(minutes: 3);
     await pollSteps(tester);
     // Still on tag 1 — walking first must not skip the first location.
     expect(find.byKey(const Key('ring-submit')), findsNothing);
@@ -155,14 +148,13 @@ void main() {
   testWidgets('after tag 1 the banked steps pass the walk at once', (
     tester,
   ) async {
-    // No elapsed-time floor on the normal path (2026-09-16): tag 1 already
+    // Nothing waits on a clock (2026-09-16): tag 1 already
     // proved the walk, and the floor was two minutes of ringing that nothing
     // the user did could shorten. It still applies under bypass -- see
     // ring_bypass_test.
     await pumpRing(tester);
     await tapTag(tester, _tag1);
     steps = 500;
-    elapsed = const Duration(seconds: 5);
     await pollSteps(tester);
     expect(statusOf(tester), isNot(contains('Keep moving')));
     expect(statusOf(tester), contains('Walked far enough'));
@@ -176,7 +168,6 @@ void main() {
 
     await tapTag(tester, _tag1);
     steps = 500;
-    elapsed = const Duration(minutes: 3);
     await pollSteps(tester);
     await tapTag(tester, _tag2);
 
@@ -210,7 +201,6 @@ void main() {
     await pumpRing(tester);
     await tapTag(tester, _tag1);
     steps = 500;
-    elapsed = const Duration(minutes: 3);
     await pollSteps(tester);
     await tapTag(tester, _tag2);
 
@@ -225,7 +215,6 @@ void main() {
     final expected = await pumpRing(tester);
     await tapTag(tester, _tag1);
     steps = 500;
-    elapsed = const Duration(minutes: 3);
     await pollSteps(tester);
     await tapTag(tester, _tag2);
 

@@ -63,38 +63,36 @@ void main() {
     });
   });
 
-  group('steps fallback', () {
+  group('steps', () {
     test('reports the sensor being unavailable', () async {
       steps = -1;
-      final proof = RoomProof(scheduler: scheduler);
-      final result = await proof.checkSteps(const Duration(minutes: 5));
+      final result = await RoomProof(scheduler: scheduler).checkSteps();
       expect(result.satisfied, isFalse);
       expect(result.detail, contains('unavailable'));
+      expect(result.steps, 0);
     });
 
     test('too few steps does not satisfy', () async {
       steps = 5;
-      final proof = RoomProof(scheduler: scheduler);
-      final result = await proof.checkSteps(const Duration(minutes: 5));
+      final result = await RoomProof(scheduler: scheduler).checkSteps();
       expect(result.satisfied, isFalse);
-      expect(result.detail, contains('5/${RoomProof.requiredSteps}'));
+      expect(result.detail, '5/${RoomProof.requiredSteps} steps');
+      expect(result.steps, 5);
     });
 
-    test('enough steps but too little time does not satisfy', () async {
-      // This is the shake-it-in-bed case the elapsed requirement exists for.
-      steps = RoomProof.requiredSteps + 10;
-      final proof = RoomProof(scheduler: scheduler);
-      final result = await proof.checkSteps(const Duration(seconds: 10));
-      expect(result.satisfied, isFalse);
-      expect(result.detail, contains('Keep moving'));
-    });
-
-    test('enough steps and enough time satisfies', () async {
+    test('between two tags the short walk satisfies', () async {
       steps = RoomProof.requiredSteps;
-      final proof = RoomProof(scheduler: scheduler);
-      final result = await proof.checkSteps(RoomProof.requiredElapsed);
+      final result = await RoomProof(scheduler: scheduler).checkSteps();
       expect(result.satisfied, isTrue);
       expect(result.kind, RoomProofKind.steps);
+    });
+
+    test('with the tags skipped only the long walk satisfies', () async {
+      final proof = RoomProof(scheduler: scheduler);
+      steps = RoomProof.requiredStepsNoTags - 1;
+      expect((await proof.checkSteps(tagsSkipped: true)).satisfied, isFalse);
+      steps = RoomProof.requiredStepsNoTags;
+      expect((await proof.checkSteps(tagsSkipped: true)).satisfied, isTrue);
     });
   });
 }

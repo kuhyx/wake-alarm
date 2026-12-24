@@ -44,16 +44,22 @@ Things that are a hard crash or a silent no-ring, not a warning:
   change. `raiseAlarmVolume()` does run on this hardware (observed raising
   `oldIndex:0` → 7, no `SecurityException`), which recovers a stream turned
   down to zero but not one muted by total silence.
-- **The ring fades in; the stream still goes to max.** Two different knobs,
-  and merging them trades a gentle start for a silent alarm.
-  `raiseAlarmVolume()` fixes the *system stream* — a stream left at 0 would
-  silence the alarm outright. `startVolumeRamp()` climbs the *player's own
-  gain* from `RAMP_START_GAIN` (0.04) to full over `RAMP_DURATION_MS` (60 s),
-  quadratically, because perceived loudness is not linear in amplitude.
-  Measured on the Pixel 6a (2026-08-31) from `dumpsys media.audio_flinger`
-  track gain: −28 dB at 3 s, −21 dB at 15 s, −12 dB at 30 s, 0 dB at 62 s.
-  Every step re-reads `player`, and `stopSound()` drops the queue before
-  releasing it, so a dismissal mid-ramp cannot touch a released `MediaPlayer`.
+- **The app starts the ring soft, but it sets the stream to max.**
+  You need both, or the phone can lose its sound.
+  `raiseAlarmVolume()` lifts the stream of the phone, since a stream at 0 makes no sound.
+  `startRamp()` lifts the gain of the `MediaPlayer`.
+  `RAMP_START_GAIN` (0.04) sets the first gain.
+  The ring hits full gain at `RAMP_DURATION_MS` (10 min).
+  The app squares the climb, since the ear hears gain that way.
+  The notes in `AlarmVolume.kt` hold the test data.
+  Each step reads `player` again, and `stopSound()` clears the queue first.
+  So a late step can't touch a dead `MediaPlayer`.
+- **When you leave home, your steps drop the ring.**
+  The app calls `noteActivity` on each new step.
+  It calls it on each touch of the text box too.
+  The ring then holds `RAMP_START_GAIN` for 15 seconds.
+  Then `AlarmVolume.gainAt` brings the gain back in 30 seconds.
+  The climb still runs, so one shake can't buy ten soft minutes.
 - **`android:foregroundServiceType="mediaPlayback"` must be on the `<service>`
   in the manifest AND passed to `startForeground()`.** Omitting either is a
   hard crash the moment the alarm fires on API 34+ — and it is invisible on an
@@ -92,7 +98,9 @@ looks at it is unsolvable, not merely hard.
 Room proof is now a **strict, latched sequence**, owned by
 `lib/services/dismiss_gate.dart`:
 
-    tag 1  ->  25 steps + 2 min  ->  tag 2  ->  3 challenges
+```
+tag 1  ->  25 steps  ->  tag 2  ->  3 challenges
+```
 
 Every stage is required, they must happen **in that order**, and a stage once
 passed **never reverts** — an unknown or out-of-order tag is ignored rather
@@ -101,10 +109,12 @@ pass just now"; the ordering lives in the gate. Two *distinct* tags are
 required: the same id in both slots is refused at registration, because one
 tag satisfying both stages removes the walk that is the entire point.
 
-Steps still require elapsed time as well as a count — the phone is stationary
-while you walk to it, so a bare count can be faked by shaking it in bed. That
-pair is unchanged from when steps were a fallback; it is only its role that
-changed, from alternative to prerequisite.
+The app wants 25 steps when you use the tags.
+It wants 100 steps (`requiredStepsNoTags`) when it skips the tags.
+Then just the step count proves your walk.
+The app sets no wait.
+The old wait let you shake the phone and then lie down.
+It gave you no way to stop the noise.
 
 **The bypass is the only fallback, and it is deliberately narrow.** After
 `DismissGate.bypassAfter` (5 minutes) of ringing, or immediately when NFC is
@@ -194,71 +204,6 @@ lockscreen forever — back is disabled by design in both halves — and the liv
 instance would carry a satisfied room proof and the solved answer into the
 next ring.
 
-## Tags and home location survive a reinstall
-
-Both used to live only in SharedPreferences, and a reinstall on 2026-09-11
-lost them. They are properties of the flat, not of one install, so
-`lib/services/settings_sync.dart` carries them as two extra per-field entries
-on the same `alarm.json` record the PC reads (`nfc_tag_ids`,
-`home_location`); the PC parser reads only the hour/minute fields and ignores
-the rest. `AlarmSyncService.pushWith` is a real `syncLog` tick now — pull every
-device directory, merge per field by HLC, push — and `AlarmPublisher.publish`
-wraps it: stage local edits → sync → apply the winners back into prefs. That
-last step is the restore. Verified 2026-09-11 on a fresh `wake_alarm_api36`
-install: both tags and the home appeared with zero taps after Google sign-in.
-
-- **Last-writer-wins by wall time, from the local `editedAt`** stamps
-  (`roomProof.editedAt`, `homeLocation.editedAt`). A value applied *from* the
-  log is stamped with the log's wall time, and comparisons are on wall time
-  only — comparing counter/node id on that tie would push the same value
-  straight back every tick.
-- A value from before stamps existed is staged at epoch+1 ms: pushed when
-  nothing else is known, loses to any real edit.
-- **Registering a tag pushes on the Back to the home screen** — the Settings
-  pop now runs `_syncToPc()`, not just `_loadSyncState()`. Without that the
-  push waited for the next cold start, which is the same "it vanished" again.
-- `setLocal` merges into the existing record; a whole-record upsert there
-  would drop the settings fields from every push. `HomeBody.syncEpoch`
-  remounts the presence line after each sync so a restored home shows at once.
-- The emulator is a real peer: its device directory outranks the phone by
-  HLC while it exists. Delete `wake-alarm-sync/devices/<emulator-uuid>` after
-  a restore test.
-
-## A reinstall never publishes the default time (2026-12-07)
-
-A fresh install's ramp is empty until its first pull, so the time it would
-store is the 08:00-ish default, and a fresh HLC on it beat the previous
-install's earned time on the PC. `AlarmSyncService` now keeps a per-install
-flag, `alarmSync.firstPullDone` (prefs, wiped on uninstall), decided once in
-`open()`: an install updated in place already has alarm fields in its log and
-counts as pulled; a reinstall never does. Decided at open, not later, because
-the session and enforcement publishers also push and would otherwise bring
-the old alarm fields in first.
-
-Until the flag is set, `AlarmPublisher` arms the phone (no Clock-app handoff:
-a failed pull would leave the Clock app ringing at the default) but stores **no**
-alarm fields. With a backend it stages and pushes without them — the merge
-carries the old install's time back out at its own HLC, so the PC keeps it —
-applies the restored ramp/override, sets the flag, re-resolves the policy and
-only then stores, arms and pushes that time. A failed pull (offline, no
-passphrase, backend error) says `Waiting for first sync — <reason>` and
-retries on the next publish. No backend: nothing is stored either, so the
-default can never be mistaken for a pulled time later. Only the alarm
-publisher sets the flag. `publish` returns the time it actually armed;
-`HomeScreen._syncToPc` re-runs `_applyPolicy()` when it differs, so the
-phone's alarm and the big time switch in the same flow.
-
-**The one-shot early alarm syncs too** (`override_sync.dart`, field
-`early_override` = `{minutes, fire_date}`, cleared = all-null, stamp
-`alarmPolicy.overrideEditedAt`). `setEarlier` records the day it fires on
-(`alarmPolicy.overrideDate`), `resetAfterFire` stamps the clear. A restored
-override is taken only if its log copy is newer, its fire date is today or
-later and not the local `consumedDate`, and it is earlier than the restored
-ramp on that day; an override dated before the day being resolved lapses.
-
-The old app kept no day and no stamp for that time.
-`AlarmPolicy.stampOldOverride` adds the day and the stamp.
-
 ## The home screen's startup order, and the ring's clock
 
 Moved here from `CLAUDE.md` on 2026-09-16 for its line cap; nothing below
@@ -278,7 +223,3 @@ Relatedly: `publish()` reports a missing *backend* and a missing *store*
 differently on purpose. One string for both is what made the above look like a
 configuration the user had never done, while Firebase was connected the whole
 time.
-
-`RingScreen` takes an injectable `clock`. `Stopwatch` reads the wall clock,
-which `tester.pump()` does not advance, so without that seam no widget test
-can reach the two-minute floor or the five-minute bypass.

@@ -25,7 +25,6 @@ void main() {
   late List<String> calls;
   var steps = 0;
   var hasNfc = true;
-  var elapsed = Duration.zero;
 
   void mockChannel() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -49,7 +48,6 @@ void main() {
     calls = <String>[];
     steps = 0;
     hasNfc = true;
-    elapsed = Duration.zero;
     SharedPreferences.setMockInitialValues(<String, Object>{});
     mockChannel();
   });
@@ -59,10 +57,7 @@ void main() {
     await RoomProofSettings.saveNfcTagAt(1, _tag2);
     await tester.pumpWidget(
       MaterialApp(
-        home: RingScreen(
-          generator: ChallengeGenerator(random: Random(1)),
-          clock: () => elapsed,
-        ),
+        home: RingScreen(generator: ChallengeGenerator(random: Random(1))),
         routes: <String, WidgetBuilder>{
           kSessionRoute: (_) => const Scaffold(body: Text('SESSION')),
         },
@@ -95,7 +90,6 @@ void main() {
       await tester.pump(DismissGate.bypassAfter);
       await tester.pump();
       steps = 500;
-      elapsed = const Duration(minutes: 6);
       await pollSteps(tester);
       expectNoWords(tester, 'RingScreen-challenge-bypass');
     });
@@ -113,7 +107,6 @@ void main() {
             (_) {},
           );
       steps = 500;
-      elapsed = const Duration(minutes: 3);
       await pollSteps(tester);
       // Tag 2 tap to reach challenges
       await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -139,7 +132,6 @@ void main() {
           MaterialApp(
             home: RingScreen(
               generator: ChallengeGenerator(random: Random(seed)),
-              clock: () => elapsed,
             ),
             routes: <String, WidgetBuilder>{
               kSessionRoute: (_) => const Scaffold(body: Text('SESSION')),
@@ -150,7 +142,6 @@ void main() {
         await tester.pump(DismissGate.bypassAfter);
         await tester.pump();
         steps = 500;
-        elapsed = const Duration(minutes: 6);
         await pollSteps(tester);
         expectNoWords(tester, 'RingScreen-seed-$seed');
       }

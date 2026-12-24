@@ -3,7 +3,7 @@ enum DismissStage {
   /// Tap the first registered tag.
   tag1,
 
-  /// Walk far enough, for long enough.
+  /// Walk far enough.
   steps,
 
   /// Tap the second registered tag, somewhere else.
@@ -138,8 +138,8 @@ class DismissGate {
   /// are already gone, so the only remaining effect would be the punitive
   /// 3 -> 6, which is exactly what the away morning must not get. That guard
   /// is load-bearing, not defensive — the ring screen's [bypassAfter] timer
-  /// fires unconditionally, and an away morning is a two-minute walk plus
-  /// three questions, which crosses five minutes routinely.
+  /// fires unconditionally, and an away morning (a walk plus three questions,
+  /// started whenever the user gets up) crosses five minutes routinely.
   bool activateBypass() => _skipTags(challengesBypass);
 
   /// Skips the tag stages because the tags are somewhere else entirely.

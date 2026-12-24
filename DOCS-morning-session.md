@@ -154,9 +154,10 @@ morning is actually being earned: **`DOCS-morning-session-pc.md`**.
 - **`ValueKey<int>(syncEpoch)` twice in one `Column`** — the history card and
   the presence line — mis-reconciled silently in release and painted the old
   presence element in the card's slot. Keys in one child list must differ.
-- **The steps stage's 2-minute floor** now applies only under bypass (no tag
-  proved the walk). On the normal path tag 1 has already banked the steps,
-  so the floor was two minutes of ringing nothing could shorten.
+- **The step stage has no wait since 2026-12-24.**
+  The old wait held the ring on for two minutes.
+  Nothing you did could cut it.
+  The app now wants 100 steps when it skips the tags.
 - **`developer.log` is invisible in release logcat.** Session and challenge
   logs use `debugPrint` (`WakeAlarmSession:`, `WakeAlarmRing:`), which is
   what the emulator harness and a bad morning are debugged from.

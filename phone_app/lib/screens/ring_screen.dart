@@ -10,6 +10,7 @@ import 'package:wake_alarm_sync/services/challenge.dart';
 import 'package:wake_alarm_sync/services/dismiss_gate.dart';
 import 'package:wake_alarm_sync/services/home_presence.dart';
 import 'package:wake_alarm_sync/services/ramp_progress.dart';
+import 'package:wake_alarm_sync/services/ring_quiet.dart';
 import 'package:wake_alarm_sync/services/ring_start_recorder.dart';
 import 'package:wake_alarm_sync/services/ring_startup.dart';
 import 'package:wake_alarm_sync/services/room_proof.dart';
@@ -24,14 +25,13 @@ const String kSessionRoute = '/session';
 /// The dismiss screen shown over the lockscreen while the alarm rings.
 ///
 /// A strict sequence: tag 1, then the walk, then tag 2, then the challenges.
-/// `DismissGate` owns the ordering; this widget owns the clocks and the UI.
+/// `DismissGate` owns the ordering; this widget owns the timers and the UI.
 class RingScreen extends StatefulWidget {
   /// Creates the ring screen; every dependency is injectable for tests.
   const RingScreen({
     super.key,
     this.scheduler,
     this.generator,
-    this.clock,
     this.presence,
     this.handoff,
     this.ringStart,
@@ -52,13 +52,6 @@ class RingScreen extends StatefulWidget {
   /// Publishes `ring_started` for the PC; defaults to the real recorder.
   final RingStartRecorder? ringStart;
 
-  /// Time since the ring started; defaults to a real `Stopwatch`.
-  ///
-  /// Injectable because `Stopwatch` reads the wall clock, which
-  /// `tester.pump()` does not advance — without this seam no widget test can
-  /// reach the two-minute steps floor or the five-minute bypass.
-  final Duration Function()? clock;
-
   @override
   State<RingScreen> createState() => _RingScreenState();
 }
@@ -76,9 +69,7 @@ class _RingScreenState extends State<RingScreen> {
   late Challenge _challenge = _generator.next();
 
   final TextEditingController _input = TextEditingController();
-  final Stopwatch _stopwatch = Stopwatch()..start();
-  late final Duration Function() _elapsed =
-      widget.clock ?? () => _stopwatch.elapsed;
+  final RingQuiet _quiet = RingQuiet();
   Timer? _bypassTimer;
   Timer? _stepTimer;
 
@@ -88,6 +79,7 @@ class _RingScreenState extends State<RingScreen> {
   void initState() {
     super.initState();
     unawaited(_scheduler.beginStepCount());
+    _input.addListener(_quiet.onAnswering);
     // Fire-and-forget, never throws: the PC's fallback alarm waits for it,
     // the ring must not.
     unawaited(_ringStart.record());
@@ -114,7 +106,7 @@ class _RingScreenState extends State<RingScreen> {
       _proof = RoomProof(scheduler: _scheduler, settings: startup.settings);
       switch (startup.skip) {
         case RingSkip.away:
-          _gate.activateAwayProfile();
+          _quiet.enabled = _gate.activateAwayProfile();
         case RingSkip.noTags:
           _gate.activateBypass();
         case RingSkip.none:
@@ -155,15 +147,11 @@ class _RingScreenState extends State<RingScreen> {
   ///
   /// Polled rather than button-driven: the walk to tag 1 has usually already
   /// banked the steps, so on the normal path this passes on the first poll.
-  /// The elapsed-time floor applies only under bypass, where no tag proved
-  /// the walk and a shaken phone would otherwise count.
   Future<void> _pollSteps() async {
     if (_gate.stage != DismissStage.steps) return;
-    final result = await _proof.checkSteps(
-      _elapsed(),
-      floor: _gate.bypassActive,
-    );
+    final result = await _proof.checkSteps(tagsSkipped: _gate.bypassActive);
     if (!mounted || _gate.stage != DismissStage.steps) return;
+    _quiet.onSteps(result.steps);
     setState(() {
       if (result.satisfied) _gate.passStepsStage();
       _status = result.detail;
@@ -179,7 +167,6 @@ class _RingScreenState extends State<RingScreen> {
     _stepTimer?.cancel();
     _scheduler.clearNfcListener();
     _input.dispose();
-    _stopwatch.stop();
     super.dispose();
   }
 

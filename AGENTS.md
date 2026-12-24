@@ -23,7 +23,7 @@ miss plus an immediate PC ring: **`DOCS-bypass.md`**.
 ## The dismiss sequence (phone)
 
 ```
-tag 1  ->  25 steps + 2 min  ->  tag 2  ->  3 challenges
+tag 1  ->  25 steps  ->  tag 2  ->  3 challenges
 ```
 
 Owned by `phone_app/lib/services/dismiss_gate.dart`. **Strict order, and every
@@ -37,14 +37,13 @@ passing sent the user back to the start.
   registration — one tag satisfying both stages removes the walk, which is the
   entire point. Stored as a JSON list under `roomProof.nfcTagIds`; a legacy
   single `roomProof.nfcTagId` migrates into slot 1. **Tags and home location
-  sync** (`settings_sync.dart`, see `DOCS-phone-alarm.md`) — a reinstall
+  sync** (`settings_sync.dart`, `DOCS-phone-reinstall.md`) — a reinstall
   gets them back; do not make either local-only again.
 - **Steps** (`requiredSteps = 25`) are counted from ring start, *not*
   re-baselined at tag 1, so walking to tag 1 already banks them and the stage
-  passes on its first poll. The 2-minute elapsed floor (`requiredElapsed`)
-  applies **only under bypass/away**, where no tag proved the walk and a
-  shaken phone would count; on the normal path it only added two minutes of
-  ringing (dropped 2026-09-16).
+  passes on its first poll. **With the tags skipped it is 100 steps
+  (`requiredStepsNoTags`) and never a timed wait** (2026-12-24); away, walking
+  and answering also keep the ring quiet (`ring_quiet.dart`).
 - **Answers are cumulative, not consecutive.** A wrong one costs the attempt
   and nothing else.
 - **The bypass skips the tags, never the walk.** After
@@ -67,9 +66,8 @@ persisted after every change, on wall-clock instants: **`DOCS-morning-session.md
 **`HomeScreen.initState` must stay strictly sequential** (`_applyPolicy` →
 `_loadSyncState` → `_syncToPc`): run concurrently, the startup publish
 captured a null store and **nothing published for three weeks**. Why, the
-two deliberately distinct `publish()` failure strings, the ring's injectable
-clock, and everything that is a hard crash or a silent no-ring:
-**`DOCS-phone-alarm.md`**.
+two deliberately distinct `publish()` failure strings, and everything that is
+a hard crash or a silent no-ring: **`DOCS-phone-alarm.md`**.
 
 **Free days.** On a day in the shared pool (`~/src/utils/freedays`) the phone
 does not ring: `AlarmReceiver` checks a native cache Dart rewrites after every

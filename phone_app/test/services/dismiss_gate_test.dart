@@ -180,8 +180,8 @@ void main() {
 
     test('the five-minute bypass cannot raise an away morning to 6', () {
       // The ring screen's bypass timer fires unconditionally, and an away
-      // morning is a two-minute walk plus three questions -- it crosses five
-      // minutes routinely. If this ever returns true the user is punished
+      // morning is a walk plus three questions -- it crosses five minutes
+      // routinely. If this ever returns true the user is punished
       // for travelling, and the only symptom is one wrong digit on screen.
       final gate = DismissGate()..activateAwayProfile();
       expect(gate.activateBypass(), isFalse);

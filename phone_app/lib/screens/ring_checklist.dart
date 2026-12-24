@@ -15,9 +15,11 @@ class RingChecklist extends StatelessWidget {
   /// The sequence being displayed.
   final DismissGate gate;
 
-  static const List<(DismissStage, String)> _rows = <(DismissStage, String)>[
+  int get _steps => RoomProof.stepsRequired(tagsSkipped: gate.bypassActive);
+
+  List<(DismissStage, String)> get _rows => <(DismissStage, String)>[
     (DismissStage.tag1, 'Tap tag 1'),
-    (DismissStage.steps, 'Walk 25 steps'),
+    (DismissStage.steps, 'Walk $_steps steps'),
     (DismissStage.tag2, 'Tap tag 2'),
   ];
 
@@ -108,7 +110,7 @@ class RingChecklist extends StatelessWidget {
           children: <Widget>[
             Icon(Icons.directions_walk, size: size, color: color),
             Text(
-              '${RoomProof.requiredSteps}',
+              '$_steps',
               style: TextStyle(fontSize: size, color: color),
             ),
           ],

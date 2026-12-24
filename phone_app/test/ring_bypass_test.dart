@@ -24,7 +24,6 @@ void main() {
   late List<String> calls;
   var steps = 0;
   var hasNfc = true;
-  var elapsed = Duration.zero;
 
   /// Installs the platform mock. Call after changing [steps] / [hasNfc].
   void mockChannel() {
@@ -50,21 +49,17 @@ void main() {
     calls = <String>[];
     steps = 0;
     hasNfc = true;
-    elapsed = Duration.zero;
     SharedPreferences.setMockInitialValues(<String, Object>{});
     mockChannel();
   });
 
-  /// A ring screen with both tags registered and a controllable clock.
+  /// A ring screen with both tags registered.
   Future<ChallengeGenerator> pumpRing(WidgetTester tester) async {
     await RoomProofSettings.saveNfcTagAt(0, _tag1);
     await RoomProofSettings.saveNfcTagAt(1, _tag2);
     await tester.pumpWidget(
       MaterialApp(
-        home: RingScreen(
-          generator: ChallengeGenerator(random: Random(1)),
-          clock: () => elapsed,
-        ),
+        home: RingScreen(generator: ChallengeGenerator(random: Random(1))),
       ),
     );
     await tester.pump();
@@ -96,33 +91,35 @@ void main() {
     expect(find.byKey(const Key('ring-submit')), findsNothing);
 
     steps = 500;
-    elapsed = const Duration(minutes: 6);
     await pollSteps(tester);
     expect(find.text('1/6'), findsOneWidget);
   });
 
-  testWidgets('under bypass the walk still needs elapsed time', (tester) async {
-    // The anti-shake floor lives here now and only here: with no tag to
-    // prove the walk, 25 "steps" in five seconds is a phone shaken in bed.
-    // Only an immediate bypass can hit it -- the five-minute one has already
-    // outlasted the floor by the time it fires.
+  testWidgets('without tags the walk is 100 steps and never a wait', (
+    tester,
+  ) async {
+    // The count is the only proof here, so it is longer than between two
+    // tags; until 2026-12-24 it was 25 steps plus two minutes of nothing.
     hasNfc = false;
     mockChannel();
     await pumpRing(tester);
-    steps = 500;
-    elapsed = const Duration(seconds: 5);
+    steps = 99;
     await pollSteps(tester);
-    expect(statusOf(tester), contains('Keep moving'));
-    expect(find.text('Submit'), findsNothing);
+    expect(statusOf(tester), '99/100 steps');
+    expect(find.byKey(const Key('ring-submit')), findsNothing);
+
+    steps = 100;
+    await pollSteps(tester);
+    expect(find.text('1/6'), findsOneWidget);
+    // At home a tag that will not read is no reason to ring more quietly.
+    expect(calls, isNot(contains('noteActivity')));
   });
 
   testWidgets('an unregistered second tag bypasses immediately', (
     tester,
   ) async {
     await RoomProofSettings.saveNfcTagAt(0, _tag1);
-    await tester.pumpWidget(
-      MaterialApp(home: RingScreen(clock: () => elapsed)),
-    );
+    await tester.pumpWidget(const MaterialApp(home: RingScreen()));
     await tester.pump();
     expect(find.byKey(const Key('ring-bypass')), findsOneWidget);
     expect(find.byIcon(Icons.block), findsOneWidget);

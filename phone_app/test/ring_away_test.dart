@@ -23,9 +23,9 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   var steps = 0;
-  var elapsed = Duration.zero;
   Map<String, Object?>? presence;
   final logged = <String>[];
+  var quieted = 0;
 
   void mockChannel() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -34,6 +34,7 @@ void main() {
           (call) async {
             if (call.method == 'stepCount') return steps;
             if (call.method == 'hasNfc') return true;
+            if (call.method == 'noteActivity') quieted++;
             if (call.method == 'readPresence') return presence;
             if (call.method == 'appendEvent') {
               logged.add('${(call.arguments as Map)['kind']}');
@@ -45,23 +46,20 @@ void main() {
 
   setUp(() {
     steps = 0;
-    elapsed = Duration.zero;
     presence = null;
     logged.clear();
+    quieted = 0;
     SharedPreferences.setMockInitialValues(<String, Object>{});
     mockChannel();
   });
 
-  /// A ring screen with both tags registered and a controllable clock.
+  /// A ring screen with both tags registered.
   Future<void> pumpRing(WidgetTester tester) async {
     await RoomProofSettings.saveNfcTagAt(0, _tag1);
     await RoomProofSettings.saveNfcTagAt(1, _tag2);
     await tester.pumpWidget(
       MaterialApp(
-        home: RingScreen(
-          generator: ChallengeGenerator(random: Random(1)),
-          clock: () => elapsed,
-        ),
+        home: RingScreen(generator: ChallengeGenerator(random: Random(1))),
       ),
     );
     await tester.pump();
@@ -99,7 +97,6 @@ void main() {
     );
 
     steps = 500;
-    elapsed = const Duration(minutes: 3);
     await tester.pump(kStepPollInterval);
     await tester.pump();
     expect(find.text('1/3'), findsOneWidget);
@@ -113,7 +110,6 @@ void main() {
     await pumpRing(tester);
 
     steps = 500;
-    elapsed = const Duration(minutes: 3);
     await tester.pump(kStepPollInterval);
     await tester.pump();
     expect(find.text('1/3'), findsOneWidget);
@@ -145,16 +141,68 @@ void main() {
     await HomeLocationSettings.capture(ssid: 'Orange_Home');
     presence = <String, Object?>{'ssid': 'Hotel_Guest', 'reason': 'ok'};
     await RoomProofSettings.saveNfcTagAt(0, _tag1);
-    await tester.pumpWidget(
-      MaterialApp(home: RingScreen(clock: () => elapsed)),
-    );
+    await tester.pumpWidget(const MaterialApp(home: RingScreen()));
     await tester.pump();
     await tester.pump();
 
     steps = 500;
-    elapsed = const Duration(minutes: 3);
     await tester.pump(kStepPollInterval);
     await tester.pump();
     expect(find.text('1/3'), findsOneWidget);
+  });
+
+  testWidgets('away the walk is 100 steps with a live count and no wait', (
+    tester,
+  ) async {
+    await HomeLocationSettings.capture(ssid: 'Orange_Home');
+    presence = <String, Object?>{'ssid': 'Hotel_Guest', 'reason': 'ok'};
+    await pumpRing(tester);
+    expect(find.text('100'), findsOneWidget);
+
+    steps = 37;
+    await tester.pump(kStepPollInterval);
+    await tester.pump();
+    expect(find.text('37/100'), findsOneWidget);
+
+    steps = 100;
+    await tester.pump(kStepPollInterval);
+    await tester.pump();
+    expect(find.text('1/3'), findsOneWidget);
+  });
+
+  testWidgets('away the ring quiets for steps and typing, not for idling', (
+    tester,
+  ) async {
+    await HomeLocationSettings.capture(ssid: 'Orange_Home');
+    presence = <String, Object?>{'ssid': 'Hotel_Guest', 'reason': 'ok'};
+    await pumpRing(tester);
+    await tester.pump(kStepPollInterval);
+    expect(quieted, 0, reason: 'nobody has moved yet');
+
+    steps = 10;
+    await tester.pump(kStepPollInterval);
+    expect(quieted, 1);
+    await tester.pump(kStepPollInterval * 3);
+    expect(quieted, 1, reason: 'the same count is standing still');
+
+    steps = 100;
+    await tester.pump(kStepPollInterval);
+    await tester.pump();
+    final before = quieted;
+    await tester.enterText(find.byType(TextField), '4');
+    expect(quieted, greaterThan(before));
+  });
+
+  testWidgets('at home walking does not quiet the ring', (tester) async {
+    await HomeLocationSettings.capture(ssid: 'Orange_Home');
+    presence = <String, Object?>{'ssid': 'Orange_Home', 'reason': 'ok'};
+    await pumpRing(tester);
+    // Past the five-minute bypass, so the steps stage is live.
+    await tester.pump(DismissGate.bypassAfter);
+    steps = 60;
+    await tester.pump(kStepPollInterval);
+    await tester.pump();
+    expect(statusOf(tester), '60/100 steps');
+    expect(quieted, 0);
   });
 }

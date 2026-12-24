@@ -100,6 +100,11 @@ object AlarmChannel {
             // means the picker asked, where there is no ring screen to close.
             "closeRingScreen" -> result.success(null)
             "stepCount" -> result.success(StepCounter.stepsSinceRingStart(context))
+            // Quiet for a few seconds, never silent; see AlarmVolume.gainAt.
+            "noteActivity" -> {
+                AlarmVolume.noteActivity()
+                result.success(null)
+            }
             // The morning session's one live deadline, as an absolute epoch
             // instant; null drops it (a leg with its re-ring spent must not
             // inherit the previous leg's alarm). Dart ints cross the channel
