@@ -101,14 +101,11 @@ class EnforcementView:
             e.kind == "away" and e.data.get("date") == day for e in self.phone_events
         )
 
-    def dismissed_away_on(self, day: str) -> bool:
-        """Up, but elsewhere: ``away`` plus a ``dismissed`` on local ``day``."""
-        return self.away_on(day) and any(
-            e.kind == "dismissed"
-            and (at := parse_instant(e.at)) is not None
-            and at.date().isoformat() == day
-            for e in self.phone_events
-        )
+    def dismissed_away_at(self, day: str) -> datetime | None:
+        """Up, but elsewhere: the first ``dismissed`` of an ``away`` ``day``."""
+        ups = (parse_instant(e.at) for e in self.phone_events if e.kind == "dismissed")
+        today = [at for at in ups if at is not None and at.date().isoformat() == day]
+        return min(today, default=None) if self.away_on(day) else None
 
     def notifications_off_since(self, day: str) -> datetime | None:
         """The newest ``notifications`` event of local ``day``, if it says off.

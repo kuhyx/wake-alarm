@@ -10,7 +10,8 @@ entry that always describes **today**:
 * today's session, with ``exempt_until`` signed in when it is live
   (``min(started_at + 90 min, 09:30)``) or completed in time (``11:00``);
 * a ``none`` entry when the phone has nothing for today, exempt until the
-  alarm plus ``SESSION_NONE_GRACE``: waking up early is the goal, so the PC
+  alarm plus ``SESSION_NONE_GRACE`` (an ``away`` entry, until 11:00, when it
+  was dismissed in time away from home): waking up early is the goal, so the PC
   stays open until the alarm has rung and been dismissed. The entry is also
   what lets a consumer tell "fresh, no session" from "the refresher has not
   run yet" (a PC booted mid-morning) by the date alone.
@@ -148,6 +149,8 @@ def refresh(
         _logger.info("Newest morning is %s, not today; writing none", record.date)
         record = None
     alarm = get_alarm()
+    view = enforcement_view(published)
+    up_away_at = view.dismissed_away_at(today)
     entry = to_entry(
         record,
         today=today,
@@ -155,18 +158,18 @@ def refresh(
         # Same clamp as the trigger: the phone may only move the alarm earlier
         # than the baseline, so a later synced value never widens the grace.
         alarm=min((alarm.hour, alarm.minute), (FALLBACK_ALARM_HOUR, 0)),
+        up_away_at=up_away_at,
     )
     if not write_entry(entry):
         return None
     # Escapes first: cancelling an escaped day's penalty must not depend on
     # today being a stick day (the escape may arrive the morning after).
-    view = enforcement_view(published)
     note_escapes(view)
     _maybe_apply_workday_penalty(
         entry,
         now,
         escaped_dates=view.escaped_dates(),
-        up_away=view.dismissed_away_on(today),
+        up_away=up_away_at is not None,
     )
     return entry
 

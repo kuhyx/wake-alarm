@@ -75,7 +75,8 @@ class TestView:
     def test_up_away_needs_the_dismiss_of_that_day(
         self, events: tuple[PhoneEvent, ...], *, up: bool
     ) -> None:
-        assert EnforcementView(phone_events=events).dismissed_away_on(DAY) is up
+        at = EnforcementView(phone_events=events).dismissed_away_at(DAY)
+        assert at == (A + timedelta(minutes=4) if up else None)
 
 
 class TestRing:
@@ -107,6 +108,35 @@ class TestRing:
         assert decide(away.facts) == Decision(ring=False, reason=AWAY)
         assert "away=True" in describe(away, decide(away.facts))
         assert decide(home.facts) == Decision(ring=True, reason=NO_SESSION)
+
+
+class TestCarrot:
+    @pytest.mark.parametrize(
+        ("events", "outcome", "until"),
+        [
+            ((AWAY_TODAY, _event("dismissed", 4)), "away", A.replace(hour=11)),
+            # Up at last at 09:31: past the cap a session at home has.
+            (
+                (AWAY_TODAY, _event("dismissed", 151)),
+                "none",
+                A + timedelta(minutes=15),
+            ),
+            ((AWAY_TODAY,), "none", A + timedelta(minutes=15)),
+            ((_event("dismissed", 4),), "none", A + timedelta(minutes=15)),
+        ],
+    )
+    def test_up_away_in_time_is_free_until_eleven(
+        self, events: tuple[PhoneEvent, ...], outcome: str, until: datetime
+    ) -> None:
+        with (
+            patch.object(_session, "get_alarm", return_value=Alarm(7, 0, "cache")),
+            patch.object(
+                _session, "fetch_firebase_logs", return_value=_published(*events)
+            ),
+        ):
+            entry = _session.refresh(LATE)
+        assert entry is not None
+        assert (entry["outcome"], entry["exempt_until"]) == (outcome, until.isoformat())
 
 
 class TestPenalty:

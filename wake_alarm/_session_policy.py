@@ -10,7 +10,9 @@ half a reader wants when asking "why is the PC open right now".
   "not up";
 * live: ``min(started_at + 90 min, 09:30)``, relative so an aborted early
   alarm cannot bank hours;
-* completed inside that cutoff: 11:00; completed later, or failed: nothing.
+* completed inside that cutoff: 11:00; completed later, or failed: nothing;
+* no session because the phone rang away from home (it has no tags to walk
+  there), dismissed in full by 09:30: 11:00 too, as outcome ``away``.
 """
 
 from __future__ import annotations
@@ -33,6 +35,7 @@ if TYPE_CHECKING:
 _logger = logging.getLogger(__name__)
 
 NONE_OUTCOME = "none"
+AWAY_OUTCOME = "away"
 
 
 def _local(iso: str) -> datetime:
@@ -89,18 +92,27 @@ def exempt_until(record: SessionRecord) -> datetime | None:
     return _at(record.date, SESSION_COMPLETED_UNTIL)
 
 
+def _up_away_in_time(today: str, up_away_at: datetime | None) -> bool:
+    """Whether an away dismiss came by the cap a session at home has."""
+    return up_away_at is not None and up_away_at <= _at(today, SESSION_PROVISIONAL_CAP)
+
+
 def to_entry(
     record: SessionRecord | None,
     *,
     today: str,
     refreshed_at: float,
     alarm: tuple[int, int] | None = None,
+    up_away_at: datetime | None = None,
 ) -> dict[str, object]:
     """The unsigned file body for ``record`` (today's) or the ``none`` entry.
 
     ``alarm`` is the phone's alarm time; with no session yet the day is
     exempt until that plus ``SESSION_NONE_GRACE``. None means "unknown",
-    which grants nothing -- fail closed.
+    which grants nothing -- fail closed. ``up_away_at`` is when the phone was
+    dismissed away from home: no session follows there, so in time it earns
+    what a completed one does (2026-12-24: it earned alarm + 15 min, and the
+    LeetCode lock armed at 09:05 on someone up since 07:23).
     """
     if record is None:
         entry: dict[str, object] = {
@@ -116,7 +128,10 @@ def to_entry(
             "refreshed_at": refreshed_at,
             "next_step": None,
         }
-        if alarm is not None:
+        if _up_away_in_time(today, up_away_at):
+            entry["outcome"] = AWAY_OUTCOME
+            entry["exempt_until"] = _at(today, SESSION_COMPLETED_UNTIL).isoformat()
+        elif alarm is not None:
             entry["exempt_until"] = (_at(today, alarm) + SESSION_NONE_GRACE).isoformat()
         return entry
     entry = {
