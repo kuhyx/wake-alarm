@@ -221,7 +221,8 @@ self-wake's `rtcwake` and the root ring unit's `systemctl` lines live there.
 - coverage-gaps: n/a: dropped (kuhy, 2026-11-27)
 - deploy: `git -C ~/src/wake-alarm pull --ff-only && ~/src/wake-alarm/scripts/deploy.sh` (editable install + health check, then the release APK onto kuhy's app store; `--check`: health check alone; `--build-only`: no release; unit or root-file changes: `bash install.sh`)
 
-Other: full lint gate `pre-commit run --all-files`; live log
+Other: native unit tests `scripts/kotlin_tests.sh` (no Gradle, no network);
+full lint gate `pre-commit run --all-files`; live log
 `journalctl --user -fu wake-alarm-trigger.service`; `bash install.sh` /
 `bash uninstall.sh`; shell/system scripts gate `bash scripts/vmbox/harness.sh`
 (disposable Arch VM, **`DOCS-vmbox.md`**); emulator morning
