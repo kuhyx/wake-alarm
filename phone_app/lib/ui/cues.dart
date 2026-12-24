@@ -42,6 +42,7 @@ CueKind? cueKindOf(String status) {
   // pending sync must not read as a plain success, nor a dead network as a
   // failure — the time is saved and rides the next sync.
   if (status.contains('Saved locally') ||
+      status.contains('Waiting for first sync') ||
       status.contains('Connect a sync backend') ||
       status.contains('Open Settings')) {
     return CueKind.warning;

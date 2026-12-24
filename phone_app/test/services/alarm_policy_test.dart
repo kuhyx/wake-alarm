@@ -130,4 +130,56 @@ void main() {
       expect(policy.isOverridden, isFalse);
     },
   );
+
+  test('setEarlier stores the day it fires on and an edit stamp', () async {
+    expect(await AlarmPolicy.setEarlier(6, 30, now: evening), isTrue);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(AlarmPolicy.kOverrideDateKey), '2026-09-26');
+    expect(
+      prefs.getString(AlarmPolicy.kOverrideEditedKey),
+      evening.toUtc().toIso8601String(),
+    );
+  });
+
+  test('an earlier time already past today fires tomorrow', () async {
+    // 07:50 with today's 07:59 still ahead: 06:00 is past, so it replaces
+    // tomorrow's alarm, and its date must say so.
+    final early = DateTime(2026, 9, 26, 7, 50);
+    expect(await AlarmPolicy.setEarlier(6, 0, now: early), isTrue);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(AlarmPolicy.kOverrideDateKey), '2026-09-27');
+    expect(hm(await AlarmPolicy.load(now: early)), '06:00');
+  });
+
+  test('an override dated for a morning already gone lapses', () async {
+    // A restored override whose day passed before the reinstall must not
+    // slide onto the next morning.
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      AlarmPolicy.kOverrideKey: 6 * 60,
+      AlarmPolicy.kOverrideDateKey: '2026-09-25',
+    });
+    final policy = await AlarmPolicy.load(now: evening);
+    expect(hm(policy), '07:59');
+    expect(policy.isOverridden, isFalse);
+  });
+
+  test('an undated override keeps meaning the next alarm', () async {
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      AlarmPolicy.kOverrideKey: 6 * 60,
+    });
+    expect(hm(await AlarmPolicy.load(now: evening)), '06:00');
+  });
+
+  test('resetAfterFire stamps the clear so it syncs', () async {
+    await AlarmPolicy.setEarlier(5, 0, now: evening);
+    final morning = DateTime(2026, 9, 26, 5);
+    await AlarmPolicy.resetAfterFire(now: morning);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getInt(AlarmPolicy.kOverrideKey), isNull);
+    expect(prefs.getString(AlarmPolicy.kOverrideDateKey), isNull);
+    expect(
+      prefs.getString(AlarmPolicy.kOverrideEditedKey),
+      morning.toUtc().toIso8601String(),
+    );
+  });
 }

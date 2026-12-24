@@ -63,9 +63,6 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _bootstrapSync() async {
     await _applyPolicy();
     await _loadSyncState();
-    if (await _publisher.restoreBeforeFirstPublish(_service)) {
-      await _applyPolicy();
-    }
     await _syncToPc();
     // Last, and silent: free and sick days marked on the PC reach the
     // native ring path here; an unreadable pool means the alarm rings.
@@ -157,14 +154,18 @@ class _HomeScreenState extends State<HomeScreen> {
       _busy = true;
       _status = 'Syncing to PC…';
     });
-    final message = await _publisher.publish(
+    final result = await _publisher.publish(
       service: _service,
       hour: _hour,
       minute: _minute,
     );
     if (!mounted) return;
+    // A reinstall's first pull restores the ramp (and a pending early alarm):
+    // re-arm and redraw now, not on the next cold start.
+    if (result.hour != _hour || result.minute != _minute) await _applyPolicy();
+    if (!mounted) return;
     setState(() {
-      _status = message;
+      _status = result.status;
       _busy = false;
       _syncEpoch++;
     });

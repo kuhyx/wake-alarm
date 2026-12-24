@@ -73,6 +73,10 @@ void main() {
         equals(CueKind.warning),
       );
       expect(
+        cueKindOf('${armedFor(8, 0)}Waiting for first sync — Error: x'),
+        equals(CueKind.warning),
+      );
+      expect(
         cueKindOf('${armedFor(8, 0)}Sync store unavailable — reopen the app.'),
         equals(CueKind.error),
       );

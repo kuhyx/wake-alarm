@@ -224,6 +224,38 @@ install: both tags and the home appeared with zero taps after Google sign-in.
   HLC while it exists. Delete `wake-alarm-sync/devices/<emulator-uuid>` after
   a restore test.
 
+## A reinstall never publishes the default time (2026-12-07)
+
+A fresh install's ramp is empty until its first pull, so the time it would
+store is the 08:00-ish default, and a fresh HLC on it beat the previous
+install's earned time on the PC. `AlarmSyncService` now keeps a per-install
+flag, `alarmSync.firstPullDone` (prefs, wiped on uninstall), decided once in
+`open()`: an install updated in place already has alarm fields in its log and
+counts as pulled; a reinstall never does. Decided at open, not later, because
+the session and enforcement publishers also push and would otherwise bring
+the old alarm fields in first.
+
+Until the flag is set, `AlarmPublisher` arms the phone (no Clock-app handoff:
+a failed pull would leave the Clock app ringing at the default) but stores **no**
+alarm fields. With a backend it stages and pushes without them — the merge
+carries the old install's time back out at its own HLC, so the PC keeps it —
+applies the restored ramp/override, sets the flag, re-resolves the policy and
+only then stores, arms and pushes that time. A failed pull (offline, no
+passphrase, backend error) says `Waiting for first sync — <reason>` and
+retries on the next publish. No backend: nothing is stored either, so the
+default can never be mistaken for a pulled time later. Only the alarm
+publisher sets the flag. `publish` returns the time it actually armed;
+`HomeScreen._syncToPc` re-runs `_applyPolicy()` when it differs, so the
+phone's alarm and the big time switch in the same flow.
+
+**The one-shot early alarm syncs too** (`override_sync.dart`, field
+`early_override` = `{minutes, fire_date}`, cleared = all-null, stamp
+`alarmPolicy.overrideEditedAt`). `setEarlier` records the day it fires on
+(`alarmPolicy.overrideDate`), `resetAfterFire` stamps the clear. A restored
+override is taken only if its log copy is newer, its fire date is today or
+later and not the local `consumedDate`, and it is earlier than the restored
+ramp on that day; an override dated before the day being resolved lapses.
+
 ## The home screen's startup order, and the ring's clock
 
 Moved here from `CLAUDE.md` on 2026-09-16 for its line cap; nothing below

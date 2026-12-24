@@ -29,6 +29,8 @@ void main() {
   setUp(() {
     TestWidgetsFlutterBinding.ensureInitialized();
     installE2eTestStorage();
+    // open() decides the first-pull flag, which lives in prefs.
+    SharedPreferences.setMockInitialValues({});
   });
 
   test('currentAlarm is null before anything is set', () async {
@@ -172,5 +174,34 @@ void main() {
         isFalse,
       );
     });
+  });
+
+  group('first-pull flag', () {
+    test('a fresh log has not pulled; markPulled sets it', () async {
+      final service = await AlarmSyncService.open(
+        persistence: _MemPersistence(),
+        deviceId: 'd',
+      );
+      expect(await service.hasPulledOnce(), isFalse);
+      await service.markPulled();
+      expect(await service.hasPulledOnce(), isTrue);
+    });
+
+    test(
+      'a log holding an alarm from before the flag counts as pulled',
+      () async {
+        final persistence = _MemPersistence();
+        await (await AlarmSyncService.open(
+          persistence: persistence,
+          deviceId: 'd',
+        )).setLocal(7, 30);
+        SharedPreferences.setMockInitialValues({});
+        final reopened = await AlarmSyncService.open(
+          persistence: persistence,
+          deviceId: 'd',
+        );
+        expect(await reopened.hasPulledOnce(), isTrue);
+      },
+    );
   });
 }

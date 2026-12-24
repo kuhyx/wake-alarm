@@ -21,6 +21,7 @@ class AlarmPolicy {
     required this.baselineMinute,
     this.overrideHour,
     this.overrideMinute,
+    this.fireDate,
   });
 
   /// Resolves the next alarm after [now], given a [stored] one-shot override
@@ -36,9 +37,10 @@ class AlarmPolicy {
     int? stored, [
     Set<String> earned = const <String>{},
     String? consumedDate,
+    String? overrideDate,
   ]) {
     final today = DateTime(now.year, now.month, now.day);
-    var policy = AlarmPolicy._forDay(today, stored, earned);
+    var policy = AlarmPolicy._forDay(today, stored, earned, overrideDate);
     // Built from fields, not today + Duration: on a DST day local midnight
     // plus N minutes is not N minutes past midnight on the wall clock.
     final at = DateTime(
@@ -53,21 +55,34 @@ class AlarmPolicy {
         DateTime(now.year, now.month, now.day + 1),
         stored,
         earned,
+        overrideDate,
       );
     }
     return policy;
   }
 
-  factory AlarmPolicy._forDay(DateTime day, int? stored, Set<String> earned) {
+  factory AlarmPolicy._forDay(
+    DateTime day,
+    int? stored,
+    Set<String> earned,
+    String? overrideDate,
+  ) {
     final base = rampMinutesOn(day, earned);
+    final key = rampDateKey(day);
     // A stored value at or after the baseline would be a weakening, so it is
-    // ignored rather than trusted — the store is not a trust boundary.
-    final override = stored != null && stored < base ? stored : null;
+    // ignored rather than trusted — the store is not a trust boundary. An
+    // override dated before [day] was meant for a morning already gone (a
+    // restored one whose alarm fired before the reinstall), so it lapses
+    // rather than moving to the next day. Undated (pre-date) overrides keep
+    // their old meaning: the next alarm, whichever day that is.
+    final stale = overrideDate != null && overrideDate.compareTo(key) < 0;
+    final override = stored != null && stored < base && !stale ? stored : null;
     return AlarmPolicy(
       baselineHour: base ~/ 60,
       baselineMinute: base % 60,
       overrideHour: override == null ? null : override ~/ 60,
       overrideMinute: override == null ? null : override % 60,
+      fireDate: key,
     );
   }
 
@@ -76,6 +91,16 @@ class AlarmPolicy {
 
   /// SharedPreferences key for the date (yyyy-MM-dd) consumed by an early fire.
   static const String kConsumedDateKey = 'alarmPolicy.consumedDate';
+
+  /// SharedPreferences key for the date (yyyy-MM-dd) the override fires on.
+  ///
+  /// Synced with the override (`override_sync.dart`) so a reinstall can tell
+  /// a still-pending early alarm from one that already rang.
+  static const String kOverrideDateKey = 'alarmPolicy.overrideDate';
+
+  /// SharedPreferences key for the ISO time the override was last set or
+  /// cleared; the last-writer-wins stamp of its synced copy.
+  static const String kOverrideEditedKey = 'alarmPolicy.overrideEditedAt';
 
   /// Hour of the ramp baseline on the day the next alarm fires.
   final int baselineHour;
@@ -88,6 +113,9 @@ class AlarmPolicy {
 
   /// Minute of the active override, or null when running at the baseline.
   final int? overrideMinute;
+
+  /// The `yyyy-MM-dd` day this alarm fires on, or null for a hand-built one.
+  final String? fireDate;
 
   /// The hour the next alarm should fire at.
   int get hour => overrideHour ?? baselineHour;
@@ -106,6 +134,7 @@ class AlarmPolicy {
       prefs.getInt(kOverrideKey),
       await RampProgress.load(),
       prefs.getString(kConsumedDateKey),
+      prefs.getString(kOverrideDateKey),
     );
   }
 
@@ -117,10 +146,21 @@ class AlarmPolicy {
   /// override, which can only be moved earlier still.
   static Future<bool> setEarlier(int hour, int minute, {DateTime? now}) async {
     final minutes = hour * 60 + minute;
-    final current = await load(now: now);
+    final at = now ?? DateTime.now();
+    final current = await load(now: at);
     if (minutes >= current.hour * 60 + current.minute) return false;
     final prefs = await SharedPreferences.getInstance();
+    // The day it fires on is the day resolve picks *with* the new value: an
+    // earlier time already past today moves to tomorrow.
+    final fires = AlarmPolicy.resolve(
+      at,
+      minutes,
+      await RampProgress.load(),
+      prefs.getString(kConsumedDateKey),
+    );
     await prefs.setInt(kOverrideKey, minutes);
+    await prefs.setString(kOverrideDateKey, fires.fireDate!);
+    await prefs.setString(kOverrideEditedKey, _stamp(at));
     return true;
   }
 
@@ -134,11 +174,15 @@ class AlarmPolicy {
     final prefs = await SharedPreferences.getInstance();
     final hadOverride = prefs.getInt(kOverrideKey) != null;
     await prefs.remove(kOverrideKey);
+    await prefs.remove(kOverrideDateKey);
     if (hadOverride) {
-      await prefs.setString(
-        kConsumedDateKey,
-        rampDateKey(now ?? DateTime.now()),
-      );
+      final at = now ?? DateTime.now();
+      await prefs.setString(kConsumedDateKey, rampDateKey(at));
+      // Stamped, so the clear syncs too: a reinstall must not bring back an
+      // early alarm that already rang.
+      await prefs.setString(kOverrideEditedKey, _stamp(at));
     }
   }
+
+  static String _stamp(DateTime at) => at.toUtc().toIso8601String();
 }

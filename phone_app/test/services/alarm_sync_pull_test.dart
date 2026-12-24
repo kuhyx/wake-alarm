@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:crdt_sync/crdt_sync.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wake_alarm_sync/services/alarm_sync_service.dart';
 
 import '../e2e_support.dart';
@@ -38,6 +39,7 @@ void main() {
   setUp(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
     installE2eTestStorage();
+    SharedPreferences.setMockInitialValues({});
     service = await AlarmSyncService.open(
       persistence: _MemPersistence(),
       deviceId: _deviceId,

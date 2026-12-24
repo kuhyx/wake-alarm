@@ -21,6 +21,7 @@ import 'package:crdt_sync/crdt_sync.dart';
 import 'package:wake_alarm_sync/services/alarm_sync_service.dart';
 import 'package:wake_alarm_sync/services/enforcement_sync.dart';
 import 'package:wake_alarm_sync/services/home_location_settings.dart';
+import 'package:wake_alarm_sync/services/override_sync.dart';
 import 'package:wake_alarm_sync/services/ramp_progress.dart';
 import 'package:wake_alarm_sync/services/room_proof_settings.dart';
 import 'package:wake_alarm_sync/services/session_sync.dart';
@@ -74,6 +75,7 @@ Future<void> stageLocalSettings(
     configured: home.isConfigured,
   );
   await _stageEarned(service);
+  await stageOverride(service);
   await stageSessionData(service);
   await stageEnforcementData(service, now: now);
 }
@@ -139,13 +141,15 @@ Future<void> applySyncedSettings(AlarmSyncService service) async {
     final json = homeField.$1;
     if (json is Map) {
       await HomeLocationSettings.applySynced(
-        HomeLocationSettings.fromJson(
-          Map<String, dynamic>.from(json),
-        ).withEditedAt(stampOf(homeField.$2)),
+        HomeLocationSettings.fromJson(Map<String, dynamic>.from(json))
+            .withEditedAt(stampOf(homeField.$2)),
       );
     }
   }
   await RampProgress.merge(_datesOf(service.field(rampEarnedField)?.$1));
+  // After the merge: a restored override is checked against the restored
+  // ramp, not a fresh install's default.
+  await applySyncedOverride(service);
   await applySyncedSessionData(service);
 }
 

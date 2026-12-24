@@ -56,6 +56,15 @@ class AlarmSyncService {
   /// the same thing under the same key.
   static const kDeviceIdKey = 'crdt.nodeId';
 
+  /// SharedPreferences key: whether this install has completed one pull.
+  ///
+  /// Until it has, the local alarm fields hold nothing worth publishing: a
+  /// reinstall starts with an empty ramp, so its own time is the default,
+  /// and stamping that with a fresh HLC would beat the previous install's
+  /// earned time on the PC (`AlarmPublisher` holds the fields back instead).
+  /// Prefs are wiped on uninstall, so a reinstall starts without it.
+  static const kFirstPullKey = 'alarmSync.firstPullDone';
+
   /// This device's id in the `devices/<id>/` layout.
   ///
   /// A per-install uuid rather than the old fixed `phone` constant: two
@@ -97,7 +106,35 @@ class AlarmSyncService {
     final id = deviceId ?? await loadDeviceId();
     final store = LogStore(persistence: backend, nodeId: id);
     await store.load();
-    return AlarmSyncService(store, deviceId: id);
+    final service = AlarmSyncService(store, deviceId: id);
+    await service._seedFirstPull();
+    return service;
+  }
+
+  /// Decides the first-pull flag once, before anything can push.
+  ///
+  /// An install updated in place already holds alarm fields in its log, so
+  /// it counts as pulled and keeps the old single-push publish. A reinstall
+  /// has no `alarm_log.json` and never qualifies. Decided here, at open,
+  /// because the session and enforcement publishers also push -- and their
+  /// merge would put the old install's alarm fields in the log before the
+  /// alarm publisher's first pull, which a later check would misread.
+  Future<void> _seedFirstPull() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(kFirstPullKey) != null) return;
+    await prefs.setBool(kFirstPullKey, currentAlarm != null);
+  }
+
+  /// Whether this install has completed a pull (see [kFirstPullKey]).
+  Future<bool> hasPulledOnce() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(kFirstPullKey) ?? currentAlarm != null;
+  }
+
+  /// Records that a pull completed; only the alarm publisher calls this.
+  Future<void> markPulled() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(kFirstPullKey, true);
   }
 
   static Future<LogPersistence> _defaultPersistence() async {
@@ -157,8 +194,10 @@ class AlarmSyncService {
   /// backend is chosen once, in [syncBackend].
   ///
   /// The pull is what brings the tags and home location back to a fresh
-  /// install. The alarm time itself is unaffected: [setLocal] runs first on
-  /// every publish, so the local time is always the newest and wins.
+  /// install. The alarm time itself is unaffected once [hasPulledOnce]:
+  /// [setLocal] runs first on every publish, so the local time is always the
+  /// newest and wins. Before that, the publisher pushes without alarm fields,
+  /// so the previous install's time rides through at its own HLC.
   ///
   /// Everything goes through the end-to-end encrypted view of [client]
   /// (`alarm_sync_e2e.dart`); a locked device throws [SyncLockedException]

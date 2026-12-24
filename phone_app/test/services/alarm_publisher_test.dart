@@ -54,11 +54,16 @@ class _OfflineClient extends http.BaseClient {
       throw http.ClientException('offline');
 }
 
-Future<AlarmSyncService> _service({LogPersistence? persistence}) =>
-    AlarmSyncService.open(
-      persistence: persistence ?? MemPersistence(),
-      deviceId: 'test-device',
-    );
+/// An install that has pulled before: the reinstall gate is covered in
+/// `alarm_publisher_first_pull_test.dart`, these cases are the steady state.
+Future<AlarmSyncService> _service({LogPersistence? persistence}) async {
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setBool(AlarmSyncService.kFirstPullKey, true);
+  return await AlarmSyncService.open(
+    persistence: persistence ?? MemPersistence(),
+    deviceId: 'test-device',
+  );
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -71,9 +76,9 @@ void main() {
   test('an unconfigured install is told to connect a backend', () async {
     final scheduler = _RecordingScheduler();
     final service = await _service();
-    final message = await AlarmPublisher(
+    final message = (await AlarmPublisher(
       arming: _RecordingArming(scheduler),
-    ).publish(service: service, hour: 8, minute: 0);
+    ).publish(service: service, hour: 8, minute: 0)).status;
     // Offline-first: the time is stored locally and the phone is armed even
     // though nothing can be pushed yet.
     expect(service.currentAlarm, (hour: 8, minute: 0));
@@ -92,9 +97,9 @@ void main() {
       'github_token': 'ghp_configured',
     });
     final scheduler = _RecordingScheduler();
-    final message = await AlarmPublisher(
+    final message = (await AlarmPublisher(
       arming: _RecordingArming(scheduler),
-    ).publish(service: null, hour: 8, minute: 0);
+    ).publish(service: null, hour: 8, minute: 0)).status;
     expect(message, contains('Armed for 08:00'));
     expect(message, isNot(contains('Connect a sync backend')));
     expect(message, contains('Sync store unavailable'));
@@ -108,13 +113,13 @@ void main() {
     });
     final scheduler = _RecordingScheduler();
     final service = await _service();
-    final message = await AlarmPublisher(arming: _RecordingArming(scheduler))
-        .publish(
+    final message =
+        (await AlarmPublisher(arming: _RecordingArming(scheduler)).publish(
           service: service,
           hour: 7,
           minute: 30,
           httpClient: _OfflineClient(),
-        );
+        )).status;
     expect(service.currentAlarm, (hour: 7, minute: 30));
     expect(message, contains('Armed for 07:30'));
     expect(message, contains('Saved locally'));
@@ -132,14 +137,14 @@ void main() {
     final service = await _service(persistence: persistence);
     persistence.failing = true;
     final message =
-        await AlarmPublisher(
-          arming: _RecordingArming(_RecordingScheduler()),
-        ).publish(
-          service: service,
-          hour: 6,
-          minute: 45,
-          httpClient: github.httpClient,
-        );
+        (await AlarmPublisher(arming: _RecordingArming(_RecordingScheduler()))
+                .publish(
+                  service: service,
+                  hour: 6,
+                  minute: 45,
+                  httpClient: github.httpClient,
+                ))
+            .status;
     expect(message, contains('Armed for 06:45'));
     expect(message, contains('Error'));
     expect(message, isNot(contains('Synced')));
@@ -153,13 +158,13 @@ void main() {
     });
     final github = MemGitHub();
     final scheduler = _RecordingScheduler();
-    final message = await AlarmPublisher(arming: _RecordingArming(scheduler))
-        .publish(
+    final message =
+        (await AlarmPublisher(arming: _RecordingArming(scheduler)).publish(
           service: await _service(),
           hour: 7,
           minute: 15,
           httpClient: github.httpClient,
-        );
+        )).status;
     expect(message, 'Armed for 07:15. Synced to PC ✓ Clock app set ✓');
     expect(scheduler.calls, ['schedule 7:15']);
     expect(github.putPaths, isNotEmpty);
