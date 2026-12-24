@@ -98,6 +98,9 @@ class RingChallenge extends StatelessWidget {
               autofocus: true,
               textCapitalization: TextCapitalization.characters,
               decoration: const InputDecoration(prefixIcon: Icon(Icons.edit)),
+              // Overriding this keeps the focus and the keyboard on Enter:
+              // the next question is typed straight away, with no tap first.
+              onEditingComplete: () {},
               onSubmitted: (_) => onSubmit(),
             ),
           ),

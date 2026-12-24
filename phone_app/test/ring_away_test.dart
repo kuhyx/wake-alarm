@@ -193,6 +193,36 @@ void main() {
     expect(quieted, greaterThan(before));
   });
 
+  testWidgets('the answer field keeps the focus from question to question', (
+    tester,
+  ) async {
+    await HomeLocationSettings.capture(ssid: 'Orange_Home');
+    presence = <String, Object?>{'ssid': 'Hotel_Guest', 'reason': 'ok'};
+    await pumpRing(tester);
+    steps = 100;
+    await tester.pump(kStepPollInterval);
+    await tester.pump();
+    bool focused() => tester
+        .state<EditableTextState>(find.byType(EditableText))
+        .widget
+        .focusNode
+        .hasFocus;
+    expect(focused(), isTrue);
+
+    // Enter on the keyboard, which closes it unless the field says otherwise.
+    await tester.enterText(find.byType(TextField), 'wrong');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(find.text('wrong'), findsNothing, reason: 'it was submitted');
+    expect(focused(), isTrue);
+
+    await tester.enterText(find.byType(TextField), 'wrong');
+    await tester.tap(find.byKey(const Key('ring-submit')));
+    await tester.pump();
+    expect(find.text('wrong'), findsNothing, reason: 'it was submitted');
+    expect(focused(), isTrue);
+  });
+
   testWidgets('at home walking does not quiet the ring', (tester) async {
     await HomeLocationSettings.capture(ssid: 'Orange_Home');
     presence = <String, Object?>{'ssid': 'Orange_Home', 'reason': 'ok'};

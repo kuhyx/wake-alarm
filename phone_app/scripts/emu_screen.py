@@ -47,7 +47,9 @@ def raw_screen(serial: str) -> tuple[int, int, bytes]:
 def find_button_y(serial: str) -> tuple[int, int] | None:
     """(row, screen height) of the gold FilledButton, or None when absent."""
     width, height, pixels = raw_screen(serial)
-    rows = []
+    # The button is the tallest unbroken band of gold rows. The ring's gold
+    # time line and a focused field's gold border are bands too, but thin.
+    best = band = range(0)
     for y in range(height):
         hits = 0
         for x in range(0, width, SAMPLE_STEP):
@@ -60,10 +62,11 @@ def find_button_y(serial: str) -> tuple[int, int] | None:
             ):
                 hits += 1
         if hits > GOLD_HITS_MIN:
-            rows.append(y)
-    if not rows:
+            band = range(band.start if band.stop == y and band else y, y + 1)
+            best = max(best, band, key=len)
+    if not best:
         return None
-    return (rows[0] + rows[-1]) // 2, height
+    return (best.start + best.stop - 1) // 2, height
 
 
 def focus_field(serial: str) -> bool:
