@@ -12,6 +12,7 @@ jobs:
   # takes as long as the slowest group rather than the sum.
   pre-commit:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     strategy:
       fail-fast: false
       matrix:
