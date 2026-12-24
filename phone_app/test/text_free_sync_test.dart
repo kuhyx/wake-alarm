@@ -1,14 +1,14 @@
+import 'package:design_system/design_system.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sync_settings_ui/sync_settings_ui.dart';
-import 'package:wake_alarm_sync/ui/theme.dart';
 
 import 'text_free_support.dart';
 
 /// The Settings sync row opens the shared `sync_settings_ui` screen; it is
 /// part of what kuhy sees, so the textgate guard covers it too.
 Widget _syncScreen({required bool googleAvailable}) => MaterialApp(
-  theme: buildAppTheme(),
+  theme: buildDarkTheme(),
   home: SyncSettingsScreen(
     accountLoader: () async => null,
     accountSaver: (_) async {},

@@ -1,11 +1,12 @@
 import 'dart:math' as math;
 
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wake_alarm_sync/services/alarm_ramp.dart';
 import 'package:wake_alarm_sync/services/ramp_graph_service.dart';
-import 'package:wake_alarm_sync/ui/theme.dart';
+import 'package:wake_alarm_sync/ui/day_mark_colors.dart';
 
-/// The colours the chart draws with, all from `ui/theme.dart`.
+/// The colours the chart draws with, all shared tokens.
 class RampGraphColors {
   /// Creates the set.
   const RampGraphColors({
@@ -18,13 +19,14 @@ class RampGraphColors {
     required this.sick,
     required this.missed,
     required this.dismiss,
+    this.font,
   });
 
   /// Reads the set off [theme]; no new palette.
   factory RampGraphColors.of(ThemeData theme) {
     final scheme = theme.colorScheme;
-    final status = theme.extension<AppStatusColors>() ?? AppStatusColors.dark;
-    final marks = theme.extension<DayMarkColors>() ?? DayMarkColors.dark;
+    final status =
+        theme.extension<AppStatusColors>() ?? const AppStatusColors.standard();
     return RampGraphColors(
       line: scheme.primary,
       floor: scheme.error,
@@ -32,11 +34,15 @@ class RampGraphColors {
       label: scheme.onSurfaceVariant,
       earned: status.success,
       free: scheme.primary,
-      sick: marks.sick,
+      sick: DayMarkColors.sick,
       missed: scheme.error,
       dismiss: scheme.onSurface,
+      font: theme.textTheme.bodySmall?.fontFamily,
     );
   }
+
+  /// The theme's font: text painted on a canvas does not inherit it.
+  final String? font;
 
   /// Step line (history) and dashed forecast.
   final Color line;
@@ -239,7 +245,11 @@ class RampGraphPainter extends CustomPainter {
     (TextPainter(
       text: TextSpan(
         text: text,
-        style: TextStyle(color: colors.label, fontSize: 10),
+        style: TextStyle(
+          color: colors.label,
+          fontSize: 10,
+          fontFamily: colors.font,
+        ),
       ),
       textDirection: TextDirection.ltr,
     )..layout()).paint(canvas, at);

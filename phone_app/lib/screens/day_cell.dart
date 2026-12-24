@@ -60,6 +60,7 @@ class DayCell extends StatelessWidget {
     final foreground = isMarked
         ? onMarkColor
         : colors.onSurface.withValues(alpha: fade);
+    // one-look: a calendar cell, its fill is content; AppCard has no colour.
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),

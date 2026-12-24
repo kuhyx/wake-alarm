@@ -1,3 +1,4 @@
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wake_alarm_sync/services/challenge.dart';
 import 'package:wake_alarm_sync/services/dismiss_gate.dart';
@@ -102,11 +103,15 @@ class RingChallenge extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        FilledButton(
-          key: const Key('ring-submit'),
-          style: FilledButton.styleFrom(minimumSize: const Size(160, 48)),
-          onPressed: onSubmit,
-          child: const Icon(Icons.check, semanticLabel: 'Submit'),
+        // The stop control is hit without looking: big, and wider than tall.
+        SizedBox(
+          width: 160,
+          child: FilledButton(
+            key: const Key('ring-submit'),
+            style: AppButton.big,
+            onPressed: onSubmit,
+            child: const Icon(Icons.check, semanticLabel: 'Submit'),
+          ),
         ),
       ],
     );

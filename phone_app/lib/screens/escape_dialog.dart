@@ -56,7 +56,6 @@ class _EscapeDialogState extends State<EscapeDialog> {
                 minLines: 2,
                 decoration: const InputDecoration(
                   prefixIcon: Icon(Icons.edit_note),
-                  border: OutlineInputBorder(),
                 ),
                 onChanged: (_) => setState(() {}),
               ),
@@ -84,10 +83,10 @@ class _EscapeDialogState extends State<EscapeDialog> {
         ],
       ),
       actions: <Widget>[
-        IconButton(
+        TextButton(
           key: const Key('escape-cancel'),
           onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(Icons.close, semanticLabel: 'Cancel'),
+          child: const Icon(Icons.close, semanticLabel: 'Cancel'),
         ),
         FilledButton(
           key: const Key('escape-confirm'),

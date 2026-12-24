@@ -122,6 +122,7 @@ class _RampGraphViewState extends State<RampGraphView> {
                       return MouseRegion(
                         onHover: (e) =>
                             _select(e.localPosition, size, days.length),
+                        // one-look: a tap on the chart canvas, not a button.
                         child: GestureDetector(
                           key: const Key('ramp-chart'),
                           behavior: HitTestBehavior.opaque,

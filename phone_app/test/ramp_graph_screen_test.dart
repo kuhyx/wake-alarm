@@ -1,3 +1,4 @@
+import 'package:design_system/design_system.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
@@ -13,7 +14,6 @@ import 'package:wake_alarm_sync/services/alarm_scheduler.dart';
 import 'package:wake_alarm_sync/services/desktop_pull.dart';
 import 'package:wake_alarm_sync/services/platform_layer.dart';
 import 'package:wake_alarm_sync/services/ramp_graph_service.dart';
-import 'package:wake_alarm_sync/ui/theme.dart';
 
 final DateTime _today = DateTime(2026, 11, 10);
 
@@ -59,7 +59,7 @@ Future<void> _pump(
   final g = graph ?? _graph();
   await tester.pumpWidget(
     MaterialApp(
-      theme: buildAppTheme(),
+      theme: buildDarkTheme(),
       home: RampGraphScreen(layer: layer, pull: pull, load: (_) async => g),
     ),
   );
@@ -243,7 +243,7 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     await tester.pumpWidget(
       MaterialApp(
-        theme: buildAppTheme(),
+        theme: buildDarkTheme(),
         home: const Scaffold(body: HomeTiles(syncEpoch: 0, busy: false)),
       ),
     );

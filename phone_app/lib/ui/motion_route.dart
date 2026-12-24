@@ -1,13 +1,19 @@
 /// The app's one page route: slow slide, decelerate in, accelerate out.
 library;
 
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:wake_alarm_sync/ui/theme.dart';
+
+/// [token], or zero when the OS "Remove animations" setting is on.
+Duration motionDuration(BuildContext context, Duration token) =>
+    (MediaQuery.maybeDisableAnimationsOf(context) ?? false)
+    ? AppDuration.instant
+    : token;
 
 /// A route to [builder]'s page using the shared motion tokens; instant under
 /// the OS "Remove animations" setting.
 PageRoute<T> appRoute<T>(BuildContext context, WidgetBuilder builder) {
-  final duration = motionDuration(context, MotionDuration.slow);
+  final duration = motionDuration(context, AppDuration.slow);
   return PageRouteBuilder<T>(
     transitionDuration: duration,
     reverseTransitionDuration: duration,
@@ -17,8 +23,8 @@ PageRoute<T> appRoute<T>(BuildContext context, WidgetBuilder builder) {
           .animate(
             CurvedAnimation(
               parent: animation,
-              curve: MotionCurve.decelerate,
-              reverseCurve: MotionCurve.accelerate,
+              curve: AppCurve.decelerate,
+              reverseCurve: AppCurve.accelerate,
             ),
           );
       return SlideTransition(position: slide, child: child);

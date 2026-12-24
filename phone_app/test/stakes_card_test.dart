@@ -1,3 +1,4 @@
+import 'package:design_system/design_system.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,7 +8,6 @@ import 'package:wake_alarm_sync/services/escape_log.dart';
 import 'package:wake_alarm_sync/services/stakes.dart';
 import 'package:wake_alarm_sync/ui/cues.dart';
 import 'package:wake_alarm_sync/ui/dashed_slot.dart';
-import 'package:wake_alarm_sync/ui/theme.dart';
 
 import 'fake_enforcement_channel.dart';
 
@@ -42,7 +42,7 @@ void main() {
     var escaped = 0;
     await tester.pumpWidget(
       MaterialApp(
-        theme: buildAppTheme(),
+        theme: buildDarkTheme(),
         home: Scaffold(
           body: SingleChildScrollView(
             child: StakesCard(
@@ -131,7 +131,7 @@ void main() {
     var escaped = 0;
     await tester.pumpWidget(
       MaterialApp(
-        theme: buildAppTheme(),
+        theme: buildDarkTheme(),
         home: Scaffold(
           body: StakesCard(
             now: () => thursday,
@@ -210,7 +210,7 @@ void main() {
     native.state = nativeState();
     await tester.pumpWidget(
       MaterialApp(
-        theme: buildAppTheme(),
+        theme: buildDarkTheme(),
         home: Scaffold(
           body: HomeBody(
             time: '07:00',

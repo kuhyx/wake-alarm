@@ -182,11 +182,7 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         actions: [
           IconButton(
-            icon: Icon(
-              Icons.event_available,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-              semanticLabel: 'Free days',
-            ),
+            icon: const Icon(Icons.event_available, semanticLabel: 'Free days'),
             tooltip: 'Free-days',
             onPressed: () => Navigator.push<void>(
               context,
@@ -194,11 +190,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           IconButton(
-            icon: Icon(
-              Icons.sick_outlined,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-              semanticLabel: 'Sick days',
-            ),
+            icon: const Icon(Icons.sick_outlined, semanticLabel: 'Sick days'),
             tooltip: 'Sick-days',
             onPressed: () => Navigator.push<void>(
               context,
@@ -206,12 +198,8 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           IconButton(
-            icon: Icon(
-              Icons.settings,
-              // Dimmed relative to the adjacent title text (rule 28).
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-              semanticLabel: 'Settings',
-            ),
+            tooltip: 'Settings',
+            icon: const Icon(Icons.settings, semanticLabel: 'Settings'),
             onPressed: () async {
               await Navigator.push<void>(
                 context,

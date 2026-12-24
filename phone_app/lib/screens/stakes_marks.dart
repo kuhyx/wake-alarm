@@ -1,7 +1,7 @@
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wake_alarm_sync/services/today_stakes.dart';
 import 'package:wake_alarm_sync/ui/spoken_label.dart';
-import 'package:wake_alarm_sync/ui/theme.dart';
 
 /// The stakes of [view] as glyph rows: times and dates are the only
 /// characters painted; each row speaks its sentence from [StakesView].
@@ -22,8 +22,7 @@ class StakesMarks extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final warning =
-        theme.extension<AppStatusColors>()?.warning ?? theme.colorScheme.error;
+    final warning = context.statusColors.warning;
     final kindIcon = switch (view.kind) {
       StakesDayKind.free => Icons.event_available,
       StakesDayKind.sick => Icons.sick_outlined,

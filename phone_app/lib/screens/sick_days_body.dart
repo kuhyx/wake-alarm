@@ -77,7 +77,7 @@ class SickDaysBody extends StatelessWidget {
                   semanticLabel: _cacheSemanticLabel,
                 ),
                 const SizedBox(width: 8),
-                _buildCacheContent(theme),
+                Flexible(child: _buildCacheContent(theme)),
               ],
             ),
           ],

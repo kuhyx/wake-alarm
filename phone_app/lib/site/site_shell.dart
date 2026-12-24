@@ -1,12 +1,12 @@
 /// The app with the stand-in strip under it.
 library;
 
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wake_alarm_sync/main.dart';
 import 'package:wake_alarm_sync/site/browser_phone.dart';
 import 'package:wake_alarm_sync/site/phone_panel.dart';
 import 'package:wake_alarm_sync/site/site_binding.dart';
-import 'package:wake_alarm_sync/ui/theme.dart';
 
 /// Root widget of the browser build.
 class SiteShell extends StatelessWidget {
@@ -31,28 +31,36 @@ class SiteShell extends StatelessWidget {
     },
     child: Directionality(
       textDirection: TextDirection.ltr,
-      child: ColoredBox(
-        color: buildAppTheme().scaffoldBackgroundColor,
-        // The app is laid out for a phone: a wide window gets it centred.
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: phoneWidth),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                const Expanded(child: WakeAlarmSyncApp()),
-                MediaQuery.fromView(
-                  view: View.of(context),
-                  child: Theme(
-                    data: buildAppTheme(),
-                    child: PhonePanel(phone: phone),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+      // Nothing above the app knows light from dark: ask the view.
+      child: MediaQuery.fromView(
+        view: View.of(context),
+        child: Builder(builder: _page),
       ),
     ),
   );
+
+  Widget _page(BuildContext context) {
+    final theme = MediaQuery.platformBrightnessOf(context) == Brightness.dark
+        ? buildDarkTheme()
+        : buildLightTheme();
+    return ColoredBox(
+      color: theme.scaffoldBackgroundColor,
+      // The app is laid out for a phone: a wide window gets it centred.
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: phoneWidth),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              const Expanded(child: WakeAlarmSyncApp()),
+              Theme(
+                data: theme,
+                child: PhonePanel(phone: phone),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

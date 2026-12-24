@@ -1,15 +1,15 @@
+import 'package:design_system/design_system.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kuhy_credit/kuhy_credit.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wake_alarm_sync/screens/github_mirror_screen.dart';
 import 'package:wake_alarm_sync/screens/settings_screen.dart'
     show SettingsScreen;
-import 'package:wake_alarm_sync/ui/theme.dart';
 
 void main() {
   testWidgets('shows the two sync links and navigates to each', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(theme: buildAppTheme(), home: const SettingsScreen()),
+      MaterialApp(theme: buildDarkTheme(), home: const SettingsScreen()),
     );
 
     expect(find.byKey(const Key('settings-sync')), findsOneWidget);
@@ -30,7 +30,7 @@ void main() {
     var imported = 0;
     await tester.pumpWidget(
       MaterialApp(
-        theme: buildAppTheme(),
+        theme: buildDarkTheme(),
         home: SettingsScreen(
           onExport: () async => exported++,
           onImport: () async {
@@ -56,7 +56,7 @@ void main() {
     var imported = 0;
     await tester.pumpWidget(
       MaterialApp(
-        theme: buildAppTheme(),
+        theme: buildDarkTheme(),
         home: SettingsScreen(
           onImport: () async {
             imported++;
@@ -75,7 +75,7 @@ void main() {
   testWidgets('a cancelled import shows no feedback', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: buildAppTheme(),
+        theme: buildDarkTheme(),
         home: SettingsScreen(onImport: () async => false),
       ),
     );
@@ -90,7 +90,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: buildAppTheme(),
+        theme: buildDarkTheme(),
         home: SettingsScreen(
           onExport: () async {},
           onImport: () async => throw const FormatException('bad file'),
@@ -109,7 +109,7 @@ void main() {
 
   testWidgets('shows exactly one KuhyCredit at the bottom', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(theme: buildAppTheme(), home: const SettingsScreen()),
+      MaterialApp(theme: buildDarkTheme(), home: const SettingsScreen()),
     );
 
     final creditFinder = find.byType(KuhyCredit);

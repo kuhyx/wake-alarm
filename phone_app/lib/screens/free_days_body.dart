@@ -113,6 +113,7 @@ class FreeDaysBody extends StatelessWidget {
                       child: Text(entry.reason),
                     ),
               trailing: IconButton(
+                tooltip: 'Release',
                 key: ValueKey<String>(
                   'release-${FreeDayPool.toIso(entry.day)}',
                 ),

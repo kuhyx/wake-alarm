@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wake_alarm_sync/screens/escape_dialog.dart';
 import 'package:wake_alarm_sync/screens/stakes_marks.dart';
@@ -124,40 +125,35 @@ class _StakesCardState extends State<StakesCard> {
           ? SpokenLabel(semanticLabel: empty, child: const DashedSlot())
           : const SizedBox.shrink();
     }
-    final theme = Theme.of(context);
     final view = describeStakes(now: _now(), state: state, nextAlarm: _next);
-    return Card(
-      color: theme.colorScheme.surfaceContainerHigh,
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            StakesMarks(view: view),
-            if (_message.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              StatusCue(
-                semanticLabel: _message,
-                kind: _excused ? CueKind.ok : CueKind.error,
-              ),
-            ],
-            if (_hatch.isOpen) ...[
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: IconButton(
-                  key: const Key('stakes-escape'),
-                  onPressed: widget.busy ? null : () => unawaited(_escape()),
-                  icon: const Icon(
-                    Icons.bug_report_outlined,
-                    semanticLabel: 'That was a bug',
-                  ),
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          StakesMarks(view: view),
+          if (_message.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            StatusCue(
+              semanticLabel: _message,
+              kind: _excused ? CueKind.ok : CueKind.error,
+            ),
+          ],
+          if (_hatch.isOpen) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: IconButton(
+                key: const Key('stakes-escape'),
+                tooltip: 'Bug',
+                onPressed: widget.busy ? null : () => unawaited(_escape()),
+                icon: const Icon(
+                  Icons.bug_report_outlined,
+                  semanticLabel: 'That was a bug',
                 ),
               ),
-            ],
+            ),
           ],
-        ),
+        ],
       ),
     );
   }

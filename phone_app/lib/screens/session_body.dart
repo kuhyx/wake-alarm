@@ -1,9 +1,9 @@
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wake_alarm_sync/screens/energy_picker.dart';
 import 'package:wake_alarm_sync/screens/session_checklist.dart';
 import 'package:wake_alarm_sync/services/morning_session.dart';
 import 'package:wake_alarm_sync/ui/cues.dart';
-import 'package:wake_alarm_sync/ui/theme.dart';
 
 const _weightSemantics = 'Weight (kg)';
 
@@ -78,7 +78,6 @@ class SessionBody extends StatelessWidget {
                       ),
                       decoration: const InputDecoration(
                         prefixIcon: Icon(Icons.monitor_weight_outlined),
-                        border: OutlineInputBorder(),
                       ),
                       onSubmitted: (_) => onSubmitWeight(),
                     ),
@@ -150,7 +149,6 @@ class _DeadlineRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final soonest = session.earliest(leg);
     if (soonest != null && now.isBefore(soonest)) {
       return Row(
@@ -172,11 +170,10 @@ class _DeadlineRow extends StatelessWidget {
         ],
       );
     }
-    final statusColors = theme.extension<AppStatusColors>();
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: <Widget>[
-        Icon(Icons.alarm_off, color: statusColors?.warning ?? Colors.amber),
+        Icon(Icons.alarm_off, color: context.statusColors.warning),
       ],
     );
   }

@@ -1,3 +1,4 @@
+import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,7 +17,6 @@ import 'package:wake_alarm_sync/services/room_proof_settings.dart';
 import 'package:wake_alarm_sync/services/session_rules.dart';
 import 'package:wake_alarm_sync/services/session_store.dart';
 import 'package:wake_alarm_sync/services/session_tag_settings.dart';
-import 'package:wake_alarm_sync/ui/theme.dart';
 
 import 'fake_enforcement_channel.dart';
 import 'text_free_support.dart';
@@ -38,7 +38,7 @@ void main() {
       FakeEnforcementChannel().install();
       await tester.pumpWidget(
         MaterialApp(
-          theme: buildAppTheme(),
+          theme: buildDarkTheme(),
           home: Scaffold(
             appBar: AppBar(actions: const [Icon(Icons.settings)]),
             body: HomeBody(
@@ -123,7 +123,7 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async => null);
       await tester.pumpWidget(
-        MaterialApp(theme: buildAppTheme(), home: const GitHubMirrorScreen()),
+        MaterialApp(theme: buildDarkTheme(), home: const GitHubMirrorScreen()),
       );
       await tester.pumpAndSettle();
       expectNoWords(tester, 'GitHubMirrorScreen');
@@ -134,7 +134,7 @@ void main() {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       await tester.pumpWidget(
         MaterialApp(
-          theme: buildAppTheme(),
+          theme: buildDarkTheme(),
           home: Scaffold(
             body: Center(
               child: IconButton(
@@ -188,7 +188,7 @@ void main() {
       var escaped = 0;
       await tester.pumpWidget(
         MaterialApp(
-          theme: buildAppTheme(),
+          theme: buildDarkTheme(),
           home: Scaffold(
             body: SingleChildScrollView(
               child: StakesCard(

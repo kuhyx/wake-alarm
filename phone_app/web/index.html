@@ -6,8 +6,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="An alarm that only stops after a walk and a few challenges. Demo in your browser; everything stays there.">
   <title>Wake Alarm</title>
+  <style>
+    /* The app's own page colour while Flutter loads, light and dark. */
+    body { background: #F6F4F3; }
+    @media (prefers-color-scheme: dark) { body { background: #211D1B; } }
+  </style>
 </head>
-<body style="background:#211D1B">
+<body>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

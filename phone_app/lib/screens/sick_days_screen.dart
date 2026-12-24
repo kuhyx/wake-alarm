@@ -11,7 +11,7 @@ import 'package:wake_alarm_sync/services/sick_day_pool.dart';
 import 'package:wake_alarm_sync/services/sick_day_sync.dart';
 import 'package:wake_alarm_sync/site_app.dart';
 import 'package:wake_alarm_sync/ui/cues.dart';
-import 'package:wake_alarm_sync/ui/theme.dart';
+import 'package:wake_alarm_sync/ui/day_mark_colors.dart';
 
 /// The phone's picker for the shared sick-day pool (`~/src/utils/sickdays`).
 ///
@@ -185,13 +185,13 @@ class _SickDaysScreenState extends State<SickDaysScreen> {
   @override
   Widget build(BuildContext context) {
     final pool = _pool;
-    final marks = Theme.of(context).extension<DayMarkColors>()!;
     return Scaffold(
       appBar: AppBar(
         title: const Row(children: [Icon(Icons.sick_outlined)]),
         actions: [
           if (!siteApp)
             IconButton(
+              tooltip: 'Sync',
               icon: const Icon(Icons.sync, semanticLabel: 'Sync now'),
               onPressed: _busy ? null : () => unawaited(_sync()),
             ),
@@ -221,8 +221,8 @@ class _SickDaysScreenState extends State<SickDaysScreen> {
                 busy: _busy,
                 todayTappable: true,
                 keyPrefix: 'sick-day',
-                markColor: marks.sick,
-                onMarkColor: marks.onSick,
+                markColor: DayMarkColors.sick,
+                onMarkColor: DayMarkColors.onSick,
                 onTapDay: (day) => unawaited(_onTapDay(day)),
                 onMonth: (month) => setState(() => _month = month),
                 // Back to January for this year's history; forward to the

@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -75,6 +76,7 @@ void main() {
     await RoomProofSettings.saveNfcTagAt(1, _tag2);
     await tester.pumpWidget(
       MaterialApp(
+        theme: buildDarkTheme(),
         home: RingScreen(
           generator: ChallengeGenerator(random: Random(1)),
           clock: () => elapsed,
@@ -193,6 +195,28 @@ void main() {
     expect(calls, contains('dismiss'));
     await tester.pumpAndSettle();
     expect(find.text('SESSION'), findsOneWidget);
+  });
+
+  testWidgets('the stop control is big and fits above the keyboard', (
+    tester,
+  ) async {
+    // Pixel 6a with the keyboard up: the field takes focus by itself.
+    tester.view
+      ..physicalSize = const Size(1080, 2400)
+      ..devicePixelRatio = 2.625
+      ..padding = const FakeViewPadding(top: 132)
+      ..viewInsets = const FakeViewPadding(bottom: 840);
+    addTearDown(tester.view.reset);
+    await pumpRing(tester);
+    await tapTag(tester, _tag1);
+    steps = 500;
+    elapsed = const Duration(minutes: 3);
+    await pollSteps(tester);
+    await tapTag(tester, _tag2);
+
+    final submit = find.byKey(const Key('ring-submit'));
+    expect(tester.getSize(submit), const Size(160, AppButtonSize.big));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a wrong answer costs the attempt but not the tally', (

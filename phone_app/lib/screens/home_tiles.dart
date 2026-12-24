@@ -1,3 +1,4 @@
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wake_alarm_sync/screens/home_history_card.dart';
 import 'package:wake_alarm_sync/screens/ramp_graph_screen.dart';
@@ -91,34 +92,26 @@ class _Tile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      color: theme.colorScheme.surfaceContainerHigh,
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => onTap != null
-            ? onTap!(context)
-            : showModalBottomSheet<void>(
-                context: context,
-                isScrollControlled: true,
-                builder: (_) => SafeArea(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(24),
-                    child: sheet,
-                  ),
+    return AppCard(
+      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 12),
+      onTap: () => onTap != null
+          ? onTap!(context)
+          : showModalBottomSheet<void>(
+              context: context,
+              isScrollControlled: true,
+              builder: (_) => SafeArea(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(24),
+                  child: sheet,
                 ),
               ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Icon(icon, size: 32, semanticLabel: semanticLabel),
-              const SizedBox(height: 8),
-            ],
-          ),
-        ),
+            ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(icon, size: 32, semanticLabel: semanticLabel),
+          const SizedBox(height: 8),
+        ],
       ),
     );
   }

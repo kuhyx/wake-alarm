@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,7 +12,6 @@ import 'package:wake_alarm_sync/services/sick_day_pool.dart';
 import 'package:wake_alarm_sync/services/sick_day_sync.dart';
 import 'package:wake_alarm_sync/ui/cues.dart';
 import 'package:wake_alarm_sync/ui/dashed_slot.dart';
-import 'package:wake_alarm_sync/ui/theme.dart';
 
 import 'fake_day_pool_store.dart';
 
@@ -48,7 +48,7 @@ void main() {
   }
 
   Widget app() => MaterialApp(
-    theme: buildAppTheme(),
+    theme: buildDarkTheme(),
     home: FreeDaysScreen(
       openPool: () async => pool,
       syncer: FreeDaySync(
@@ -226,7 +226,7 @@ void main() {
   testWidgets('a pool that cannot open reports it', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: buildAppTheme(),
+        theme: buildDarkTheme(),
         home: FreeDaysScreen(
           openPool: () async => throw const FileSystemException('ro'),
           syncer: FreeDaySync(

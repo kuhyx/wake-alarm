@@ -1,3 +1,4 @@
+import 'package:design_system/design_system.dart';
 // Framework material, for its MaterialLocalizations delegate only: material_ui
 // ships its own MaterialLocalizations type, so crdt_sync_flutter's dialogs
 // (framework `showDialog`) found none and threw a null check. It is the
@@ -18,7 +19,6 @@ import 'package:wake_alarm_sync/services/headless_ring_start.dart';
 import 'package:wake_alarm_sync/services/platform_layer.dart';
 import 'package:wake_alarm_sync/services/sync_login_restore.dart';
 import 'package:wake_alarm_sync/ui/app_name.dart';
-import 'package:wake_alarm_sync/ui/theme.dart';
 
 /// Route the Kotlin `AlarmActivity` hands to the engine as its initial
 /// route.
@@ -98,7 +98,8 @@ class WakeAlarmSyncApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: kAppName,
-      theme: buildAppTheme(),
+      theme: buildLightTheme(),
+      darkTheme: buildDarkTheme(),
       navigatorKey: navigatorKey,
       localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
         fw.DefaultMaterialLocalizations.delegate,

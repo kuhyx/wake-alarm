@@ -106,6 +106,7 @@ class DayCalendar extends StatelessWidget {
         Row(
           children: [
             IconButton(
+              tooltip: 'Previous',
               icon: const Icon(
                 Icons.chevron_left,
                 semanticLabel: 'Previous month',
@@ -122,6 +123,7 @@ class DayCalendar extends StatelessWidget {
               ),
             ),
             IconButton(
+              tooltip: 'Next',
               icon: const Icon(
                 Icons.chevron_right,
                 semanticLabel: 'Next month',

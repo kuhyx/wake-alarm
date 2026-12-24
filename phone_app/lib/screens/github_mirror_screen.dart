@@ -111,7 +111,7 @@ class _GitHubMirrorScreenState extends State<GitHubMirrorScreen> {
               if (!isConnected)
                 Tooltip(
                   message: 'Connect',
-                  child: ElevatedButton(
+                  child: FilledButton(
                     key: const ValueKey<String>('github-connect'),
                     onPressed: _busy ? null : _connectGitHub,
                     child: const Icon(

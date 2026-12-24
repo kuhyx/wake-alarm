@@ -1,4 +1,5 @@
 import 'package:crdt_sync/crdt_sync.dart';
+import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,7 +11,6 @@ import 'package:wake_alarm_sync/services/free_day_pool.dart';
 import 'package:wake_alarm_sync/services/free_day_sync.dart';
 import 'package:wake_alarm_sync/services/sick_day_pool.dart';
 import 'package:wake_alarm_sync/services/sick_day_sync.dart';
-import 'package:wake_alarm_sync/ui/theme.dart';
 
 import 'text_free_support.dart';
 
@@ -42,7 +42,7 @@ void main() {
       );
       await tester.pumpWidget(
         MaterialApp(
-          theme: buildAppTheme(),
+          theme: buildDarkTheme(),
           home: FreeDaysScreen(
             openPool: () async => pool,
             syncer: FreeDaySync(
@@ -93,7 +93,7 @@ void main() {
       );
       await tester.pumpWidget(
         MaterialApp(
-          theme: buildAppTheme(),
+          theme: buildDarkTheme(),
           home: SickDaysScreen(
             openPool: () async => sick,
             syncer: SickDaySync(
@@ -118,7 +118,7 @@ void main() {
       phoneView(tester);
       await tester.pumpWidget(
         MaterialApp(
-          theme: buildAppTheme(),
+          theme: buildDarkTheme(),
           home: Scaffold(
             body: Center(
               child: IconButton(

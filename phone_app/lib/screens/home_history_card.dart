@@ -1,12 +1,12 @@
 import 'dart:async';
 
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wake_alarm_sync/services/morning_session.dart';
 import 'package:wake_alarm_sync/services/session_store.dart';
 import 'package:wake_alarm_sync/services/weight_entry.dart';
 import 'package:wake_alarm_sync/ui/dashed_slot.dart';
 import 'package:wake_alarm_sync/ui/spoken_label.dart';
-import 'package:wake_alarm_sync/ui/theme.dart';
 
 /// How many mornings the home screen shows.
 const int kHistoryShown = 7;
@@ -99,13 +99,10 @@ class _MorningRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final status = theme.extension<AppStatusColors>();
+    final status = context.statusColors;
     final muted = theme.colorScheme.onSurfaceVariant;
     final (IconData outcome, Color colour) = switch (session.outcome) {
-      SessionOutcome.completed => (
-        Icons.check_circle,
-        status?.success ?? Colors.green,
-      ),
+      SessionOutcome.completed => (Icons.check_circle, status.success),
       SessionOutcome.failed => (Icons.cancel, theme.colorScheme.error),
       SessionOutcome.active => (Icons.more_horiz, muted),
     };

@@ -1,9 +1,9 @@
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wake_alarm_sync/screens/home_presence_line.dart';
 import 'package:wake_alarm_sync/screens/home_tiles.dart';
 import 'package:wake_alarm_sync/site_app.dart';
 import 'package:wake_alarm_sync/ui/cues.dart';
-import 'package:wake_alarm_sync/ui/theme.dart';
 
 /// The home screen's body: the armed time, the earlier-only control and the
 /// status line.
@@ -130,9 +130,6 @@ class HomeBody extends StatelessWidget {
                     width: double.infinity,
                     child: OutlinedButton(
                       onPressed: busy ? null : onPickEarlier,
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                      ),
                       child: const Icon(
                         Icons.arrow_upward,
                         semanticLabel: 'Wake me earlier tomorrow',
@@ -156,7 +153,7 @@ class HomeBody extends StatelessWidget {
                       child: Icon(
                         Icons.cloud_off,
                         size: 28,
-                        color: theme.extension<AppStatusColors>()!.warning,
+                        color: context.statusColors.warning,
                         semanticLabel: 'Open Settings to connect Firebase',
                       ),
                     ),

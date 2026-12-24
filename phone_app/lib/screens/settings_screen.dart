@@ -2,6 +2,7 @@ import 'dart:developer' as developer;
 
 import 'package:crdt_sync_flutter/crdt_sync_flutter.dart'
     show E2ePassphraseButton;
+import 'package:design_system/design_system.dart';
 import 'package:kuhy_credit/kuhy_credit.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sync_settings_ui/sync_settings_ui.dart';
@@ -16,7 +17,6 @@ import 'package:wake_alarm_sync/services/firebase_backend.dart';
 import 'package:wake_alarm_sync/services/google_sign_in_backend.dart';
 import 'package:wake_alarm_sync/site_app.dart';
 import 'package:wake_alarm_sync/ui/motion_route.dart';
-import 'package:wake_alarm_sync/ui/theme.dart';
 
 /// Settings screen: links to the two sync surfaces.
 ///
@@ -80,20 +80,20 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final statusColors = theme.extension<AppStatusColors>();
+    final statusColors = context.statusColors;
     return Scaffold(
       appBar: AppBar(
         actions: [
           // End-to-end encryption passphrase: a closed lock while the last
           // sync found no usable key, so nothing reaches the PC until set.
           if (!siteApp)
-          ValueListenableBuilder<bool>(
-            valueListenable: alarmSyncLocked,
-            builder: (_, locked, _) => E2ePassphraseButton(
-              key: const Key('settings-e2e'),
-              locked: locked,
+            ValueListenableBuilder<bool>(
+              valueListenable: alarmSyncLocked,
+              builder: (_, locked, _) => E2ePassphraseButton(
+                key: const Key('settings-e2e'),
+                locked: locked,
+              ),
             ),
-          ),
           Tooltip(
             message: 'Export',
             child: IconButton(
@@ -122,29 +122,29 @@ class SettingsScreen extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         children: [
           if (!siteApp)
-          ListTile(
-            key: const Key('settings-sync'),
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(
-              Icons.cloud_sync_outlined,
-              semanticLabel: 'Sync settings',
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push<void>(
-              appRoute<void>(
-                context,
-                (_) => SyncSettingsScreen(
-                  accountLoader: loadAccount,
-                  accountSaver: saveAccount,
-                  accountClearer: clearAccount,
-                  sessionProbe: isFirebaseConfigured,
-                  firebaseFactory: openFirebase,
-                  googleFirebaseFactory: openFirebaseWithGoogle,
-                  googleAvailable: googleSignInSupported,
+            ListTile(
+              key: const Key('settings-sync'),
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(
+                Icons.cloud_sync_outlined,
+                semanticLabel: 'Sync settings',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push<void>(
+                appRoute<void>(
+                  context,
+                  (_) => SyncSettingsScreen(
+                    accountLoader: loadAccount,
+                    accountSaver: saveAccount,
+                    accountClearer: clearAccount,
+                    sessionProbe: isFirebaseConfigured,
+                    firebaseFactory: openFirebase,
+                    googleFirebaseFactory: openFirebaseWithGoogle,
+                    googleAvailable: googleSignInSupported,
+                  ),
                 ),
               ),
             ),
-          ),
           ListTile(
             key: const Key('settings-room-proof'),
             contentPadding: EdgeInsets.zero,
@@ -167,42 +167,42 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           if (!siteApp)
-          ListTile(
-            key: const Key('settings-home'),
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(
-              Icons.home_outlined,
-              semanticLabel: 'Home location',
+            ListTile(
+              key: const Key('settings-home'),
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(
+                Icons.home_outlined,
+                semanticLabel: 'Home location',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push<void>(
+                appRoute<void>(context, (_) => const HomeLocationScreen()),
+              ),
             ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push<void>(
-              appRoute<void>(context, (_) => const HomeLocationScreen()),
-            ),
-          ),
           if (!siteApp)
-          ListTile(
-            key: const Key('settings-github'),
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(
-              Icons.code,
-              color: colors.onSurfaceVariant.withValues(alpha: 0.6),
-              semanticLabel: 'Advanced sync (GitHub)',
+            ListTile(
+              key: const Key('settings-github'),
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(
+                Icons.code,
+                color: colors.onSurfaceVariant.withValues(alpha: 0.6),
+                semanticLabel: 'Advanced sync (GitHub)',
+              ),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.warning_amber_rounded,
+                    color: statusColors.warning,
+                    semanticLabel: 'Cutover mirror, not recommended',
+                  ),
+                  const Icon(Icons.chevron_right),
+                ],
+              ),
+              onTap: () => Navigator.of(context).push<void>(
+                appRoute<void>(context, (_) => const GitHubMirrorScreen()),
+              ),
             ),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.warning_amber_rounded,
-                  color: statusColors?.warning ?? colors.error,
-                  semanticLabel: 'Cutover mirror, not recommended',
-                ),
-                const Icon(Icons.chevron_right),
-              ],
-            ),
-            onTap: () => Navigator.of(context).push<void>(
-              appRoute<void>(context, (_) => const GitHubMirrorScreen()),
-            ),
-          ),
           const SizedBox(height: 24),
           const Center(child: KuhyCredit()),
         ],

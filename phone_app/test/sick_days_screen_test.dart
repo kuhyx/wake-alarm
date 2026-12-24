@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,7 +13,7 @@ import 'package:wake_alarm_sync/services/sick_day_pool.dart';
 import 'package:wake_alarm_sync/services/sick_day_sync.dart';
 import 'package:wake_alarm_sync/ui/cues.dart';
 import 'package:wake_alarm_sync/ui/dashed_slot.dart';
-import 'package:wake_alarm_sync/ui/theme.dart';
+import 'package:wake_alarm_sync/ui/day_mark_colors.dart';
 
 import 'fake_day_pool_store.dart';
 
@@ -70,7 +71,7 @@ void main() {
   }
 
   Widget app({Future<FreeDayPool> Function()? openFree}) => MaterialApp(
-    theme: buildAppTheme(),
+    theme: buildDarkTheme(),
     home: SickDaysScreen(
       openPool: () async => sick,
       syncer: SickDaySync(
@@ -160,8 +161,8 @@ void main() {
     await viaSheet(tester, DateTime(2026, 10, 20), 'sick-mark');
     expect(sick.isSick(DateTime(2026, 10, 20)), isTrue);
     final box = tester.widget<DayCell>(cell(DateTime(2026, 10, 20)));
-    expect(box.markColor, DayMarkColors.dark.sick);
-    expect(box.markColor, isNot(buildAppTheme().colorScheme.primary));
+    expect(box.markColor, DayMarkColors.sick);
+    expect(box.markColor, isNot(buildDarkTheme().colorScheme.primary));
   });
 
   testWidgets('past days are inert', (tester) async {
@@ -223,7 +224,7 @@ void main() {
   testWidgets('a pool that cannot open reports it', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: buildAppTheme(),
+        theme: buildDarkTheme(),
         home: SickDaysScreen(
           openPool: () async => throw const FileSystemException('ro'),
           now: () => _today,

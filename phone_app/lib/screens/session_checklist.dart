@@ -1,8 +1,8 @@
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wake_alarm_sync/services/morning_session.dart';
 import 'package:wake_alarm_sync/services/weight_entry.dart';
 import 'package:wake_alarm_sync/ui/spoken_label.dart';
-import 'package:wake_alarm_sync/ui/theme.dart';
 
 /// The session's progress list: the weigh-in, then every leg with a tag.
 ///
@@ -121,8 +121,7 @@ class _LegRow extends StatelessWidget {
     final live = leg == current && (leg != SessionLeg.bathroomIn || weighed);
     final bypassed = how == LegPass.bypassed;
 
-    final statusColors = theme.extension<AppStatusColors>();
-    final warningColor = statusColors?.warning ?? Colors.amber;
+    final warningColor = context.statusColors.warning;
 
     IconData frontIcon;
     if (done) {

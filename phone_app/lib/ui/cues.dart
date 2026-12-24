@@ -5,10 +5,9 @@ library;
 import 'dart:async' show unawaited;
 import 'dart:math' show pi, sin;
 
+import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:wake_alarm_sync/ui/theme.dart'
-    show AppStatusColors, MotionDuration;
 
 export 'package:wake_alarm_sync/ui/spoken_label.dart';
 
@@ -133,10 +132,7 @@ class _StatusCueState extends State<StatusCue>
   @override
   void initState() {
     super.initState();
-    _shakeCtrl = AnimationController(
-      duration: MotionDuration.slow,
-      vsync: this,
-    );
+    _shakeCtrl = AnimationController(duration: AppDuration.slow, vsync: this);
     _shakeAnim = Tween<double>(
       begin: 0,
       end: 1,
@@ -199,7 +195,7 @@ class _StatusCueState extends State<StatusCue>
     if (kind == null) return const SizedBox.shrink();
 
     final theme = Theme.of(context);
-    final statusColors = theme.extension<AppStatusColors>();
+    final statusColors = context.statusColors;
     final colorScheme = theme.colorScheme;
 
     final iconData =
@@ -213,9 +209,9 @@ class _StatusCueState extends State<StatusCue>
         };
 
     final color = switch (kind) {
-      CueKind.ok => statusColors?.success ?? Colors.green,
+      CueKind.ok => statusColors.success,
       CueKind.error => colorScheme.error,
-      CueKind.warning => statusColors?.warning ?? Colors.amber,
+      CueKind.warning => statusColors.warning,
       CueKind.info => colorScheme.onSurfaceVariant,
       CueKind.busy => colorScheme.primary,
     };
