@@ -48,7 +48,8 @@ def find_button_y(serial: str) -> tuple[int, int] | None:
     """(row, screen height) of the gold FilledButton, or None when absent."""
     width, height, pixels = raw_screen(serial)
     # The button is the tallest unbroken band of gold rows. The ring's gold
-    # time line and a focused field's gold border are bands too, but thin.
+    # time line and a focused field's gold border are bands too, but thin,
+    # and a selected energy chip is lower than the button.
     best = band = range(0)
     for y in range(height):
         hits = 0
