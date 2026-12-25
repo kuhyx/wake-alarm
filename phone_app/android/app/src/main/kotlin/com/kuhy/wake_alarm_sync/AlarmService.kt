@@ -26,15 +26,14 @@ import android.util.Log
  * Nothing else backs this ring up, so it looks after itself: every
  * [BEAT_MS] it writes a sign of life ([RingState.beat]), moves the alarm that
  * would restart it ahead ([RingResume.guard]) and checks that its sound and
- * vibration are still going. Whether it has sound at all is
- * [LiveRing.silent]: after a restart it has none.
+ * vibration are still going. A ring that came back ([LiveRing.back]) is
+ * quieter than one that started on time.
  */
 class AlarmService : Service() {
 
     private val handler = Handler(Looper.getMainLooper())
     private val sound by lazy { RingSound(this) }
     private var wakeLock: PowerManager.WakeLock? = null
-    private var silent = false
 
     companion object {
         private const val TAG = "AlarmService"
@@ -58,15 +57,15 @@ class AlarmService : Service() {
 
         /**
          * Starts the ring. Safe to call when already ringing — start is
-         * idempotent. [silent] null leaves that to [LateRing]: without sound
-         * when the ring being brought back was cut off by a restart.
+         * idempotent. [back] is for [LiveRing.back]; left out, it goes on
+         * from the ring that is live, which a restart makes quiet.
          *
          * Never throws. A start Android refuses is tried again
          * ([RingResume.retry]).
          */
-        fun start(context: Context, silent: Boolean? = null) {
+        fun start(context: Context, back: LateRing? = RingState.back(context)) {
             if (!ProductionInstall.allows(context, "ring start")) return
-            RingState.begin(context, silent ?: (RingState.late(context) == LateRing.SILENT))
+            RingState.begin(context, back)
             try {
                 context.startForegroundService(Intent(context, AlarmService::class.java))
                 running = true
@@ -109,10 +108,9 @@ class AlarmService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        silent = live.silent
         running = true
         acquireWakeLock()
-        if (silent) sound.stop() else sound.start()
+        sound.start(quiet = live.back != null)
         handler.removeCallbacks(beat)
         beat.run()
         // START_STICKY: if the system kills us under memory pressure while the
@@ -136,7 +134,7 @@ class AlarmService : Service() {
             if (!RingState.beat(this@AlarmService)) return
             handler.postDelayed(this, BEAT_MS)
             RingResume.guard(this@AlarmService)
-            if (!silent) sound.check()
+            sound.check()
             vibrate()
         }
     }

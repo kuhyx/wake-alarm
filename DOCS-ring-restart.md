@@ -11,12 +11,18 @@ Both limits are 15 minutes (`LateRing.LIMIT_MS`).
 
 | Case | What happens |
 |---|---|
-| `SILENT`: a restart cut the ring off, and it last rang under 15 minutes ago | Vibration and the ring screen, no sound at all |
-| `AGAIN`: the ring died with no restart (a crash, an update) | It rings again with sound |
-| `MISSED`: the phone was off at the alarm time and is back within 15 minutes | It rings as usual, since it never rang |
+| `RESTARTED`: a restart cut the ring off, and it last rang under 15 minutes ago | It rings again, quietly |
+| `AGAIN`: the ring died with no restart (a crash, an update) | It goes on as it was, loud or quiet |
+| `MISSED`: the phone was off at the alarm time and is back within 15 minutes | It rings, quietly |
 | Back later than that | Nothing rings. The day still counts as a miss or a bypass |
 
-kuhy chose this: back in minutes it rings by itself but silent, back hours later there is no point.
+Quiet has sound. It starts at the usual 4 % and climbs over the same ten minutes,
+but only to `AlarmVolume.QUIET_PEAK_GAIN` (30 %, 10 dB under full, about half as loud).
+`LiveRing.back` holds how a ring came back. The bypass check needs `RESTARTED` apart from `MISSED`:
+only the first one is a killed ring.
+
+kuhy chose this: back in minutes it rings by itself but not with full power,
+back hours later there is no point. His first word for it was "silent"; he meant quiet.
 A time picked after it has passed that day is never `MISSED`: `armed_at` must be before it.
 Free days, sick days and a dismissed day never ring.
 

@@ -68,8 +68,8 @@ a minute is recorded once (both activities run the launch check).
   streak, so a signal focus-owner missed (not running, not yet Device
   Owner) still lands.
 - **The phone rings again**, except after `ring_killed`: that ring comes back
-  by its own rules (`DOCS-ring-restart.md`), and when it is silent or gone the
-  event says `ring: false` and the PC stays quiet too. During a session it is a
+  by its own rules (`DOCS-ring-restart.md`), and after a restart, quiet or gone,
+  the event says `ring: false` and the PC does not ring either. During a session it is a
   re-ring: only the full dismiss sequence silences it and `re_rings` goes up
   by one when it does (`SessionHandoff.afterDismiss`). It is recorded as
   `bypass:<cause>` in `re_ring_reasons` (`bypass:fsi_revoked`,

@@ -10,7 +10,7 @@ import org.junit.Test
 /**
  * A ring that stopped without a dismiss, or an alarm the phone was off for:
  * back within minutes it rings, back hours later it does not (kuhy,
- * 2026-12-25). After a restart it comes back without sound.
+ * 2026-12-25). Both come back quietly.
  */
 class LateRingTest {
     private val zone = ZoneId.of("Europe/Warsaw")
@@ -24,14 +24,14 @@ class LateRingTest {
     private fun decide(record: RingRecord, now: ZonedDateTime, boot: Int = 5): LateRing? =
         LateRing.decide(record, now, boot)
 
-    private fun rang(until: ZonedDateTime, boot: Int = 5, silent: Boolean = false) = armed.copy(
+    private fun rang(until: ZonedDateTime, boot: Int = 5, back: LateRing? = null) = armed.copy(
         handledOn = "2026-12-25",
-        live = LiveRing(until.millis(), boot, silent),
+        live = LiveRing(until.millis(), boot, back),
     )
 
     @Test
-    fun `restarted mid-ring and back in two minutes rings without sound`() {
-        assertEquals(LateRing.SILENT, decide(rang(at(25, 7, 20), boot = 4), at(25, 7, 22)))
+    fun `restarted mid-ring and back in two minutes rings again`() {
+        assertEquals(LateRing.RESTARTED, decide(rang(at(25, 7, 20), boot = 4), at(25, 7, 22)))
     }
 
     @Test
@@ -41,28 +41,35 @@ class LateRingTest {
 
     @Test
     fun `fifteen minutes is the last one that rings`() {
-        assertEquals(LateRing.SILENT, decide(rang(at(25, 7, 20), boot = 4), at(25, 7, 35)))
+        assertEquals(LateRing.RESTARTED, decide(rang(at(25, 7, 20), boot = 4), at(25, 7, 35)))
         assertNull(decide(rang(at(25, 7, 20), boot = 4), at(25, 7, 36)))
     }
 
     @Test
     fun `the limit runs from the last sound, not from the alarm`() {
-        assertEquals(LateRing.SILENT, decide(rang(at(25, 7, 50), boot = 4), at(25, 7, 52)))
+        assertEquals(LateRing.RESTARTED, decide(rang(at(25, 7, 50), boot = 4), at(25, 7, 52)))
     }
 
     @Test
-    fun `killed without a restart comes back with sound`() {
+    fun `killed without a restart goes on as it was`() {
         assertEquals(LateRing.AGAIN, decide(rang(at(25, 7, 20)), at(25, 7, 21)))
     }
 
     @Test
-    fun `a silent ring stays silent when it is killed without a restart`() {
-        assertEquals(LateRing.SILENT, decide(rang(at(25, 7, 20), silent = true), at(25, 7, 21)))
+    fun `a restarted ring stays one when it is killed without another restart`() {
+        assertEquals(LateRing.RESTARTED, decide(rang(at(25, 7, 20), back = LateRing.RESTARTED), at(25, 7, 21)))
+    }
+
+    @Test
+    fun `a missed alarm that is killed goes on, and a restart is told apart`() {
+        val missed = rang(at(25, 7, 25), back = LateRing.MISSED)
+        assertEquals(LateRing.AGAIN, decide(missed, at(25, 7, 26)))
+        assertEquals(LateRing.RESTARTED, decide(missed, at(25, 7, 26), boot = 6))
     }
 
     @Test
     fun `a clock corrected backwards does not lose the ring`() {
-        assertEquals(LateRing.SILENT, decide(rang(at(25, 7, 20), boot = 4), at(25, 7, 19)))
+        assertEquals(LateRing.RESTARTED, decide(rang(at(25, 7, 20), boot = 4), at(25, 7, 19)))
     }
 
     @Test
@@ -105,7 +112,7 @@ class LateRingTest {
     fun `a ring that died yesterday does not hide today's missed alarm`() {
         val record = armed.copy(
             handledOn = "2026-12-24",
-            live = LiveRing(at(24, 7, 30).millis(), 4, silent = false),
+            live = LiveRing(at(24, 7, 30).millis(), 4),
         )
         assertEquals(LateRing.MISSED, decide(record, at(25, 7, 25)))
     }

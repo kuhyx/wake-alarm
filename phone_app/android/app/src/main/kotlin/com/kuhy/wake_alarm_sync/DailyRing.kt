@@ -27,15 +27,16 @@ object DailyRing {
 
     /**
      * Starts today's ring. [reason] is `daily`, or `missed` when the phone was
-     * off at the alarm time and is back within minutes.
+     * off at the alarm time and is back within minutes; [back] is then
+     * [LateRing.MISSED], which makes it quiet.
      */
-    fun fire(context: Context, reason: String) {
+    fun fire(context: Context, reason: String, back: LateRing? = null) {
         val unlocked = DirectBoot.unlocked(context)
         // Recorded here, not in Dart, so a poweroff mid-ring can never race
         // it: the alarm has already woken the CPU by the time this line runs.
         RingState.markHandled(context)
         if (unlocked) RingWatch.markFired(context) else RingState.markLockedFire(context)
-        AlarmService.start(context, silent = false)
+        AlarmService.start(context, back)
         if (!unlocked) return
         EventLog.append(context, "alarm_fired", mapOf("reason" to reason))
         // After the sound is started, never before: tells the PC the phone

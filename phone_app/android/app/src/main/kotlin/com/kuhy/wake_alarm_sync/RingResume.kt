@@ -70,17 +70,17 @@ object RingResume {
     /** Rings now if a ring is missing: this alarm fired, or the app was opened. */
     fun ring(context: Context) {
         if (AlarmService.running) return
-        when (val late = RingState.late(context)) {
+        when (RingState.late(context)) {
             null -> return
-            LateRing.MISSED -> DailyRing.fire(context, "missed")
-            LateRing.AGAIN, LateRing.SILENT -> {
-                val silent = late == LateRing.SILENT
-                Log.i(TAG, "the ring was cut off: again, silent=$silent")
-                AlarmService.start(context, silent)
+            LateRing.MISSED -> DailyRing.fire(context, "missed", LateRing.MISSED)
+            LateRing.AGAIN, LateRing.RESTARTED -> {
+                val back = RingState.back(context)
+                Log.i(TAG, "the ring was cut off: again, back=$back")
+                AlarmService.start(context, back)
                 EventLog.append(
                     context,
                     "alarm_fired",
-                    mapOf("reason" to REASON, "silent" to silent),
+                    mapOf("reason" to REASON, "quiet" to (back != null)),
                 )
             }
         }

@@ -7,9 +7,10 @@ import kotlin.math.abs
 
 /**
  * A ring that has not been dismissed: it last sounded [at], in boot [boot]
- * ([DirectBoot.bootCount]), and [silent] is whether it had no sound.
+ * ([DirectBoot.bootCount]). [back] is how it came back, [LateRing.MISSED] or
+ * [LateRing.RESTARTED]; null for a ring that started on time.
  */
-data class LiveRing(val at: Long, val boot: Int, val silent: Boolean)
+data class LiveRing(val at: Long, val boot: Int, val back: LateRing? = null)
 
 /** What [RingState] knows about the alarm; days are `yyyy-MM-dd`. */
 data class RingRecord(
@@ -27,17 +28,17 @@ data class RingRecord(
 /**
  * Whether a ring that is not sounding should be, after a restart, a crash, an
  * update or a clock change (kuhy, 2026-12-25): back within minutes it rings by
- * itself, back hours later it does not, and after a restart it has no sound.
+ * itself but quietly, back hours later it does not ring. Quiet has sound: it
+ * climbs to [AlarmVolume.QUIET_PEAK_GAIN] instead of full power.
  *
- * - [MISSED]: the alarm time passed with the phone off. It never rang, so it
- *   rings as usual.
- * - [AGAIN]: the ring died without a restart. It goes on with sound.
- * - [SILENT]: the ring was cut off by a restart. Vibration and screen only.
+ * - [MISSED]: the alarm time passed with the phone off. It rings quietly.
+ * - [AGAIN]: the ring died without a restart. It goes on as it was.
+ * - [RESTARTED]: the ring was cut off by a restart. It rings on quietly.
  */
 enum class LateRing {
     MISSED,
     AGAIN,
-    SILENT,
+    RESTARTED,
     ;
 
     companion object {
@@ -48,7 +49,7 @@ enum class LateRing {
             val nowMs = now.toInstant().toEpochMilli()
             // Both directions: a restart can bring the clock back a little early.
             record.live?.takeIf { abs(nowMs - it.at) <= LIMIT_MS }?.let {
-                return if (it.silent || it.boot != boot) SILENT else AGAIN
+                return if (it.back == RESTARTED || it.boot != boot) RESTARTED else AGAIN
             }
             val due = lastDue(record.alarm ?: return null, now)
             val day = due.toLocalDate().toString()

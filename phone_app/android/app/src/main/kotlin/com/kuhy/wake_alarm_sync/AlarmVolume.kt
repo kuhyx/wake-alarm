@@ -25,8 +25,18 @@ object AlarmVolume {
     /** Player gain the ring starts at: audible in a quiet room, not a jolt. */
     const val RAMP_START_GAIN = 0.04f
 
+    /** Player gain an alarm that started on time climbs to. */
+    const val FULL_GAIN = 1f
+
     /**
-     * How long the climb from [RAMP_START_GAIN] to full takes.
+     * Player gain a ring that came back after a restart or a late power-on
+     * climbs to ([LateRing]): 10 dB under full, about half as loud. Somebody
+     * just switched the phone on, so it need not ring with full power.
+     */
+    const val QUIET_PEAK_GAIN = 0.3f
+
+    /**
+     * How long the climb from [RAMP_START_GAIN] to the peak takes.
      *
      * Ten minutes, up from one on 2026-09-16: a minute to full blast is a
      * jolt, not a wake-up, and with the dismiss walk taking a few minutes
@@ -75,7 +85,7 @@ object AlarmVolume {
 
     /**
      * Player gain [elapsedMs] into the ring, [idleMs] after the last sign of
-     * the user (null when there was none).
+     * the user (null when there was none), climbing to [peak].
      *
      * The climb is quadratic because perceived loudness is not linear in
      * amplitude: a linear ramp lurches at the start and crawls at the end.
@@ -84,7 +94,7 @@ object AlarmVolume {
      * gain returns to where the climb would be by now, so shaking the phone
      * once buys [QUIET_HOLD_MS], not another ten quiet minutes.
      */
-    fun gainAt(elapsedMs: Long, idleMs: Long?): Float {
+    fun gainAt(elapsedMs: Long, idleMs: Long?, peak: Float = FULL_GAIN): Float {
         val climb = (elapsedMs.toFloat() / RAMP_DURATION_MS).coerceIn(0f, 1f)
         val back =
             if (idleMs == null) {
@@ -92,7 +102,7 @@ object AlarmVolume {
             } else {
                 ((idleMs - QUIET_HOLD_MS).toFloat() / QUIET_RETURN_MS).coerceIn(0f, 1f)
             }
-        return RAMP_START_GAIN + (1f - RAMP_START_GAIN) * climb * climb * back * back
+        return RAMP_START_GAIN + (peak - RAMP_START_GAIN) * climb * climb * back * back
     }
 
     /**
@@ -103,11 +113,11 @@ object AlarmVolume {
      * 3s, -21 dB at 15s, -12 dB at 30s, 0 dB at 62s; the shape is the same,
      * stretched tenfold.
      *
-     * [player] is re-read every step, so the climb goes on when [RingSound]
-     * changes players. Clearing [handler] ends the loop, which
+     * [peak] and [player] are re-read every step, so the climb goes on when
+     * [RingSound] changes players. Clearing [handler] ends the loop, which
      * [RingSound.stop] does before it releases the player.
      */
-    fun startRamp(handler: Handler, player: () -> MediaPlayer?) {
+    fun startRamp(handler: Handler, peak: () -> Float, player: () -> MediaPlayer?) {
         val startedAt = SystemClock.uptimeMillis()
         lastActivityAt = null
         val step = object : Runnable {
@@ -115,7 +125,7 @@ object AlarmVolume {
                 handler.postDelayed(this, RAMP_STEP_MS)
                 val live = player() ?: return
                 val now = SystemClock.uptimeMillis()
-                val gain = gainAt(now - startedAt, lastActivityAt?.let { now - it })
+                val gain = gainAt(now - startedAt, lastActivityAt?.let { now - it }, peak())
                 runCatching { live.setVolume(gain, gain) }
                     .onFailure { Log.w(TAG, "volume ramp step failed", it) }
             }

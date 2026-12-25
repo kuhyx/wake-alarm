@@ -23,14 +23,19 @@ class RingSound(private val context: Context) {
     private val handler = Handler(Looper.getMainLooper())
     private var player: MediaPlayer? = null
     private var on = false
+    private var peak = AlarmVolume.FULL_GAIN
 
-    /** The sound starts almost silent and climbs; see [AlarmVolume]. */
-    fun start() {
+    /**
+     * The sound starts almost silent and climbs, [quiet] only part of the way;
+     * see [AlarmVolume].
+     */
+    fun start(quiet: Boolean) {
+        peak = if (quiet) AlarmVolume.QUIET_PEAK_GAIN else AlarmVolume.FULL_GAIN
         if (on) return
         on = true
         AlarmVolume.raiseStream(context)
         play(0)
-        AlarmVolume.startRamp(handler) { player }
+        AlarmVolume.startRamp(handler, { peak }) { player }
     }
 
     fun stop() {

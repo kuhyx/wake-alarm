@@ -77,7 +77,8 @@ class EnforcementView:
 
         The PC rings for a bypass until the phone proves the full dismiss
         sequence again, which logs ``dismissed``. ``ring`` false is a ring
-        that a restart cut off: the phone is quiet then, so the PC is too.
+        that a restart cut off: the phone goes on quietly or not at all, and
+        the PC does not ring for it.
         """
         bypasses = [
             at

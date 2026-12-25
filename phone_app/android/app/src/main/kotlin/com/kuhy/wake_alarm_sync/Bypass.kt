@@ -126,8 +126,8 @@ object Bypass {
         }
         lastRecorded = cause.wire to now
         Log.w(TAG, "bypass: ${cause.wire}")
-        // A killed ring comes back by RingResume's rules: without sound after
-        // a restart, not at all hours later. The PC keeps quiet with it.
+        // A killed ring comes back by RingResume's rules: quietly after a
+        // restart, not at all hours later. The PC does not ring for either.
         val rings = cause != BypassCause.RING_KILLED || RingState.late(context) == LateRing.AGAIN
         RingWatch.markBypass(context, today)
         RingWatch.markBypassCause(context, cause, today)
@@ -177,12 +177,12 @@ object Bypass {
 
     /**
      * On a launch or boot: today's ring fired, undismissed, no session live,
-     * and is not ringing. After a restart ([atBoot]) a ring without sound is
-     * the killed one, brought back before the unlock.
+     * and is not ringing. After a restart ([atBoot]) a ring marked
+     * [LateRing.RESTARTED] is the killed one, brought back before the unlock.
      */
     fun checkRingKilled(context: Context, atBoot: Boolean = false) {
         val live = RingState.load(context).live
-        val resumed = atBoot && AlarmService.running && live?.silent == true
+        val resumed = atBoot && AlarmService.running && live?.back == LateRing.RESTARTED
         val today = LocalDate.now()
         val killed = BypassRules.ringKilled(
             firedToday = RingWatch.firedToday(context),

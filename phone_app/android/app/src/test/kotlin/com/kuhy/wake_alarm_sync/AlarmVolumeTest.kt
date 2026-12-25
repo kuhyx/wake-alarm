@@ -21,6 +21,16 @@ class AlarmVolumeTest {
     }
 
     @Test
+    fun aRingThatCameBackHasSoundButNeverFullPower() {
+        val peak = AlarmVolume.QUIET_PEAK_GAIN
+        assertGain(quiet, AlarmVolume.gainAt(0, null, peak))
+        assertGain(0.105f, AlarmVolume.gainAt(tenMinutes / 2, null, peak))
+        assertGain(0.3f, AlarmVolume.gainAt(tenMinutes, null, peak))
+        assertGain(0.3f, AlarmVolume.gainAt(tenMinutes * 3, null, peak))
+        assertGain(quiet, AlarmVolume.gainAt(tenMinutes, 0, peak))
+    }
+
+    @Test
     fun activityHoldsEvenAFullRingAtItsStartingLevel() {
         assertGain(quiet, AlarmVolume.gainAt(tenMinutes, 0))
         assertGain(quiet, AlarmVolume.gainAt(tenMinutes, AlarmVolume.QUIET_HOLD_MS))

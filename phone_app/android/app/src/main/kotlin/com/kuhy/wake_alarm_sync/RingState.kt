@@ -25,7 +25,7 @@ object RingState {
     private const val KEY_DISMISSED_ON = "dismissed_on"
     private const val KEY_LIVE_AT = "live_at"
     private const val KEY_LIVE_BOOT = "live_boot"
-    private const val KEY_LIVE_SILENT = "live_silent"
+    private const val KEY_LIVE_BACK = "live_back"
     private const val KEY_LOCKED_FIRE = "locked_fire_at"
     private const val KEY_LAST_KILL = "last_kill"
     private const val KEY_RERING_AT = "rering_at"
@@ -83,14 +83,21 @@ object RingState {
      * refuses is still known and tried again. The last sign of life of a ring
      * that is being brought back stays: it is what ends the attempts.
      */
-    fun begin(context: Context, silent: Boolean) {
+    fun begin(context: Context, back: LateRing?) {
         val now = System.currentTimeMillis()
         val since = live(prefs(context))?.at?.takeIf { now - it in 0..LateRing.LIMIT_MS } ?: now
         prefs(context).edit()
             .putLong(KEY_LIVE_AT, since)
             .putInt(KEY_LIVE_BOOT, DirectBoot.bootCount(context))
-            .putBoolean(KEY_LIVE_SILENT, silent)
+            .putString(KEY_LIVE_BACK, back?.name)
             .commit()
+    }
+
+    /** [LiveRing.back] for a ring that goes on from the live one; null for a new one. */
+    fun back(context: Context): LateRing? = when (late(context)) {
+        LateRing.RESTARTED -> LateRing.RESTARTED
+        LateRing.AGAIN -> load(context).live?.back
+        LateRing.MISSED, null -> null
     }
 
     /** The ring is on right now; false when it was dismissed in the meantime. */
@@ -104,7 +111,7 @@ object RingState {
     /** The ring was dismissed: nothing brings it back. */
     fun stopped(context: Context) {
         prefs(context).edit()
-            .remove(KEY_LIVE_AT).remove(KEY_LIVE_BOOT).remove(KEY_LIVE_SILENT)
+            .remove(KEY_LIVE_AT).remove(KEY_LIVE_BOOT).remove(KEY_LIVE_BACK)
             .commit()
     }
 
@@ -141,7 +148,8 @@ object RingState {
     private fun live(prefs: SharedPreferences): LiveRing? {
         val at = prefs.getLong(KEY_LIVE_AT, 0)
         if (at == 0L) return null
-        return LiveRing(at, prefs.getInt(KEY_LIVE_BOOT, 0), prefs.getBoolean(KEY_LIVE_SILENT, false))
+        val back = prefs.getString(KEY_LIVE_BACK, null)
+        return LiveRing(at, prefs.getInt(KEY_LIVE_BOOT, 0), LateRing.entries.find { it.name == back })
     }
 
     private fun prefs(context: Context) = DirectBoot.prefs(context, PREFS)
