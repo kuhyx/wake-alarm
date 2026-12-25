@@ -2,3 +2,5 @@
 # The line above is read by kuhy's build wrapper (todoImplementer, DOCS-turns-builds.md): `flutter test` compiles all
 # test files once instead of one after another. All files then share one process, so a test must leave no global
 # state behind and must wait for results, not for a fixed time.
+# buildlock: one-bundle-coverage
+# The same for `flutter test --coverage`: the wrapper runs all files as one program.
