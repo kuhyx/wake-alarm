@@ -25,6 +25,8 @@ void main() {
   var steps = 0;
   Map<String, Object?>? presence;
   final logged = <String>[];
+  final awayDetails = <Object?>[];
+  double? fix;
   var quieted = 0;
 
   void mockChannel() {
@@ -35,9 +37,16 @@ void main() {
             if (call.method == 'stepCount') return steps;
             if (call.method == 'hasNfc') return true;
             if (call.method == 'noteActivity') quieted++;
-            if (call.method == 'readPresence') return presence;
+            if (call.method == 'readPresence') {
+              final withFix = (call.arguments as Map)['withFix'] == true;
+              return withFix ? {...?presence, 'distanceMeters': fix} : presence;
+            }
             if (call.method == 'appendEvent') {
-              logged.add('${(call.arguments as Map)['kind']}');
+              final event = call.arguments as Map;
+              logged.add('${event['kind']}');
+              if (event['kind'] == 'away') {
+                awayDetails.add((event['data'] as Map)['detail']);
+              }
             }
             return null;
           },
@@ -48,6 +57,8 @@ void main() {
     steps = 0;
     presence = null;
     logged.clear();
+    awayDetails.clear();
+    fix = null;
     quieted = 0;
     SharedPreferences.setMockInitialValues(<String, Object>{});
     mockChannel();
@@ -100,6 +111,34 @@ void main() {
     await tester.pump(kStepPollInterval);
     await tester.pump();
     expect(find.text('1/3'), findsOneWidget);
+  });
+
+  testWidgets('on a foreign Wi-Fi the PC hears the distance as well', (
+    tester,
+  ) async {
+    await HomeLocationSettings.capture(ssid: 'Orange_Home', lat: 52, lon: 21);
+    presence = <String, Object?>{'ssid': 'Hotel_Guest', 'reason': 'ok'};
+    fix = 266000;
+    await pumpRing(tester);
+    await tester.pump(kStepPollInterval);
+
+    // At once without it, then with it: the ring never waits for a fix.
+    expect(awayDetails, [
+      'on Hotel_Guest, not the home Wi-Fi',
+      '266 km from home',
+    ]);
+  });
+
+  testWidgets('a distance the verdict already gave is sent once', (
+    tester,
+  ) async {
+    await HomeLocationSettings.capture(ssid: 'Orange_Home', lat: 52, lon: 21);
+    fix = 266000;
+    presence = <String, Object?>{'distanceMeters': fix, 'reason': 'ok'};
+    await pumpRing(tester);
+    await tester.pump(kStepPollInterval);
+
+    expect(awayDetails, ['266 km from home']);
   });
 
   testWidgets('the five-minute timer does not bump an away morning to 6', (

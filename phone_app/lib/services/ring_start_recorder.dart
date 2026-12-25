@@ -45,27 +45,31 @@ class RingStartRecorder {
   /// Which source published, in `ring_started_published`'s data.
   final String source;
 
-  /// The [record] in progress: [away] pushes after it, because two pushes
-  /// at once each send their own copy of the log and the older one can win.
-  Future<bool>? _recording;
+  /// The newest push, maybe still running: the next one waits for it, because
+  /// two at once each send their own copy of the log and the older can win.
+  Future<bool>? _pushing;
 
   /// Logs the open, records today's start, and publishes it. Never throws.
   ///
   /// Returns whether the publish reached the backend, for tests.
-  Future<bool> record() => _recording = _record();
+  Future<bool> record() => _pushing = _record();
 
   /// Tells the PC nobody is at home today, so it does not ring an empty flat
   /// (`_fallback_policy.py`, `away`). Never throws.
   ///
-  /// [detail] says how the phone knows; call it for a measured away only.
+  /// [detail] says how the phone knows; call it for a measured away only, and
+  /// again when more is known. It is logged at once, so any later push carries
+  /// it even when the one in progress hangs.
   /// Returns whether the publish reached the backend, for tests.
-  Future<bool> away(String detail) async {
+  Future<bool> away(String detail) => _pushing = _away(detail, _pushing);
+
+  Future<bool> _away(String detail, Future<bool>? earlier) async {
     try {
       await _bridge.appendEvent('away', <String, Object?>{
         'date': SessionRules.dateKey(_now()),
         'detail': detail,
       });
-      await _recording;
+      await earlier;
       return await _publish('away');
     } on Object catch (e) {
       _log('away not published: $e');

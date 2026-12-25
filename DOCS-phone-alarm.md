@@ -134,6 +134,10 @@ and 3 challenges**. A *measured* away (other Wi-Fi, a fix outside the radius) is
 pushed as `away`, and the PC then stays quiet; an unreadable one is not, or location
 off at home would silence it.
 
+A strange network does not say how far home is.
+The ring screen then finds its place and sends `away` once more.
+The PC needs that for the workout lock.
+
 - **Never "modernise" `WifiManager.getConnectionInfo()`.** It is deprecated at
   API 31 in favour of `NetworkCapabilities.getTransportInfo()`, and that
   replacement does not work here: the *synchronous*

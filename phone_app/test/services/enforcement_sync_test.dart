@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:crdt_sync/crdt_sync.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -171,6 +173,33 @@ void main() {
         'date': '2026-10-01',
         'detail': '12 km from home',
       });
+    });
+
+    test('a second away is logged while the first push still hangs', () async {
+      SharedPreferences.setMockInitialValues({'github_token': 'ghp_x'});
+      final service = await _open();
+      final network = Completer<void>();
+      final started = Completer<void>();
+      var pushes = 0;
+      final recorder = RingStartRecorder(
+        open: () async => service,
+        push: (_, _) {
+          pushes++;
+          if (!started.isCompleted) started.complete();
+          return network.future;
+        },
+        now: () => now,
+      );
+      final first = recorder.away('on Hotel_Guest, not the home Wi-Fi');
+      await started.future;
+      final second = recorder.away('266 km from home');
+      await pumpEventQueue();
+      expect(native.events.where((e) => e['kind'] == 'away'), hasLength(2));
+      expect(pushes, 1, reason: 'one push at a time');
+
+      network.complete();
+      expect(await Future.wait([first, second]), [true, true]);
+      expect(pushes, 2);
     });
 
     test('away with no backend is logged, not pushed, not thrown', () async {

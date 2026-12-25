@@ -165,4 +165,50 @@ void main() {
       expect((await HomePresence().resolve()).state, PresenceState.away);
     });
   });
+
+  group('distanceFromHome', () {
+    setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
+
+    Object? arguments;
+    void mockChannel(Object? Function() reading) {
+      arguments = null;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel(AlarmScheduler.channelName),
+            (call) async {
+              arguments = call.arguments;
+              return reading();
+            },
+          );
+    }
+
+    Future<void> captureHome() =>
+        HomeLocationSettings.capture(ssid: 'Orange_Home', lat: 52, lon: 21);
+
+    test('waits for a fix even on a foreign Wi-Fi', () async {
+      await captureHome();
+      mockChannel(() => _reading(ssid: 'Hotel_Guest', distance: 266000));
+      expect(await HomePresence().distanceFromHome(), '266 km from home');
+      expect((arguments! as Map)['withFix'], isTrue);
+    });
+
+    test('no fix is no distance', () async {
+      await captureHome();
+      mockChannel(() => _reading(ssid: 'Hotel_Guest'));
+      expect(await HomePresence().distanceFromHome(), isNull);
+    });
+
+    test('a platform error is no distance, not an exception', () async {
+      await captureHome();
+      mockChannel(() => throw PlatformException(code: 'boom'));
+      expect(await HomePresence().distanceFromHome(), isNull);
+    });
+
+    test('without a home coordinate the platform is not asked', () async {
+      await HomeLocationSettings.capture(ssid: 'Orange_Home');
+      mockChannel(() => _reading(distance: 266000));
+      expect(await HomePresence().distanceFromHome(), isNull);
+      expect(arguments, isNull);
+    });
+  });
 }

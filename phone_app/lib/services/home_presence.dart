@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:wake_alarm_sync/services/alarm_scheduler.dart';
 import 'package:wake_alarm_sync/services/home_location_settings.dart';
 
@@ -75,6 +76,31 @@ class HomePresence {
       reading = null;
     }
     return decide(settings, reading);
+  }
+
+  /// "N km from home", measured now, or null when no fix came.
+  ///
+  /// A known foreign Wi-Fi settles [resolve] without a fix, but "not at home"
+  /// is not "outside Warsaw", and the PC's workout lock waits longer only
+  /// there (`_away_place.py` reads this text). May take seconds: nothing on
+  /// the ring screen may wait for it. Never throws.
+  Future<String?> distanceFromHome() async {
+    try {
+      final settings = await HomeLocationSettings.load();
+      if (!settings.hasCoordinate) return null;
+      final reading = await _scheduler.readPresence(
+        homeLat: settings.lat,
+        homeLon: settings.lon,
+        withFix: true,
+      );
+      final distance = (reading?['distanceMeters'] as num?)?.toDouble();
+      return distance == null
+          ? null
+          : '${_readableDistance(distance)} from home';
+    } on Object catch (e) {
+      debugPrint('WakeAlarmPresence: no distance from home: $e');
+      return null;
+    }
   }
 
   /// The whole comparison, pure: no channel, no preferences, no clock.

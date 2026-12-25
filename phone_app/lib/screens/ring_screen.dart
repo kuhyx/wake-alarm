@@ -100,7 +100,7 @@ class _RingScreenState extends State<RingScreen> {
       presence: _presence,
     );
     final away = startup.measuredAway;
-    if (away != null) unawaited(_ringStart.away(away));
+    if (away != null) unawaited(_publishAway(away));
     if (!mounted) return;
     setState(() {
       _proof = RoomProof(scheduler: _scheduler, settings: startup.settings);
@@ -115,6 +115,15 @@ class _RingScreenState extends State<RingScreen> {
       _status = startup.status;
     });
     _scheduler.onNfcTag(_onNfcTag);
+  }
+
+  /// Tells the PC at once, then again with the distance when Wi-Fi alone
+  /// answered: the workout lock waits until 17:30 only outside Warsaw.
+  Future<void> _publishAway(String detail) async {
+    unawaited(_ringStart.away(detail));
+    final distance = await _presence.distanceFromHome();
+    if (distance == null || distance == detail) return;
+    await _ringStart.away(distance);
   }
 
   void _onBypassDue() {
