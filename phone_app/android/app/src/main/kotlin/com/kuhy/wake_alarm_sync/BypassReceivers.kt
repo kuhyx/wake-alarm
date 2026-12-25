@@ -36,7 +36,7 @@ class SuspendReceiver : BroadcastReceiver() {
                 Log.i(TAG, "unsuspended")
                 EventLog.append(context, "unsuspended")
                 if (RingWatch.bypassOn(context, LocalDate.now())) {
-                    if (!AlarmService.running) Bypass.ringAgain(context)
+                    if (!AlarmService.running) AlarmService.start(context)
                     // Again now the app runs normally: the push made while
                     // suspended may not have gone out.
                     HeadlessRingStart.start(context, HeadlessRingStart.PUBLISH_ENTRYPOINT)

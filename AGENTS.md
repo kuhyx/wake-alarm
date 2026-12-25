@@ -67,10 +67,10 @@ persisted after every change, on wall-clock instants: **`DOCS-morning-session.md
 `_loadSyncState` → `_syncToPc`): run concurrently, the startup publish
 captured a null store and **nothing published for three weeks**. Why, the
 two deliberately distinct `publish()` failure strings, and everything that is
-a hard crash or a silent no-ring: **`DOCS-phone-alarm.md`**.
+a hard crash or a silent no-ring: **`DOCS-phone-alarm.md`**. Restarts, no backup app: **`DOCS-ring-restart.md`**.
 
 **Free days.** On a day in the shared pool (`~/src/utils/freedays`) the phone
-does not ring: `AlarmReceiver` checks a native cache Dart rewrites after every
+does not ring: `DailyRing` checks a native cache Dart rewrites after every
 mark/release/sync. Picker, cache, fail-closed contract: **`DOCS-free-days.md`**.
 Sick days (`~/src/utils/sickdays`, never a free day): phone + pre-alarm sync
 **`DOCS-sick-days.md`**, PC **`DOCS-sick-days-pc.md`**.
@@ -205,7 +205,7 @@ self-wake's `rtcwake` and the root ring unit's `systemctl` lines live there.
 ## Operational gotchas
 
 - **`wake_state.json` is runtime state, not tracked** (the HMAC-signed
-  once-per-day latch). It was once committed in the monorepo; keep it ignored.
+  once-per-day latch). Never commit it; keep it ignored.
 - **`WAKE_STATE_FILE` is redirected in `tests/conftest.py`, not per-file.** A
   per-file redirect gets forgotten when a new writer appears (`_trigger` was
   one), and the failure is silent: a green suite that stamped the live file.
@@ -247,4 +247,4 @@ alarm). The dev venv lacks `gatelock`: anything importing `_state` (incl.
 - Don't make `HomeScreen.initState` concurrent again; keep `publish()`'s two failure messages.
 - Don't date a record by when the PC fetched it, and don't let a consumer of
   `morning_session.json` re-derive the 09:30/11:00 cutoffs or fetch its own copy.
-- Don't delete `/etc/sudoers.d/wake-alarm`. Don't commit `wake_state.json`.
+- Don't delete `/etc/sudoers.d/wake-alarm`.

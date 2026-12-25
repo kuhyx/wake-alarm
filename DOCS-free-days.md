@@ -14,7 +14,7 @@ event — the phone stays silent — rather than an absent dialog.
 | Picker | `phone_app/lib/screens/free_days_screen.dart` (+ `free_days_body.dart`, the shared `day_calendar.dart`), the calendar icon on the home screen |
 | Rules, Dart port | `phone_app/lib/services/free_day_pool.dart` — same record shape as the Python package, byte for byte |
 | Sync | `phone_app/lib/services/free_day_sync.dart` — Firebase only, `freedays-sync/devices/<uuid>/free_days.json` |
-| Ring path | `android/.../FreeDays.kt` + the check at the top of `AlarmReceiver.onReceive` |
+| Ring path | `android/.../FreeDays.kt` + the check in `DailyRing.standsDown` |
 
 ## The calendar
 
@@ -32,8 +32,8 @@ and its own Release buttons.
 The alarm fires from Kotlin with no Flutter engine running, so at 08:00 the
 Dart pool is unreadable. Dart hands the current free dates to
 `FreeDays.store` (channel method `setFreeDays`) after **every** mark, release
-and sync; `AlarmReceiver` reads that set before starting `AlarmService`. On a
-free day it logs `free day: not ringing; re-armed for tomorrow` and returns —
+and sync; `DailyRing` reads that set before starting `AlarmService`. On a
+free day it logs `free day: not ringing` and returns —
 nothing rings, nothing is shown, and the next morning is normal.
 
 **Fail closed.** An unreadable or missing cache is "not a free day", matching

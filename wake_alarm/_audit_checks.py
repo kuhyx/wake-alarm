@@ -34,9 +34,9 @@ _FINAL_STOPS = frozenset(
 )
 _RING_KINDS = frozenset({"ring_screen_opened", "ring_started_published"})
 # alarm_fired.data.reason: only the daily ring is the morning's ring -- a
-# free_day / sick_day firing rings nothing, and a rering presupposes an
-# earlier ring.
-_NOT_THE_MORNING_RING = frozenset({"free_day", "sick_day", "rering"})
+# free_day / sick_day firing rings nothing, and a rering (a session deadline)
+# or a resume (a ring that was cut off) presupposes an earlier ring.
+_NOT_THE_MORNING_RING = frozenset({"free_day", "sick_day", "rering", "resume"})
 
 
 def alarm_from_events(pc: list[PcEvent], day: date) -> datetime | None:

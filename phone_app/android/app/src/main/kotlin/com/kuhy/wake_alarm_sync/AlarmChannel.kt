@@ -113,9 +113,9 @@ object AlarmChannel {
             "armReRing" -> {
                 val at = call.argument<Number>("atMillis")?.toLong()
                 if (at == null) {
-                    AlarmScheduler.clearReRing(context)
+                    SessionReRing.clear(context)
                 } else {
-                    AlarmScheduler.scheduleReRing(context, at)
+                    SessionReRing.schedule(context, at)
                 }
                 result.success(null)
             }
@@ -124,7 +124,7 @@ object AlarmChannel {
             // screen but the session's own: the wake alarm itself still has
             // no off switch.
             "finishSession" -> {
-                AlarmScheduler.clearReRing(context)
+                SessionReRing.clear(context)
                 SessionNotice.clear(context)
                 result.success(null)
             }

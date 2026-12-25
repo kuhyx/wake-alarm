@@ -47,10 +47,10 @@ the first leg by itself — there is nothing to walk to.
 ## What rings, and how
 
 - **A missed window** re-rings through an **AlarmManager alarm**
-  (`AlarmScheduler.scheduleReRing`, request code 1003, `setAlarmClock` like
+  (`SessionReRing.schedule`, request code 1003, `setAlarmClock` like
   the daily one). Not a Dart timer: the session screen can be killed, paused
   or rebooted away, and the deadline has to survive all three. `BootReceiver`
-  restores it; `restoreReRing` drops an instant that has already passed
+  restores it; `SessionReRing.restore` drops an instant that has already passed
   (see *Gotchas*).
 - **No still-phone check.** An accelerometer watch (`MotionMonitor.kt`, 4 min
   without motion) existed for one day and was deleted on 2026-09-17: it only
@@ -148,7 +148,7 @@ morning is actually being earned: **`DOCS-morning-session-pc.md`**.
   screen its own instance for the same reason.
 - **Android replays `BOOT_COMPLETED` to a force-stopped app on its next
   launch.** After `am force-stop` during a test, a plain launch delivered
-  BOOT_COMPLETED (`WakeAlarmBoot` log), `restoreReRing` re-armed a
+  BOOT_COMPLETED (`WakeAlarmBoot` log), the restore re-armed a
   nine-minute-old deadline, and the phone rang in the evening with no session
   running. A stored instant in the past is now dropped, never fired.
 - **`ValueKey<int>(syncEpoch)` twice in one `Column`** — the history card and

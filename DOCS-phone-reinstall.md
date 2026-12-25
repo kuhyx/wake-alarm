@@ -64,7 +64,6 @@ The session code and the lock code push the log too.
 They would bring the old alarm fields in first.
 
 Without the flag, `AlarmPublisher` sets the phone alarm but stores **no** alarm fields.
-It skips the Clock app, since a bad pull would leave that alarm on.
 If it has a server, it takes these steps.
 
 1. It stages and pushes the log without the alarm fields.

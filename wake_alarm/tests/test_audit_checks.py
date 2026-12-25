@@ -183,7 +183,7 @@ def test_flags_put_escapes_first() -> None:
 
 
 def test_only_the_daily_firing_counts_as_the_morning_ring() -> None:
-    for reason in ("free_day", "rering"):
+    for reason in ("free_day", "rering", "resume"):
         fired = _phone(0, "alarm_fired", reason=reason)
         assert check_ring(_ev(phone=[fired])).ok is False
     assert check_ring(_ev(phone=[_phone(0, "alarm_fired", reason="daily")])).ok

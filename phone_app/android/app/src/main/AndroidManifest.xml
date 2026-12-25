@@ -1,6 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
-    <uses-permission android:name="com.android.alarm.permission.SET_ALARM"/>
     <!-- Alarm-clock app: USE_EXACT_ALARM is granted at install with no user
          prompt, unlike SCHEDULE_EXACT_ALARM. setAlarmClock() is what earns it. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
@@ -12,6 +11,8 @@
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+    <!-- The type for alarm clocks; the only one allowed right after a boot. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-permission android:name="android.permission.TURN_SCREEN_ON"/>
@@ -73,13 +74,28 @@
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"/>
         <!-- foregroundServiceType must ALSO be passed to startForeground(); on
-             API 34+ omitting either is a hard crash the moment the alarm fires. -->
+             API 34+ omitting either is a hard crash the moment the alarm fires.
+             directBootAware, here and below: the ring works after a restart
+             at night, before the first unlock (DirectBoot.kt). -->
         <service
             android:name=".AlarmService"
             android:exported="false"
-            android:foregroundServiceType="mediaPlayback"/>
+            android:directBootAware="true"
+            android:foregroundServiceType="mediaPlayback|systemExempted"/>
+        <!-- The ring screen before that unlock; AlarmActivity cannot open yet. -->
+        <activity
+            android:name=".LockedRingActivity"
+            android:exported="false"
+            android:directBootAware="true"
+            android:launchMode="singleInstance"
+            android:taskAffinity=".locked"
+            android:excludeFromRecents="true"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"/>
         <receiver
             android:name=".AlarmReceiver"
+            android:directBootAware="true"
             android:exported="false"/>
         <!-- Daily check that the alarm is still armed; not exported, only
              this app's own repeating PendingIntent reaches it. -->
@@ -139,12 +155,25 @@
         </receiver>
         <receiver
             android:name=".BootReceiver"
+            android:directBootAware="true"
             android:exported="true">
             <intent-filter>
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED"/>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
             </intent-filter>
         </receiver>
-        <!-- After an update: re-judge today under the new build's stick rules
+        <!-- The clock or the time zone changed (BootReceiver.kt); both are
+             protected, only the system sends them. -->
+        <receiver
+            android:name=".ClockChangeReceiver"
+            android:directBootAware="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.TIME_SET"/>
+                <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
+            </intent-filter>
+        </receiver>
+        <!-- After an update: re-arm, and re-judge today under the new build's stick rules
              (UpdateReceiver.kt). MY_PACKAGE_REPLACED is protected; only the
              system sends it, and only to this package. -->
         <receiver
@@ -162,9 +191,6 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
-        </intent>
-        <intent>
-            <action android:name="android.intent.action.SET_ALARM"/>
         </intent>
     </queries>
 </manifest>

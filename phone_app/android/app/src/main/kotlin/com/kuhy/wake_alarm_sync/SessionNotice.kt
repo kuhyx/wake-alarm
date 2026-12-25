@@ -22,7 +22,7 @@ import java.time.LocalDate
  * The record carries the session's date and [isLiveToday] refuses any other:
  * a cache left behind by a session that never finished (the phone died
  * mid-morning) must not open a dead checklist the next evening -- the same
- * class of bug as the re-ring instant `restoreReRing` drops.
+ * class of bug as the re-ring instant [SessionReRing.restore] drops.
  *
  * Fail closed: unreadable means "no session", so a corrupt cache costs the
  * shortcut, never the home screen.

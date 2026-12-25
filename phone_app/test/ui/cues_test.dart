@@ -80,7 +80,7 @@ void main() {
         cueKindOf('${armedFor(8, 0)}Sync store unavailable — reopen the app.'),
         equals(CueKind.error),
       );
-      expect(cueKindOf(syncedStatus(8, 0, inClock: false)), equals(CueKind.ok));
+      expect(cueKindOf(syncedStatus(8, 0)), equals(CueKind.ok));
     });
 
     test('default info', () {

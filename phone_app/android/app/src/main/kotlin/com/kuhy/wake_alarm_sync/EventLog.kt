@@ -32,12 +32,25 @@ object EventLog {
 
     fun nowIso(): String = OffsetDateTime.now().format(FORMAT)
 
-    /** Appends one event stamped now. Never throws: logging must not break a ring. */
+    /**
+     * Appends one event. Never throws: logging must not break a ring. Before
+     * the first unlock after a restart the log is unreadable and the event is
+     * dropped; [DailyRing.adopt] adds the one that matters.
+     */
     @Synchronized
-    fun append(context: Context, kind: String, data: Map<String, Any?> = emptyMap()) {
+    fun append(
+        context: Context,
+        kind: String,
+        data: Map<String, Any?> = emptyMap(),
+        at: OffsetDateTime = OffsetDateTime.now(),
+    ) {
+        if (!DirectBoot.unlocked(context)) {
+            Log.i(TAG, "event $kind not logged: the phone is still locked")
+            return
+        }
         try {
             val entry = JSONObject()
-                .put("at", nowIso())
+                .put("at", at.format(FORMAT))
                 .put("kind", kind)
                 .put("data", JSONObject(data.filterValues { it != null }))
             val kept = JSONArray().put(entry)

@@ -28,6 +28,7 @@ object FreeDays {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putStringSet(KEY_DATES, isoDates.toSet())
             .apply()
+        RingState.mirror(context)
     }
 
     /** Whether today (local calendar day) is in the cached set. */

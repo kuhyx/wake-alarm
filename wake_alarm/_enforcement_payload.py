@@ -73,15 +73,18 @@ class EnforcementView:
         return next((e for e in self.honoured_escapes() if e.date == day), None)
 
     def bypass_on(self, day: str) -> datetime | None:
-        """The newest ``bypass`` of ``day``, unless a ``dismissed`` came after it.
+        """The newest ringing ``bypass`` of ``day``, unless ``dismissed`` after it.
 
         The PC rings for a bypass until the phone proves the full dismiss
-        sequence again, which logs ``dismissed``.
+        sequence again, which logs ``dismissed``. ``ring`` false is a ring
+        that a restart cut off: the phone is quiet then, so the PC is too.
         """
         bypasses = [
             at
             for event in self.phone_events
-            if event.kind == "bypass" and event.data.get("date") == day
+            if event.kind == "bypass"
+            and event.data.get("date") == day
+            and event.data.get("ring") is not False
             if (at := parse_instant(event.at)) is not None
         ]
         if not bypasses:

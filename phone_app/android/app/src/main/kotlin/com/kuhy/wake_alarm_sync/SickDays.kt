@@ -37,6 +37,7 @@ object SickDays {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putStringSet(KEY_DATES, isoDates.toSet())
             .apply()
+        RingState.mirror(context)
         Log.i(TAG, "native cache stored: ${isoDates.sorted()}")
     }
 

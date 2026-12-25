@@ -125,6 +125,16 @@ class AlarmActivity : FlutterActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        visible = true
+    }
+
+    override fun onStop() {
+        visible = false
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
         // Reader mode only works while this activity is in the foreground, so
@@ -166,6 +176,11 @@ class AlarmActivity : FlutterActivity() {
     override fun onBackPressed() = Unit
 
     companion object {
+        /** Whether this screen is on display; the ring's notification asks ([RingNotice]). */
+        @Volatile
+        var visible: Boolean = false
+            private set
+
         /** Channel name shared with [MainActivity]; one channel for the whole feature. */
         const val CHANNEL: String = "com.kuhy.wake_alarm_sync/alarm"
 

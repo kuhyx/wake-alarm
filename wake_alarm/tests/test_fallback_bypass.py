@@ -174,5 +174,27 @@ class TestView:
         )
         assert view.bypass_on(DAY) is not None
 
+    def test_the_pc_is_quiet_for_a_ring_killed_by_a_restart(self) -> None:
+        # The phone comes back without sound, or hours later not at all.
+        killed = _event(
+            "bypass",
+            "2026-11-22T07:20:00+01:00",
+            cause="ring_killed",
+            date=DAY,
+            ring=False,
+        )
+        assert EnforcementView(phone_events=(killed,)).bypass_on(DAY) is None
+
+    def test_a_quiet_bypass_does_not_hide_a_loud_one(self) -> None:
+        view = EnforcementView(
+            phone_events=(
+                _event("bypass", "2026-11-22T07:20:00+01:00", date=DAY, ring=False),
+                _event("bypass", "2026-11-22T07:10:00+01:00", date=DAY, ring=True),
+            ),
+        )
+        assert view.bypass_on(DAY) == datetime.fromisoformat(
+            "2026-11-22T07:10:00+01:00"
+        )
+
     def test_no_bypass_today(self) -> None:
         assert EnforcementView().bypass_on(DAY) is None

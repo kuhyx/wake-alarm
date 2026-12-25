@@ -51,6 +51,18 @@ object BypassRules {
     ): Boolean = firedToday && !dismissedToday && !ringing && !sessionLive
 
     /**
+     * Names a killed ring, so it counts once however often it is seen.
+     *
+     * A dead ring keeps its last sign of life. One that is on again after a
+     * restart ([resumed]) moves it all the time; its restart names it.
+     */
+    fun killKey(live: LiveRing?, boot: Int, resumed: Boolean, today: String): String = when {
+        live == null -> today
+        resumed -> "boot-$boot"
+        else -> "at-${live.at}"
+    }
+
+    /**
      * Whether this bypass's ring is a new session re-ring to name for it.
      * One already sounding (a leg's deadline) stays that re-ring: one sound,
      * one re-ring, its reason the one that started it.
@@ -76,8 +88,8 @@ object BypassRules {
  * sequence is completed after it, which forgives it and lifts that lockdown
  * ([BypassClearance], the PC's own rule). It is published at once
  * (the `bypass` phone event), so the PC rings until a fresh dismiss, and the
- * phone rings again: the morning goes on as if the bypass never happened,
- * one re-ring richer when a session was live.
+ * phone rings again (a killed ring by [LateRing]'s rules): the morning goes on
+ * as if the bypass never happened, one re-ring richer when a session was live.
  */
 object Bypass {
     private const val TAG = "WakeAlarmBypass"
@@ -114,19 +126,27 @@ object Bypass {
         }
         lastRecorded = cause.wire to now
         Log.w(TAG, "bypass: ${cause.wire}")
+        // A killed ring comes back by RingResume's rules: without sound after
+        // a restart, not at all hours later. The PC keeps quiet with it.
+        val rings = cause != BypassCause.RING_KILLED || RingState.late(context) == LateRing.AGAIN
         RingWatch.markBypass(context, today)
         RingWatch.markBypassCause(context, cause, today)
         EventLog.append(
             context,
             "bypass",
-            mapOf("cause" to cause.wire, "date" to today.toString(), "session" to sessionLive),
+            mapOf(
+                "cause" to cause.wire,
+                "date" to today.toString(),
+                "session" to sessionLive,
+                "ring" to rings,
+            ),
         )
         if (cause == BypassCause.SUSPENDED) WorkdayStick.sendUnsuspend(context)
         StickRunner.run(context, "bypass")
         if (BypassRules.stampReRing(sessionLive, AlarmService.running)) {
             BypassReRing.stamp(context, cause.wire, today.toString())
         }
-        ringAgain(context)
+        if (cause != BypassCause.RING_KILLED) AlarmService.start(context)
         HeadlessRingStart.start(context, HeadlessRingStart.PUBLISH_ENTRYPOINT)
         return true
     }
@@ -137,7 +157,9 @@ object Bypass {
      * MainActivity missed a revoke made mid-morning (emulator, 2026-11-22).
      */
     fun checkOnLaunch(context: Context) {
+        DailyRing.adopt(context)
         checkRingKilled(context)
+        RingResume.ring(context)
         checkPermissions(context)
     }
 
@@ -153,24 +175,24 @@ object Bypass {
         }
     }
 
-    /** On a launch or boot: today's ring fired, undismissed, no session live, and is not ringing. */
-    fun checkRingKilled(context: Context) {
+    /**
+     * On a launch or boot: today's ring fired, undismissed, no session live,
+     * and is not ringing. After a restart ([atBoot]) a ring without sound is
+     * the killed one, brought back before the unlock.
+     */
+    fun checkRingKilled(context: Context, atBoot: Boolean = false) {
+        val live = RingState.load(context).live
+        val resumed = atBoot && AlarmService.running && live?.silent == true
+        val today = LocalDate.now()
         val killed = BypassRules.ringKilled(
             firedToday = RingWatch.firedToday(context),
-            dismissedToday = RingWatch.dismissedOn(context, LocalDate.now()),
-            ringing = AlarmService.running,
+            dismissedToday = RingWatch.dismissedOn(context, today),
+            ringing = AlarmService.running && !resumed,
             sessionLive = SessionNotice.isLiveToday(context),
         )
-        if (killed) record(context, BypassCause.RING_KILLED)
-    }
-
-    /** Starts the ring again; a refused start (still suspended) waits for the unsuspend. */
-    fun ringAgain(context: Context) {
-        try {
-            AlarmService.start(context)
-        } catch (e: RuntimeException) {
-            Log.w(TAG, "ring not restarted yet: $e")
-        }
+        if (!killed) return
+        val key = BypassRules.killKey(live, DirectBoot.bootCount(context), resumed, today.toString())
+        if (RingState.firstKill(context, key)) record(context, BypassCause.RING_KILLED)
     }
 
     private fun ringingDay(context: Context, day: LocalDate): Boolean =

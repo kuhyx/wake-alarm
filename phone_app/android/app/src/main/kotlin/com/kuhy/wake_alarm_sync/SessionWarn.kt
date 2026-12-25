@@ -16,7 +16,7 @@ import android.util.Log
 /**
  * A silent buzz [LEAD_MS] before each morning-session deadline.
  *
- * Armed and cleared only alongside the re-ring in [AlarmScheduler], so it
+ * Armed and cleared only alongside the re-ring in [SessionReRing], so it
  * cannot outlive or drift from the deadline it warns about.
  */
 object SessionWarn {

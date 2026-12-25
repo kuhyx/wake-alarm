@@ -81,7 +81,7 @@ class AlarmPublisher {
         saveError = e;
       }
     }
-    final (armProblem, inClock) = await _arm(hour, minute);
+    final armProblem = await _arm(hour, minute);
 
     if (saveError != null) {
       return armProblem ?? '${armedFor(hour, minute)}Error: $saveError';
@@ -114,7 +114,7 @@ class AlarmPublisher {
       return armProblem ??
           '${armedFor(hour, minute)}Sync store unavailable — reopen the app.';
     }
-    return armProblem ?? syncedStatus(hour, minute, inClock: inClock);
+    return armProblem ?? syncedStatus(hour, minute);
   }
 
   /// The first publish of an install that has never pulled.
@@ -132,9 +132,7 @@ class AlarmPublisher {
     int minute,
     http.Client? httpClient,
   ) async {
-    // No Clock handoff here: the default time is about to be replaced, and a
-    // failed pull would leave the Clock app ringing at it.
-    final (armProblem, _) = await _arm(hour, minute, clock: false);
+    final armProblem = await _arm(hour, minute);
     PublishResult held(String why) =>
         (status: armProblem ?? why, hour: hour, minute: minute);
     final settings = await SyncSettings.load();
@@ -160,26 +158,13 @@ class AlarmPublisher {
     return (status: status, hour: policy.hour, minute: policy.minute);
   }
 
-  /// Arms the phone and, when [clock], hands the time to the Clock app.
-  ///
-  /// Returns the problem that kept it from arming (null when armed) and
-  /// whether the Clock handoff completed.
-  Future<(String?, bool)> _arm(
-    int hour,
-    int minute, {
-    bool clock = true,
-  }) async {
-    String? armProblem;
-    var inClock = false;
+  /// Arms the phone; returns the problem that kept it from arming, or null.
+  Future<String?> _arm(int hour, int minute) async {
     try {
-      armProblem = await arming.arm(hour, minute);
-      if (armProblem == null && clock && !siteApp) {
-        inClock = await arming.registerWithClockApp(hour, minute);
-      }
+      return await arming.arm(hour, minute);
     } on Exception catch (e) {
-      armProblem ??= 'Error: $e';
+      return 'Error: $e';
     }
-    return (armProblem, inClock);
   }
 
   /// syncBackend() falls back to GitHub alone, or pushes to Firebase alone
@@ -210,10 +195,6 @@ String armedFor(int hour, int minute) =>
     '${hour.toString().padLeft(2, '0')}:'
     '${minute.toString().padLeft(2, '0')}. ';
 
-/// The success line, naming the armed time; names the Clock app only when
-/// the handoff to it completed before its timeout, so a silent timeout
-/// never claims it.
-String syncedStatus(int hour, int minute, {required bool inClock}) {
-  final synced = '${armedFor(hour, minute)}Synced to PC ✓';
-  return inClock ? '$synced Clock app set ✓' : synced;
-}
+/// The success line, naming the armed time.
+String syncedStatus(int hour, int minute) =>
+    '${armedFor(hour, minute)}Synced to PC ✓';

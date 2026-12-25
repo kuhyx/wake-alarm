@@ -103,18 +103,17 @@ object AlarmVolume {
      * 3s, -21 dB at 15s, -12 dB at 30s, 0 dB at 62s; the shape is the same,
      * stretched tenfold.
      *
-     * [player] is re-read every step and a null one ends the loop, so a
-     * dismissal mid-ramp cannot touch a released MediaPlayer — provided the
-     * caller also clears [handler] before releasing it, which
-     * `AlarmService.stopSound` does.
+     * [player] is re-read every step, so the climb goes on when [RingSound]
+     * changes players. Clearing [handler] ends the loop, which
+     * [RingSound.stop] does before it releases the player.
      */
     fun startRamp(handler: Handler, player: () -> MediaPlayer?) {
         val startedAt = SystemClock.uptimeMillis()
         lastActivityAt = null
         val step = object : Runnable {
             override fun run() {
-                val live = player() ?: return
                 handler.postDelayed(this, RAMP_STEP_MS)
+                val live = player() ?: return
                 val now = SystemClock.uptimeMillis()
                 val gain = gainAt(now - startedAt, lastActivityAt?.let { now - it })
                 runCatching { live.setVolume(gain, gain) }

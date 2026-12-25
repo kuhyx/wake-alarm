@@ -22,7 +22,7 @@ screen, and every log line and event says `sick_day`.
 | Rules, Dart port | `phone_app/lib/services/sick_day_pool.dart`: records `{state: sick/cleared, actor, keep}`, one HLC per mark/clear, never a tombstone; keep read rules in `sick_day_keep.dart` |
 | Per-locker sheet | `phone_app/lib/screens/sick_day_sheet.dart` (+ the dot in `day_cell.dart`) |
 | Sync | `phone_app/lib/services/sick_day_sync.dart` (shared tick: `day_pool_sync.dart`), Firebase only |
-| Ring path | `android/.../SickDays.kt` (+ `DayCache.kt`), read in `AlarmReceiver` through `RingDecision.kt` |
+| Ring path | `android/.../SickDays.kt` (+ `DayCache.kt`), read in `DailyRing` through `RingDecision.kt` |
 | Stick | `StickCheck.kt`: verdict `sick_day`; the streak skips sick days like free days; a ring skipped for a sick day stays `sick_day` after a later clear (`RingWatch.markSkipped`) |
 | Pre-alarm sync | `PoolSyncAlarm.kt`, `PoolSyncSchedule.kt`, `PoolSyncEngine.kt` → `poolSyncMain` → `day_pool_refresh.dart` |
 
@@ -62,8 +62,8 @@ never sees the keep set. The pre-alarm sync goes through the same publish.
 The `Alarm cache:` line on the picker reads this cache back, so a kept-alarm
 sick day is (correctly) not listed there.
 
-`AlarmReceiver` asks `RingDecision.skip(free, sick)`. On a sick day it logs
-`sick day: not ringing; re-armed for tomorrow`, appends `alarm_fired` with
+`DailyRing` asks `RingDecision.skip(free, sick)`. On a sick day it logs
+`sick day: not ringing`, appends `alarm_fired` with
 `reason: "sick_day"`, re-arms and returns: no `AlarmService`, no
 `RingWatch.markFired`, no headless `ring_started`. The stick's checks at
 A + 15, boot and watchdog return `sick_day` for that date, so there is no

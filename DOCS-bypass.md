@@ -49,7 +49,7 @@ live. Causes (`bypass` phone event, `data.cause`):
 | `admin_removed` | `WakeAdminReceiver.onDisabled` |
 | `notifications_off` | ring start and every launch (`Bypass.checkOnLaunch`) |
 | `fsi_revoked` | the same; uid app-op `USE_FULL_SCREEN_INTENT` denied |
-| `ring_killed` | every launch and boot: today's ring fired, was never dismissed, and is not sounding |
+| `ring_killed` | every launch and boot: today's ring fired, was never dismissed, and is not sounding. Once per dead ring (`BypassRules.killKey`) |
 | `uninstalled` | focus-owner, every pass, any day: `com.kuhy.wake_alarm_sync` not installed for user 0 (see below) |
 
 `ring_killed` reads `watched_fired_date`, a stamp only builds with `Bypass`
@@ -67,7 +67,9 @@ a minute is recorded once (both activities run the launch check).
   lockdown (`locked_through`, if today or later) again, same date and
   streak, so a signal focus-owner missed (not running, not yet Device
   Owner) still lands.
-- **The phone rings again** (`Bypass.ringAgain`). During a session it is a
+- **The phone rings again**, except after `ring_killed`: that ring comes back
+  by its own rules (`DOCS-ring-restart.md`), and when it is silent or gone the
+  event says `ring: false` and the PC stays quiet too. During a session it is a
   re-ring: only the full dismiss sequence silences it and `re_rings` goes up
   by one when it does (`SessionHandoff.afterDismiss`). It is recorded as
   `bypass:<cause>` in `re_ring_reasons` (`bypass:fsi_revoked`,

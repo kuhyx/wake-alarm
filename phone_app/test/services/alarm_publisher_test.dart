@@ -40,14 +40,6 @@ class _RecordingScheduler extends AlarmScheduler {
   }
 }
 
-/// Completes the Clock handoff without launching an intent.
-class _RecordingArming extends AlarmArming {
-  _RecordingArming(super.scheduler);
-
-  @override
-  Future<bool> registerWithClockApp(int hour, int minute) async => true;
-}
-
 class _OfflineClient extends http.BaseClient {
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) =>
@@ -77,7 +69,7 @@ void main() {
     final scheduler = _RecordingScheduler();
     final service = await _service();
     final message = (await AlarmPublisher(
-      arming: _RecordingArming(scheduler),
+      arming: AlarmArming(scheduler),
     ).publish(service: service, hour: 8, minute: 0)).status;
     // Offline-first: the time is stored locally and the phone is armed even
     // though nothing can be pushed yet.
@@ -98,7 +90,7 @@ void main() {
     });
     final scheduler = _RecordingScheduler();
     final message = (await AlarmPublisher(
-      arming: _RecordingArming(scheduler),
+      arming: AlarmArming(scheduler),
     ).publish(service: null, hour: 8, minute: 0)).status;
     expect(message, contains('Armed for 08:00'));
     expect(message, isNot(contains('Connect a sync backend')));
@@ -114,7 +106,7 @@ void main() {
     final scheduler = _RecordingScheduler();
     final service = await _service();
     final message =
-        (await AlarmPublisher(arming: _RecordingArming(scheduler)).publish(
+        (await AlarmPublisher(arming: AlarmArming(scheduler)).publish(
           service: service,
           hour: 7,
           minute: 30,
@@ -137,13 +129,14 @@ void main() {
     final service = await _service(persistence: persistence);
     persistence.failing = true;
     final message =
-        (await AlarmPublisher(arming: _RecordingArming(_RecordingScheduler()))
-                .publish(
-                  service: service,
-                  hour: 6,
-                  minute: 45,
-                  httpClient: github.httpClient,
-                ))
+        (await AlarmPublisher(
+              arming: AlarmArming(_RecordingScheduler()),
+            ).publish(
+              service: service,
+              hour: 6,
+              minute: 45,
+              httpClient: github.httpClient,
+            ))
             .status;
     expect(message, contains('Armed for 06:45'));
     expect(message, contains('Error'));
@@ -159,25 +152,14 @@ void main() {
     final github = MemGitHub();
     final scheduler = _RecordingScheduler();
     final message =
-        (await AlarmPublisher(arming: _RecordingArming(scheduler)).publish(
+        (await AlarmPublisher(arming: AlarmArming(scheduler)).publish(
           service: await _service(),
           hour: 7,
           minute: 15,
           httpClient: github.httpClient,
         )).status;
-    expect(message, 'Armed for 07:15. Synced to PC ✓ Clock app set ✓');
+    expect(message, 'Armed for 07:15. Synced to PC ✓');
     expect(scheduler.calls, ['schedule 7:15']);
     expect(github.putPaths, isNotEmpty);
-  });
-
-  test('the Clock line names the time only when the handoff completed', () {
-    expect(
-      syncedStatus(6, 5, inClock: true),
-      'Armed for 06:05. Synced to PC ✓ Clock app set ✓',
-    );
-    expect(
-      syncedStatus(6, 5, inClock: false),
-      'Armed for 06:05. Synced to PC ✓',
-    );
   });
 }

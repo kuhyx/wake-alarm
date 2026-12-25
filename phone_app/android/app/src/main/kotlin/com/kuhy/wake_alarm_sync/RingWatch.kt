@@ -15,7 +15,7 @@ import java.util.Locale
  * from opposite ends of the ring, are enough to answer "was this abandoned"
  * with no engine required:
  *
- * - [markFired] -- called from [AlarmReceiver], the instant a *fresh*
+ * - [markFired] -- called from [DailyRing], the instant a *fresh*
  *   (non-re-ring) alarm fires. This runs well before a poweroff mid-ring
  *   could ever prevent it -- setAlarmClock has already woken the CPU.
  * - [markDismissed] -- called from Dart over the alarm channel, the instant
@@ -41,21 +41,22 @@ object RingWatch {
     // read as a killed ring the first time the new build launches.
     private const val KEY_WATCHED_FIRED_DATE = "watched_fired_date"
 
-    fun markFired(context: Context) {
+    fun markFired(context: Context, day: LocalDate = LocalDate.now()) {
         prefs(context).edit()
-            .putString(KEY_FIRED_DATE, today())
-            .putString(KEY_WATCHED_FIRED_DATE, today())
+            .putString(KEY_FIRED_DATE, day.toString())
+            .putString(KEY_WATCHED_FIRED_DATE, day.toString())
             .apply()
     }
 
     fun markDismissed(context: Context) {
         prefs(context).edit().putString(KEY_DISMISSED_DATE, today()).apply()
         DateHistory.add(prefs(context), KEY_DISMISSED_DATES, LocalDate.now())
+        RingState.mirror(context)
     }
 
     /**
      * Latches that today's ring stood down for [skip]; called from
-     * [AlarmReceiver]. The stick reads it back via [skippedOn], so clearing
+     * [DailyRing]. The stick reads it back via [skippedOn], so clearing
      * the mark later that day cannot make the silenced day a miss.
      */
     fun markSkipped(context: Context, skip: RingSkip) {

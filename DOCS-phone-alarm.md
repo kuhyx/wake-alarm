@@ -7,14 +7,15 @@ the ring/dismiss path in `phone_app/lib/`.
 ## Hand-written Kotlin, one MethodChannel
 
 `phone_app/` is no longer just a time picker. It arms and rings its own alarm
-(items 1/4) through five Kotlin files behind **one** MethodChannel
+(items 1/4) through Kotlin files behind **one** MethodChannel
 (`AlarmChannel.kt`) on `MainActivity`/`AlarmActivity`:
 
 `AlarmScheduler` (arm/cancel/re-arm) · `AlarmReceiver` (fires) ·
 `AlarmService` (foreground service: wakelock, sound, vibration, full-screen
 intent) · `AlarmActivity` (dismiss screen over the lockscreen) ·
-`BootReceiver` (re-arm after reboot) · `StepCounter` (item 3 fallback).
+`BootReceiver` (re-arm after reboot) · `DailyRing` (ring or skip) · `StepCounter` (item 3 fallback).
 Free/sick days and the pre-alarm pool sync: `DOCS-sick-days.md`.
+Restarts, crashes and the sound's fallbacks: `DOCS-ring-restart.md`.
 
 **Never replace any of this with a pub plugin.** The stack is AGP 9.0.1 /
 Gradle 9.1 / Kotlin 2.3.20; a plugin that will not compile against AGP 9 breaks
@@ -60,8 +61,8 @@ Things that are a hard crash or a silent no-ring, not a warning:
   The ring then holds `RAMP_START_GAIN` for 15 seconds.
   Then `AlarmVolume.gainAt` brings the gain back in 30 seconds.
   The climb still runs, so one shake can't buy ten soft minutes.
-- **`android:foregroundServiceType="mediaPlayback"` must be on the `<service>`
-  in the manifest AND passed to `startForeground()`.** Omitting either is a
+- **`foregroundServiceType="mediaPlayback|systemExempted"` must be on the
+  `<service>` in the manifest AND one of them passed to `startForeground()`.** Omitting either is a
   hard crash the moment the alarm fires on API 34+ — and it is invisible on an
   API 33 device, which is why the API 36 AVD exists.
 - **`setAlarmClock()`, not `setExactAndAllowWhileIdle()`.** It is Doze-exempt,
@@ -79,11 +80,11 @@ Things that are a hard crash or a silent no-ring, not a warning:
   Gradle plugin, so there was no floor to reason about. minSdk 28 is what makes
   `android:showWhenLocked`/`turnScreenOn` plain manifest attributes.
 
-**Re-arm has three hooks, and needs all three.** `LogStore` has **no change
+**The picker is not enough to keep the alarm armed.** `LogStore` has **no change
 stream** (the plan claimed one; it does not exist in `crdt_sync_dart`), so the
-picker's save is only one of them: `main()`'s startup `rearm()`,
-`BOOT_COMPLETED`, and the dismiss handler. Drop any one and the alarm rings
-once and then silently stops.
+alarm is armed again by `main()`'s startup `rearm()`, both boot broadcasts, an
+update, a clock change, every ring and the dismiss handler. Drop the ring's or
+the boot's and the alarm rings once and then silently stops.
 
 **The phone rings daily**, matching the PC's `ALARM_DAYS` (all seven days).
 The two are deliberately not synced — a shared day set is item 8's shape, and
@@ -165,7 +166,7 @@ off at home would silence it.
   address would call a band switch "travelling".
 - The read runs from `AlarmActivity` (foregrounded, so while-in-use location
   suffices). **Do not move it into `AlarmService`** — that would mean
-  `foregroundServiceType="mediaPlayback|location"` plus
+  the `location` type plus
   `FOREGROUND_SERVICE_LOCATION`, on the one path that must not break.
 
 **`ringNow` + `lib/main_ring_probe.dart` are a deliberate manual test

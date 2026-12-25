@@ -1,65 +1,80 @@
 package com.kuhy.wake_alarm_sync
 
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
-import android.media.MediaPlayer
-import android.media.RingtoneManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
-import android.util.Log
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.util.Log
 
 /**
- * Foreground service that actually makes noise until the alarm is dismissed.
+ * Foreground service that rings until the alarm is dismissed.
  *
  * Holds a PARTIAL_WAKE_LOCK so the CPU keeps running with the screen off (it
  * does **not** wake the screen — [AlarmActivity]'s turnScreenOn does that), and
- * posts a full-screen-intent notification that launches the dismiss screen over
- * the lockscreen.
+ * posts the notification that opens the dismiss screen ([RingNotice]).
+ *
+ * Nothing else backs this ring up, so it looks after itself: every
+ * [BEAT_MS] it writes a sign of life ([RingState.beat]), moves the alarm that
+ * would restart it ahead ([RingResume.guard]) and checks that its sound and
+ * vibration are still going. Whether it has sound at all is
+ * [LiveRing.silent]: after a restart it has none.
  */
 class AlarmService : Service() {
 
-    private var player: MediaPlayer? = null
-
-    /** Drives the volume ramp; cleared in [stopSound]. */
-    private val rampHandler = Handler(Looper.getMainLooper())
+    private val handler = Handler(Looper.getMainLooper())
+    private val sound by lazy { RingSound(this) }
     private var wakeLock: PowerManager.WakeLock? = null
-    private var vibrator: Vibrator? = null
+    private var silent = false
 
     companion object {
         private const val TAG = "AlarmService"
-        private const val CHANNEL_ID = NotifState.RING_CHANNEL_ID
-        private const val NOTIFICATION_ID = 42
+        private const val BEAT_MS = 15_000L
 
         /** Vibration: 1s buzz, 1s gap, repeating from index 0. */
         private val VIBRATION_PATTERN = longArrayOf(0, 1000, 1000)
 
         /**
-         * Whether the ring is sounding right now. Same process as both
-         * activities, so a launch during a ring can route to the dismiss
-         * screen instead of the home screen or a session checklist.
+         * Whether the ring is on, from the moment Android accepts its start.
+         * Same process as both activities, so a launch during a ring can
+         * route to the dismiss screen instead of the home screen or a
+         * session checklist.
          */
         @Volatile
         var running: Boolean = false
             private set
 
-        /** Starts the ring. Safe to call when already ringing — start is idempotent. */
-        fun start(context: Context) {
+        /** Whether the service got as far as its notification; see [stop]. */
+        private var foreground = false
+
+        /**
+         * Starts the ring. Safe to call when already ringing — start is
+         * idempotent. [silent] null leaves that to [LateRing]: without sound
+         * when the ring being brought back was cut off by a restart.
+         *
+         * Never throws. A start Android refuses is tried again
+         * ([RingResume.retry]).
+         */
+        fun start(context: Context, silent: Boolean? = null) {
             if (!ProductionInstall.allows(context, "ring start")) return
-            val intent = Intent(context, AlarmService::class.java)
-            context.startForegroundService(intent)
+            RingState.begin(context, silent ?: (RingState.late(context) == LateRing.SILENT))
+            try {
+                context.startForegroundService(Intent(context, AlarmService::class.java))
+                running = true
+                RingResume.guard(context)
+            } catch (e: RuntimeException) {
+                Log.w(TAG, "the ring was refused; trying again", e)
+                RingResume.retry(context)
+            }
         }
 
         /** Stops the ring and releases every resource it holds. */
@@ -69,25 +84,37 @@ class AlarmService : Service() {
             // polls this flag from its first tick -- a stale true would
             // re-ring the alarm it had just silenced.
             running = false
-            context.stopService(Intent(context, AlarmService::class.java))
+            RingState.stopped(context)
+            RingResume.disarm(context)
+            // Stopping a service between its start and its notification
+            // crashes the app; that start finds the ring gone and stops itself.
+            if (foreground) context.stopService(Intent(context, AlarmService::class.java))
         }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        createChannel()
-        // The type must be passed here AND declared on the <service> in the
-        // manifest; omitting either is a hard crash at ring time on API 34+.
-        startForeground(
-            NOTIFICATION_ID,
-            buildNotification(),
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
-        )
-        acquireWakeLock()
-        startSound()
-        startVibration()
+        if (!enterForeground()) {
+            running = false
+            RingResume.retry(this)
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        // Read back rather than passed in: after a kill the system starts the
+        // service again with no intent.
+        val live = RingState.load(this).live
+        if (live == null) {
+            Log.i(TAG, "dismissed before it started")
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        silent = live.silent
         running = true
+        acquireWakeLock()
+        if (silent) sound.stop() else sound.start()
+        handler.removeCallbacks(beat)
+        beat.run()
         // START_STICKY: if the system kills us under memory pressure while the
         // user is still asleep, the alarm comes back rather than going silent.
         return START_STICKY
@@ -95,48 +122,53 @@ class AlarmService : Service() {
 
     override fun onDestroy() {
         running = false
-        stopSound()
-        stopVibration()
-        releaseWakeLock()
+        foreground = false
+        handler.removeCallbacksAndMessages(null)
+        sound.stop()
+        vibrator()?.cancel()
+        wakeLock?.takeIf { it.isHeld }?.release()
+        wakeLock = null
         super.onDestroy()
     }
 
-    private fun createChannel() {
-        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        // IMPORTANCE_HIGH is required for a full-screen intent to be honoured.
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            APP_NAME,
-            NotificationManager.IMPORTANCE_HIGH,
-        ).apply {
-            // The service owns sound and vibration, so the channel must not add
-            // its own — a channel sound would play on the notification stream
-            // and be silenced by DND, unlike STREAM_ALARM.
-            setSound(null, null)
-            enableVibration(false)
-            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+    private val beat = object : Runnable {
+        override fun run() {
+            if (!RingState.beat(this@AlarmService)) return
+            handler.postDelayed(this, BEAT_MS)
+            RingResume.guard(this@AlarmService)
+            if (!silent) sound.check()
+            vibrate()
         }
-        manager.createNotificationChannel(channel)
     }
 
-    private fun buildNotification(): Notification {
-        val fullScreen = PendingIntent.getActivity(
-            this,
-            0,
-            Intent(this, AlarmActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    /**
+     * Posts the notification; false when Android refuses it.
+     *
+     * The type must be passed here AND declared on the <service> in the
+     * manifest; omitting either is a hard crash at ring time on API 34+.
+     * "systemExempted" is the one meant for alarm clocks and, unlike
+     * "mediaPlayback", is allowed right after a boot.
+     */
+    private fun enterForeground(): Boolean {
+        val types = listOfNotNull(
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED
+                .takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE },
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
         )
-        return Notification.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setCategory(Notification.CATEGORY_ALARM)
-            .setOngoing(true)
-            .setFullScreenIntent(fullScreen, true)
-            .build()
+        foreground = types.any { type ->
+            try {
+                startForeground(RingNotice.id(this), RingNotice.build(this), type)
+                true
+            } catch (e: RuntimeException) {
+                Log.w(TAG, "foreground type $type refused", e)
+                false
+            }
+        }
+        return foreground
     }
 
     private fun acquireWakeLock() {
+        if (wakeLock != null) return
         val power = getSystemService(Context.POWER_SERVICE) as PowerManager
         wakeLock = power.newWakeLock(
             PowerManager.PARTIAL_WAKE_LOCK,
@@ -144,64 +176,24 @@ class AlarmService : Service() {
         ).apply { acquire() }
     }
 
-    private fun releaseWakeLock() {
-        wakeLock?.takeIf { it.isHeld }?.release()
-        wakeLock = null
-    }
-
-    private fun startSound() {
-        if (player != null) return
-        val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-            ?: return
-        // USAGE_ALARM maps to STREAM_ALARM, which is what ignores DND and
-        // silent mode. Never USAGE_MEDIA here — it would be muted exactly when
-        // the alarm matters most.
-        player = MediaPlayer().apply {
-            setDataSource(this@AlarmService, uri)
-            setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ALARM)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build(),
+    /** Alarm usage, so Do Not Disturb and a dark screen do not end it. */
+    private fun vibrate() {
+        val effect = VibrationEffect.createWaveform(VIBRATION_PATTERN, 0)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            vibrator()?.vibrate(
+                effect,
+                VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM),
             )
-            isLooping = true
-            prepare()
-            // Start almost silent. The stream still goes to max below, so a
-            // stream muted to zero cannot silence the alarm -- it is the
-            // player's own gain that climbs.
-            setVolume(AlarmVolume.RAMP_START_GAIN, AlarmVolume.RAMP_START_GAIN)
-            start()
+        } else {
+            @Suppress("DEPRECATION")
+            vibrator()?.vibrate(
+                effect,
+                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build(),
+            )
         }
-        AlarmVolume.raiseStream(this)
-        AlarmVolume.startRamp(rampHandler) { player }
     }
 
-    private fun stopSound() {
-        // Before releasing the player: a queued step that runs afterwards
-        // would touch a released MediaPlayer.
-        rampHandler.removeCallbacksAndMessages(null)
-        player?.run {
-            if (isPlaying) stop()
-            release()
-        }
-        player = null
-    }
-
-    private fun startVibration() {
-        val service = resolveVibrator() ?: return
-        vibrator = service
-        service.vibrate(
-            VibrationEffect.createWaveform(VIBRATION_PATTERN, 0),
-        )
-    }
-
-    private fun stopVibration() {
-        vibrator?.cancel()
-        vibrator = null
-    }
-
-    private fun resolveVibrator(): Vibrator? =
+    private fun vibrator(): Vibrator? =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)
                 ?.defaultVibrator
