@@ -12,7 +12,10 @@ half a reader wants when asking "why is the PC open right now".
   alarm cannot bank hours;
 * completed inside that cutoff: 11:00; completed later, or failed: nothing;
 * no session because the phone rang away from home (it has no tags to walk
-  there), dismissed in full by 09:30: 11:00 too, as outcome ``away``.
+  there), dismissed in full by 09:30: 11:00 too, as outcome ``away``;
+* that same morning outside Warsaw (``_away_place``): also
+  ``workout_exempt_until`` 17:30, which only screen-locker reads. The other
+  gates keep ``exempt_until``.
 """
 
 from __future__ import annotations
@@ -23,6 +26,7 @@ from typing import TYPE_CHECKING
 
 from wake_alarm._constants import (
     SESSION_COMPLETED_UNTIL,
+    SESSION_FAR_WORKOUT_UNTIL,
     SESSION_NONE_GRACE,
     SESSION_PROVISIONAL_CAP,
     SESSION_PROVISIONAL_GRACE,
@@ -104,6 +108,7 @@ def to_entry(
     refreshed_at: float,
     alarm: tuple[int, int] | None = None,
     up_away_at: datetime | None = None,
+    far: bool = False,
 ) -> dict[str, object]:
     """The unsigned file body for ``record`` (today's) or the ``none`` entry.
 
@@ -112,7 +117,8 @@ def to_entry(
     which grants nothing -- fail closed. ``up_away_at`` is when the phone was
     dismissed away from home: no session follows there, so in time it earns
     what a completed one does (2026-12-24: it earned alarm + 15 min, and the
-    LeetCode lock armed at 09:05 on someone up since 07:23).
+    LeetCode lock armed at 09:05 on someone up since 07:23). ``far``: that was
+    outside Warsaw, so the workout lock waits until 17:30.
     """
     if record is None:
         entry: dict[str, object] = {
@@ -131,6 +137,10 @@ def to_entry(
         if _up_away_in_time(today, up_away_at):
             entry["outcome"] = AWAY_OUTCOME
             entry["exempt_until"] = _at(today, SESSION_COMPLETED_UNTIL).isoformat()
+            if far:
+                entry["workout_exempt_until"] = _at(
+                    today, SESSION_FAR_WORKOUT_UNTIL
+                ).isoformat()
         elif alarm is not None:
             entry["exempt_until"] = (_at(today, alarm) + SESSION_NONE_GRACE).isoformat()
         return entry

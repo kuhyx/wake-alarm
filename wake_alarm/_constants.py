@@ -164,6 +164,12 @@ SESSION_PROVISIONAL_GRACE: timedelta = timedelta(minutes=90)
 SESSION_PROVISIONAL_CAP: tuple[int, int] = (9, 30)
 SESSION_COMPLETED_UNTIL: tuple[int, int] = (11, 0)
 
+# Outside Warsaw the workout lock alone waits longer (kuhy, 2026-12-25). Home is
+# 4 km from the centre and at most 22 km from the city's edge, so farther than
+# this from home is not Warsaw.
+FAR_FROM_HOME_KM: int = 25
+SESSION_FAR_WORKOUT_UNTIL: tuple[int, int] = (17, 30)
+
 # Before the alarm, being up is the goal, not an offence: a day with no
 # session yet is exempt until the alarm has rung and had time to be
 # dismissed (ring -> tags -> steps -> answers -> the start publish reaches the

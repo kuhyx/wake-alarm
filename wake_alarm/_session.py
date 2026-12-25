@@ -38,6 +38,7 @@ from typing import TYPE_CHECKING
 from gatelock.log_integrity import compute_entry_hmac, verify_entry_hmac
 from kuhy_credit import credit_line
 
+from wake_alarm._away_place import is_far
 from wake_alarm._constants import (
     FALLBACK_ALARM_HOUR,
     MORNING_SESSION_FILE,
@@ -159,6 +160,7 @@ def refresh(
         # than the baseline, so a later synced value never widens the grace.
         alarm=min((alarm.hour, alarm.minute), (FALLBACK_ALARM_HOUR, 0)),
         up_away_at=up_away_at,
+        far=is_far(view.phone_events, today),
     )
     if not write_entry(entry):
         return None
@@ -183,6 +185,9 @@ def describe(entry: Mapping[str, object], now: datetime) -> str:
         verdict = f"exempt until {until}"
     else:
         verdict = f"exemption ended {until}"
+    workout = entry.get("workout_exempt_until")
+    if isinstance(workout, str):
+        verdict += f"; workout lock from {workout}"
     return f"{entry.get('date')} {entry.get('outcome')} — {verdict}"
 
 
