@@ -1,3 +1,4 @@
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wake_alarm_sync/screens/day_cell.dart';
 import 'package:wake_alarm_sync/services/alarm_ramp.dart';
@@ -28,7 +29,6 @@ class DayCalendar extends StatelessWidget {
     this.todayTappable = false,
     this.keyPrefix = 'free-day',
     this.markColor,
-    this.onMarkColor,
     this.hasBadge,
     super.key,
   });
@@ -53,11 +53,8 @@ class DayCalendar extends StatelessWidget {
   /// Each cell's key is `<keyPrefix>-<yyyy-MM-dd>`.
   final String keyPrefix;
 
-  /// A marked day's fill; null means the theme's primary (free days).
+  /// A marked day's colour; null means the theme's primary (free days).
   final Color? markColor;
-
-  /// Text on [markColor]; null means the theme's onPrimary.
-  final Color? onMarkColor;
 
   /// Whether a sync is in flight, which makes every day inert.
   final bool busy;
@@ -78,18 +75,9 @@ class DayCalendar extends StatelessWidget {
       a.year < b.year || (a.year == b.year && a.month < b.month);
 
   Widget _weekdayDot(BuildContext context, int index) {
-    final theme = Theme.of(context);
+    final colors = Theme.of(context).colorScheme;
     final isWeekend = index == 5 || index == 6;
-    return Container(
-      width: isWeekend ? 8 : 6,
-      height: isWeekend ? 8 : 6,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: isWeekend
-            ? theme.colorScheme.primary
-            : theme.colorScheme.onSurfaceVariant,
-      ),
-    );
+    return AppDot(color: isWeekend ? colors.primary : colors.onSurfaceVariant);
   }
 
   @override
@@ -150,14 +138,14 @@ class DayCalendar extends StatelessWidget {
           crossAxisSpacing: 4,
           children: [
             for (var i = 0; i < blanks; i++) const SizedBox.shrink(),
-            for (var day = 1; day <= total; day++) _cell(theme, day),
+            for (var day = 1; day <= total; day++) _cell(day),
           ],
         ),
       ],
     );
   }
 
-  Widget _cell(ThemeData theme, int day) {
+  Widget _cell(int day) {
     final date = DateTime(month.year, month.month, day);
     final open = date.isAfter(today) || (todayTappable && date == today);
     return DayCell(
@@ -167,8 +155,7 @@ class DayCalendar extends StatelessWidget {
       badge: hasBadge?.call(date) ?? false,
       isWorkday: isWorkday(date),
       isPast: !open,
-      markColor: markColor ?? theme.colorScheme.primary,
-      onMarkColor: onMarkColor ?? theme.colorScheme.onPrimary,
+      markColor: markColor,
       onTap: open && !busy ? () => onTapDay(date) : null,
     );
   }

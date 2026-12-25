@@ -222,7 +222,6 @@ class _SickDaysScreenState extends State<SickDaysScreen> {
                 todayTappable: true,
                 keyPrefix: 'sick-day',
                 markColor: DayMarkColors.sick,
-                onMarkColor: DayMarkColors.onSick,
                 onTapDay: (day) => unawaited(_onTapDay(day)),
                 onMonth: (month) => setState(() => _month = month),
                 // Back to January for this year's history; forward to the

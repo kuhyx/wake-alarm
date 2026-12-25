@@ -1,11 +1,5 @@
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
-
-Widget _dot(Color color) => Container(
-  key: const ValueKey<String>('day-badge'),
-  width: 6,
-  height: 6,
-  decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-);
 
 /// One day box: renders the state it is handed and reports taps.
 class DayCell extends StatelessWidget {
@@ -16,13 +10,12 @@ class DayCell extends StatelessWidget {
     required this.isWorkday,
     required this.isPast,
     required this.markColor,
-    required this.onMarkColor,
     required this.onTap,
     this.badge = false,
     super.key,
   });
 
-  /// Whether a small dot sits in the corner, in [onMarkColor].
+  /// Whether a small dot sits under the number.
   final bool badge;
 
   /// The day of the month, as shown in the box.
@@ -31,11 +24,8 @@ class DayCell extends StatelessWidget {
   /// Whether this date is marked in the pool.
   final bool isMarked;
 
-  /// A marked day's fill.
-  final Color markColor;
-
-  /// Text on [markColor].
-  final Color onMarkColor;
+  /// The colour of this kind of mark; null means the accent.
+  final Color? markColor;
 
   /// Whether this date is a weekly workday (Tue/Wed/Thu), shaded.
   final bool isWorkday;
@@ -49,41 +39,26 @@ class DayCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    // Past days keep their marker, faded: the record is history, not a
-    // choice still open.
-    final fade = isPast ? 0.38 : 1.0;
-    final background = isMarked
-        ? markColor.withValues(alpha: fade)
-        : isWorkday
-        ? colors.surfaceContainerHigh
-        : null;
-    final foreground = isMarked
-        ? onMarkColor
-        : colors.onSurface.withValues(alpha: fade);
-    // one-look: a calendar cell, its fill is content; AppCard has no colour.
-    return InkWell(
+    // A marked day still open is the picked one. A past one keeps its mark as
+    // a faded wash: the record is history, not a choice still open. A colour
+    // of its own (a sick day) is a wash too.
+    final picked = isMarked && markColor == null && !isPast;
+    return AppDayCell(
+      '$day',
       onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: background,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Text(
-              '$day',
-              style: TextStyle(
-                color: foreground,
-                fontWeight: isMarked ? FontWeight.w600 : FontWeight.normal,
-              ),
-            ),
-            if (badge) Positioned(top: 4, right: 4, child: _dot(foreground)),
-          ],
-        ),
-      ),
+      selected: picked,
+      muted: isPast,
+      color: isMarked
+          ? markColor ?? colors.primary
+          : isWorkday
+          ? colors.onSurfaceVariant
+          : null,
+      below: badge
+          ? AppDot(
+              key: const ValueKey<String>('day-badge'),
+              color: picked ? colors.onPrimary : colors.onSurface,
+            )
+          : null,
     );
   }
 }

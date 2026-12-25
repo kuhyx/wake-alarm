@@ -188,7 +188,7 @@ void main() {
     expect(find.text('SESSION'), findsOneWidget);
   });
 
-  testWidgets('the stop control is big and fits above the keyboard', (
+  testWidgets('the stop control is wide and fits above the keyboard', (
     tester,
   ) async {
     // Pixel 6a with the keyboard up: the field takes focus by itself.
@@ -205,7 +205,7 @@ void main() {
     await tapTag(tester, _tag2);
 
     final submit = find.byKey(const Key('ring-submit'));
-    expect(tester.getSize(submit), const Size(160, AppButtonSize.big));
+    expect(tester.getSize(submit), const Size(160, AppButtonSize.touch));
     expect(tester.takeException(), isNull);
   });
 
