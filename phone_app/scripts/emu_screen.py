@@ -10,8 +10,12 @@ from __future__ import annotations
 
 import struct
 import time
+from typing import TYPE_CHECKING
 
 from emu_adb import adb
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 KEY_ENTER = "66"
 KEY_DEL = "67"
@@ -70,7 +74,7 @@ def find_button_y(serial: str) -> tuple[int, int] | None:
     return (best.start + best.stop - 1) // 2, height
 
 
-def focus_field(serial: str) -> bool:
+def focus_field(serial: str, wait: float = 1.0) -> bool:
     """Taps the text field sitting above the submit button."""
     found = find_button_y(serial)
     if found is None:
@@ -79,7 +83,7 @@ def focus_field(serial: str) -> bool:
     width = raw_screen(serial)[0]
     field_y = int(y - height * FIELD_ABOVE_BUTTON)
     adb(serial, "shell", "input", "tap", str(width // 2), str(field_y))
-    time.sleep(1)
+    time.sleep(wait)
     return True
 
 
@@ -97,14 +101,29 @@ def tap_energy(serial: str, level: int) -> None:
     time.sleep(1)
 
 
-def type_and_submit(serial: str, text: str) -> None:
-    """Focuses the field, replaces its content with [text], presses Enter."""
-    if not focus_field(serial):
+def type_and_submit(
+    serial: str,
+    text: str,
+    *,
+    focus_wait: float = 1.0,
+    typed_wait: float = 0.5,
+    next_ready: Callable[[], bool] | None = None,
+) -> None:
+    """Focuses the field, replaces its content with [text], presses Enter.
+
+    Then waits 2 s, or with [next_ready] until it is true, at most 2.5 s.
+    """
+    if not focus_field(serial, focus_wait):
         msg = "no submit button on screen"
         raise SystemExit(msg)
     adb(serial, "shell", "input", "keycombination", *KEY_CTRL_A)
     adb(serial, "shell", "input", "keyevent", KEY_DEL)
     adb(serial, "shell", "input", "text", text)
-    time.sleep(0.5)
+    time.sleep(typed_wait)
     adb(serial, "shell", "input", "keyevent", KEY_ENTER)
-    time.sleep(2)
+    if next_ready is None:
+        time.sleep(2)
+        return
+    end = time.monotonic() + 2.5
+    while time.monotonic() < end and not next_ready():
+        time.sleep(0.1)

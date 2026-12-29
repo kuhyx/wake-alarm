@@ -25,6 +25,9 @@ readonly WORK="${TMPDIR:-/var/tmp}/wa-emu-walk"
 readonly APP="$WORK/phone_app"
 readonly APK="$APP/build/app/outputs/flutter-apk/app-release.apk"
 readonly GRADLE=android/app/build.gradle.kts
+# The probe build. Its args are the cache key: an APK built with other args is rebuilt.
+readonly -a BUILD=(build apk --release -t lib/main_session_probe.dart --dart-define=WAKE_SYNC_EMULATOR=http://10.0.2.2:9000)
+readonly BUILD_KEY="${BUILD[*]}"
 
 cleanup() { systemctl --user stop "$UNIT" 2>/dev/null || true; }
 trap cleanup EXIT
@@ -46,7 +49,7 @@ sync_copy() {
         cp "$WORK/gradle.new" "$APP/$GRADLE"
         changed+=gradle
     fi
-    [[ -z "$changed" && -f "$WORK/built" && -f "$APK" ]]
+    [[ -z "$changed" && "$(cat "$WORK/built" 2>/dev/null)" == "$BUILD_KEY" && -f "$APK" ]]
 }
 
 build_app() {
@@ -55,9 +58,9 @@ build_app() {
         return
     fi
     rm -f "$WORK/built"
-    (cd "$APP" && flutter build apk --release -t lib/main_session_probe.dart --dart-define=WAKE_SYNC_EMULATOR=http://10.0.2.2:9000) \
+    (cd "$APP" && flutter "${BUILD[@]}") \
         >"$WORK/build.log" 2>&1 || { tail -20 "$WORK/build.log" >&2; exit 1; }
-    touch "$WORK/built"
+    printf '%s\n' "$BUILD_KEY" >"$WORK/built"
 }
 
 # build-tools' own d8 is too old for a new android.jar; cmdline-tools has a current one.
@@ -80,16 +83,16 @@ start_emulator() {
     systemd-run --user --collect --quiet --unit="$UNIT" -p RuntimeMaxSec=1800 \
         --slice=todoimpl-side.slice --setenv=ANDROID_SDK_ROOT="$SDK" --setenv=ANDROID_HOME="$SDK" \
         "$SDK/emulator/emulator" -avd "$AVD" -read-only -port "$PORT" -no-window -no-audio \
-        -gpu swiftshader_indirect -no-snapshot -memory 2048
+        -gpu swiftshader_indirect -no-snapshot -no-boot-anim -memory 2048
 }
 
 wait_for_boot() {
     local _
-    for _ in $(seq 180); do
+    for _ in $(seq 360); do
         if [[ "$(on_device shell getprop sys.boot_completed 2>/dev/null)" == 1* ]]; then
             return
         fi
-        sleep 1
+        sleep 0.5
     done
     log "the emulator did not boot in 3 minutes"
     exit 1

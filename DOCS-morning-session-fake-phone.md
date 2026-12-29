@@ -5,7 +5,7 @@
 **You can test both walks, and you do not have to walk.** One command does it all:
 
 ```sh
-phone_app/scripts/emu_walk.sh            # you test the ring and all legs in 2.5 minutes
+phone_app/scripts/emu_walk.sh            # you test the ring and all legs in about 1.5 minutes
 phone_app/scripts/emu_walk.sh --legs 1   # you test the ring and the first leg
 ```
 
