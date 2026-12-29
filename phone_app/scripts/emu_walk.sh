@@ -55,7 +55,7 @@ build_app() {
         return
     fi
     rm -f "$WORK/built"
-    (cd "$APP" && flutter build apk --release -t lib/main_session_probe.dart) \
+    (cd "$APP" && flutter build apk --release -t lib/main_session_probe.dart --dart-define=WAKE_SYNC_EMULATOR=http://10.0.2.2:9000) \
         >"$WORK/build.log" 2>&1 || { tail -20 "$WORK/build.log" >&2; exit 1; }
     touch "$WORK/built"
 }
