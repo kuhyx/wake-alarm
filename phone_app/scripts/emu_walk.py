@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Walk the morning session's legs on an emulator, with nobody walking.
+"""Walk the ring's walk and the session's legs on an emulator, with nobody walking.
 
 ``emu_morning.py`` fakes the step count with a file, so it never runs the
 phone's own counting. Here ``emu_walk/VirtualWalker.java`` adds a virtual step
 detector to the emulator, and everything after it is real: SensorService,
-StepCounter.kt, the method channel and the walk button. Each leg gets 99 steps,
-which must not pass it, and then one more, which must.
+StepCounter.kt, the method channel, the ring's walk and the walk button. The ring
+gets 24 steps, which must not pass its walk, and then one more, which must. Each
+leg gets 99 and then one more.
 
 Run it through ``emu_walk.sh``, which builds, boots and cleans up.
 """
@@ -15,24 +16,20 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 import re
-import subprocess
 import sys
 import time
 from typing import TYPE_CHECKING
 
-from emu_adb import ADB, adb, adb_text
-from emu_morning import FILES, PACKAGE, dismiss, launch
+from emu_adb import adb, adb_text
+from emu_morning import FILES, PACKAGE, answer_all, dismiss, launch, write_file
 from emu_screen import tap_energy, type_and_submit
+from emu_walker import Walker
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-DEX = "/data/local/tmp/walker.dex"
-SHOT = "/data/local/tmp/walk.png"
-SHELL = "com.android.shell"
-MAC = "aa:bb:cc:dd:ee:01"
-PROFILE = "android.app.role.COMPANION_DEVICE_APP_STREAMING"
 NEEDED = 100
+RING_NEEDED = 25
 BUTTON_X = "540"
 # The button polls the count every 2 s: a leg still open after this stays open.
 SETTLE_SECONDS = 3
@@ -42,72 +39,12 @@ BUTTON_SECONDS = 20
 # The shower leg opens 8 minutes after the bathroom leg (showerMin).
 SHOWER_SECONDS = 8 * 60 + 1
 PASSED = "tag=backup:"
+QUESTION = "challenge kind="
 
 
-class Walker:
-    """The virtual step sensor and display, for as long as this object lives."""
-
-    def __init__(self, serial: str) -> None:
-        """Starts the helper and reads which display it made."""
-        self._serial = serial
-        shell = f"CLASSPATH={DEX} app_process / VirtualWalker {association(serial)}"
-        self._process = subprocess.Popen(
-            [ADB, "-s", serial, "shell", shell],
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-        )
-        self.display = self._read("DISPLAY ")
-
-    def _read(self, prefix: str) -> str:
-        """The rest of the next line that starts with [prefix]."""
-        for line in self._process.stdout or ():
-            if line.startswith(prefix):
-                return line.removeprefix(prefix).strip()
-        msg = f"the virtual walker ended before it said {prefix!r}; see logcat"
-        raise SystemExit(msg)
-
-    def do(self, word: str) -> int:
-        """Sends one command and waits until it is done."""
-        if self._process.stdin:
-            self._process.stdin.write(f"{word}\n")
-            self._process.stdin.flush()
-        return int(self._read(f"DONE {word} "))
-
-    def shot(self, folder: Path | None, name: str) -> None:
-        """Saves the walker's display as [name].png, when [folder] is given."""
-        if folder is None:
-            return
-        self.do("shot")
-        (folder / f"{name}.png").write_bytes(adb(self._serial, "exec-out", "cat", SHOT))
-
-    def close(self) -> None:
-        """Ends the helper, and with it the sensor and the display."""
-        if self._process.stdin:
-            self._process.stdin.close()
-        self._process.wait(timeout=20)
-
-
-def association(serial: str) -> str:
-    """The shell's companion association, which a virtual device needs."""
-    pattern = rf"mId=(\d+), mUserId=0, mPackageName='{SHELL}'"
-    companion = ("shell", "cmd", "companiondevice", "associate", "0")
-    for _ in range(2):
-        found = re.search(
-            pattern, adb_text(serial, "shell", "dumpsys", "companiondevice")
-        )
-        if found:
-            return found[1]
-        adb(serial, *companion, SHELL, MAC, PROFILE, "true")
-        time.sleep(1)
-    msg = "the emulator refused the companion association"
-    raise SystemExit(msg)
-
-
-def passed_legs(serial: str) -> int:
-    """How many legs a walk has passed, from the app's own log."""
-    return adb_text(serial, "logcat", "-d", "-s", "flutter").count(PASSED)
+def logged(serial: str, words: str) -> int:
+    """How many times the app has logged [words]."""
+    return adb_text(serial, "logcat", "-d", "-s", "flutter").count(words)
 
 
 def wait_for(what: str, seconds: float, ready: Callable[[], bool]) -> None:
@@ -119,6 +56,12 @@ def wait_for(what: str, seconds: float, ready: Callable[[], bool]) -> None:
         time.sleep(1)
     msg = f"FAILED: no {what} after {seconds:.0f} s"
     raise SystemExit(msg)
+
+
+def report(walk: str, needed: int) -> None:
+    """Says that [walk] passed on [needed] steps and not before."""
+    sys.stdout.write(f"{walk}: open at {needed - 1} steps, passed at {needed}\n")
+    sys.stdout.flush()
 
 
 def reach_first_leg(serial: str) -> None:
@@ -151,6 +94,48 @@ def move_app(serial: str, display: str) -> None:
     time.sleep(3)
 
 
+def show_tag(serial: str, tag: str) -> None:
+    """Shows the app [tag] and waits until it has read it."""
+    line = f"FileDrivenScheduler: tag {tag}"
+    before = logged(serial, line)
+    write_file(serial, "tag", tag)
+    wait_for(f"read of tag {tag}", PASS_SECONDS, lambda: logged(serial, line) > before)
+
+
+def walk_ring(serial: str, walker: Walker, shots: Path | None) -> None:
+    """Rings again and does the ring's own walk, between its two tags.
+
+    The first ring opens before the app is on the walker's display, so its count
+    has no sensor; this one starts there. The ring asks its first question once
+    the walk has passed and tag 2 is read, so a question tells that it passed.
+    """
+    before = logged(serial, QUESTION)
+    # As root: the receiver is not exported. `adb root` would end the walker.
+    ring = f"am broadcast -n {PACKAGE}/.AlarmReceiver --es reason rering"
+    adb(serial, "shell", f"su 0 {ring}")
+    wait_for("re-ring", RING_SECONDS, lambda: logged(serial, "re-ring: ") > 0)
+    time.sleep(5)
+    show_tag(serial, "ring1")
+    walker.do(str(RING_NEEDED - 1))
+    time.sleep(SETTLE_SECONDS)
+    show_tag(serial, "ring2")
+    time.sleep(1)
+    walker.shot(shots, f"ring-{RING_NEEDED - 1}")
+    if logged(serial, QUESTION) != before:
+        msg = f"FAILED: the ring's walk passed on fewer than {RING_NEEDED} steps"
+        raise SystemExit(msg)
+    walker.do("1")
+    time.sleep(SETTLE_SECONDS)
+    show_tag(serial, "ring2")
+    wait_for("question", PASS_SECONDS, lambda: logged(serial, QUESTION) > before)
+    walker.shot(shots, f"ring-{RING_NEEDED}")
+    report("ring", RING_NEEDED)
+    # The answers are typed on the emulator's own screen.
+    move_app(serial, "0")
+    answer_all(serial, None)
+    move_app(serial, walker.display)
+
+
 def skip_shower(serial: str) -> None:
     """Moves the emulator's clock past the shower, which the app times by it."""
     adb(serial, "shell", "settings", "put", "global", "auto_time", "0")
@@ -167,18 +152,17 @@ def walk_leg(serial: str, walker: Walker, leg: int, shots: Path | None) -> None:
     walker.do(str(NEEDED - 1))
     time.sleep(SETTLE_SECONDS)
     walker.shot(shots, f"leg{leg}-{NEEDED - 1}")
-    if passed_legs(serial) != leg - 1:
+    if logged(serial, PASSED) != leg - 1:
         msg = f"FAILED: leg {leg} passed on fewer than {NEEDED} steps"
         raise SystemExit(msg)
     walker.do("1")
     wait_for(
         f"pass of leg {leg} on {NEEDED} steps",
         PASS_SECONDS,
-        lambda: passed_legs(serial) == leg,
+        lambda: logged(serial, PASSED) == leg,
     )
     walker.shot(shots, f"leg{leg}-{NEEDED}")
-    sys.stdout.write(f"leg {leg}: open at {NEEDED - 1} steps, passed at {NEEDED}\n")
-    sys.stdout.flush()
+    report(f"leg {leg}", NEEDED)
 
 
 def main(argv: list[str]) -> int:
@@ -194,6 +178,7 @@ def main(argv: list[str]) -> int:
     walker = Walker(args.serial)
     try:
         move_app(args.serial, walker.display)
+        walk_ring(args.serial, walker, args.shots)
         for leg in range(1, args.legs + 1):
             walk_leg(args.serial, walker, leg, args.shots)
             if leg == 1:

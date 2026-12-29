@@ -106,6 +106,11 @@ def dismiss(serial: str, log: Path | None) -> None:
     time.sleep(4)
     write_file(serial, "tag", "ring2")
     time.sleep(3)
+    answer_all(serial, log)
+
+
+def answer_all(serial: str, log: Path | None) -> None:
+    """Answers the ring's questions until the session starts."""
     for _ in range(8):
         answer = last_answer(serial, log)
         if answer is None:

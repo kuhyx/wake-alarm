@@ -1,10 +1,10 @@
 #!/bin/bash
-# Test the walk button end to end with nobody walking.
+# Test the ring's walk and the walk button end to end with nobody walking.
 #
 # Builds the probe app from a copy of the working tree, boots a throwaway
-# emulator, gives it a virtual step sensor and walks the session's legs through
-# the app's real step counter (emu_walk.py says what is checked). The build runs
-# beside the boot, and is skipped when the app has not changed since last time.
+# emulator, gives it a virtual step sensor and walks the ring and the session's
+# legs through the app's real step counter (emu_walk.py says what is checked). The
+# build runs beside the boot, and is skipped when the app has not changed.
 #
 # Usage: emu_walk.sh [--legs 1-4] [--shots DIR]   (default: all four legs)
 #   WAKE_AVD   the emulator to boot (default pixel6a_api36; needs API 35+)
