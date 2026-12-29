@@ -1,7 +1,9 @@
 import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:wake_alarm_sync/screens/desk_tag_button.dart';
 import 'package:wake_alarm_sync/screens/energy_picker.dart';
 import 'package:wake_alarm_sync/screens/session_checklist.dart';
+import 'package:wake_alarm_sync/services/desk_tag_swap.dart';
 import 'package:wake_alarm_sync/services/morning_session.dart';
 import 'package:wake_alarm_sync/ui/cues.dart';
 
@@ -21,6 +23,7 @@ class SessionBody extends StatelessWidget {
     required this.energy,
     required this.onSelectEnergy,
     required this.onSubmitWeight,
+    required this.deskSwap,
     super.key,
   });
 
@@ -44,6 +47,9 @@ class SessionBody extends StatelessWidget {
 
   /// Called when the user submits a weight.
   final VoidCallback onSubmitWeight;
+
+  /// The way out when the desk tag is broken.
+  final DeskTagSwap deskSwap;
 
   /// Whether the weigh-in field is live: first leg, nothing typed yet.
   bool get _awaitingWeight =>
@@ -110,6 +116,7 @@ class SessionBody extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               Center(child: StatusCue(semanticLabel: status)),
+              if (leg == SessionLeg.atDesk) DeskTagButton(swap: deskSwap),
             ],
           ),
         ),

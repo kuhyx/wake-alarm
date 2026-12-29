@@ -72,6 +72,10 @@ the first leg by itself — there is nothing to walk to.
 - **One re-ring per leg.** After a deadline re-ring is dismissed the leg is
   in `deadlineRung`; 5 min after its deadline (`bypassGrace`) it passes as
   `LegPass.bypassed` — the dead-tag hatch, paid for with one full ring.
+- **You can swap a torn desk tag** (`desk_tag_swap.dart`, 2026-12-29).
+  The desk leg shows a swap button.
+  You tap the button, and then you tap a new tag.
+  The app saves the new tag and ends the leg.
 - **Three re-rings per morning** (`maxReRings`). A window missed with none
   left ends the session as `failed`, silently. This is the agreed cap and the
   known weakness: three rings of misery buy silence.

@@ -5,7 +5,9 @@ import 'package:wake_alarm_sync/main.dart';
 import 'package:wake_alarm_sync/screens/session_body.dart';
 import 'package:wake_alarm_sync/screens/session_checkin.dart';
 import 'package:wake_alarm_sync/services/alarm_scheduler.dart';
+import 'package:wake_alarm_sync/services/desk_tag_swap.dart';
 import 'package:wake_alarm_sync/services/morning_session.dart';
+import 'package:wake_alarm_sync/services/session_log.dart';
 import 'package:wake_alarm_sync/services/session_notice.dart';
 import 'package:wake_alarm_sync/services/session_publisher.dart';
 import 'package:wake_alarm_sync/services/session_rules.dart';
@@ -15,18 +17,13 @@ import 'package:wake_alarm_sync/services/session_tag_settings.dart';
 /// How often the clocks advance and the countdown redraws.
 const Duration kSessionTick = Duration(seconds: 1);
 
-/// Logs to logcat in release too: `developer.log` is invisible there, and a
-/// morning that went wrong on the phone is only ever debugged from logcat.
-void sessionLog(String message) => debugPrint('WakeAlarmSession: $message');
-
 /// The silent half hour after the ring: weigh in, shower, dress, sit down.
 ///
 /// Shown in `AlarmActivity` in place of the ring screen, so NFC reader mode
 /// and the kept-on screen carry over. Nothing here rings by itself; the
 /// deadlines are AlarmManager alarms armed through [pointNativeAtLeg] and
 /// this widget merely keeps them, and the ongoing notification, pointed at
-/// the live leg. Leaving the app is allowed (a podcast before the shower):
-/// the launcher and the notification both come back here.
+/// the live leg. Leaving is allowed: launcher and notification return here.
 class SessionScreen extends StatefulWidget {
   /// Creates the screen; every dependency is injectable for tests.
   const SessionScreen({
@@ -62,6 +59,7 @@ class _SessionScreenState extends State<SessionScreen> {
       widget.publish ?? SessionPublisher().publish;
 
   final SessionCheckIn _checkIn = SessionCheckIn();
+  final DeskTagSwap _deskSwap = DeskTagSwap();
   MorningSession? _session;
   SessionTagSettings _tags = const SessionTagSettings();
   Timer? _timer;
@@ -132,6 +130,7 @@ class _SessionScreenState extends State<SessionScreen> {
   Future<void> _onTag(String tagId) async {
     final session = _session;
     if (session == null) return;
+    _tags = await _deskSwap.apply(_tags, tagId);
     final slot = _tags.slotOf(tagId);
     final detail = slot == null ? 'Unknown tag' : session.onTag(slot, _now());
     sessionLog('tag=$tagId slot=$slot: $detail');
@@ -245,6 +244,7 @@ class _SessionScreenState extends State<SessionScreen> {
       energy: _checkIn.energy,
       onSelectEnergy: (level) => setState(() => _checkIn.energy = level),
       onSubmitWeight: () => unawaited(_submitCheckIn()),
+      deskSwap: _deskSwap,
     );
   }
 }
