@@ -4,6 +4,8 @@ import 'package:wake_alarm_sync/screens/code_scan_button.dart';
 import 'package:wake_alarm_sync/screens/desk_tag_button.dart';
 import 'package:wake_alarm_sync/screens/energy_picker.dart';
 import 'package:wake_alarm_sync/screens/session_checklist.dart';
+import 'package:wake_alarm_sync/screens/walk_button.dart';
+import 'package:wake_alarm_sync/services/alarm_scheduler.dart';
 import 'package:wake_alarm_sync/services/morning_session.dart';
 import 'package:wake_alarm_sync/services/session_tag_input.dart';
 import 'package:wake_alarm_sync/ui/cues.dart';
@@ -26,6 +28,8 @@ class SessionBody extends StatelessWidget {
     required this.onSubmitWeight,
     required this.input,
     required this.onCode,
+    required this.scheduler,
+    required this.onStep,
     super.key,
   });
 
@@ -55,6 +59,12 @@ class SessionBody extends StatelessWidget {
 
   /// Called with the id of a registered backup barcode the camera read.
   final ValueChanged<String> onCode;
+
+  /// Reads the step counter for the walk that needs no tag.
+  final AlarmScheduler scheduler;
+
+  /// Called while that walk goes on.
+  final VoidCallback onStep;
 
   /// Whether the weigh-in field is live: first leg, nothing typed yet.
   bool get _awaitingWeight =>
@@ -123,12 +133,25 @@ class SessionBody extends StatelessWidget {
               Center(child: StatusCue(semanticLabel: status)),
               if (leg != null && !_awaitingWeight && input.tags.hasCodes)
                 CodeScanButton(tags: input.tags, onCode: onCode),
+              if (leg != null && !_awaitingWeight && !_tooEarly(leg))
+                WalkButton(
+                  key: ValueKey<String>('walk-${leg.name}'),
+                  scheduler: scheduler,
+                  onStep: onStep,
+                  onWalked: () => onCode('backup:${leg.slot.name}'),
+                ),
               if (leg == SessionLeg.atDesk) DeskTagButton(input: input),
             ],
           ),
         ),
       ),
     );
+  }
+
+  /// Whether the shower's floor still refuses every tag, and so a walk too.
+  bool _tooEarly(SessionLeg leg) {
+    final soonest = session.earliest(leg);
+    return soonest != null && now.isBefore(soonest);
   }
 
   String _deadlineWords(SessionLeg leg) {

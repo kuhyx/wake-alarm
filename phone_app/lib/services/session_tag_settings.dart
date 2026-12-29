@@ -78,7 +78,7 @@ class SessionTagSettings {
   SessionTagSlot? slotOf(String tagId) {
     for (final slot in SessionTagSlot.values) {
       if (tagAt(slot) == tagId || codeAt(slot) == tagId) return slot;
-      // The PC stands in for a dead tag (`PcTap.kt`).
+      // The PC (`PcTap.kt`) or a walk (`WalkButton`) stands in for a tag.
       if (tagId == 'backup:${slot.name}') return slot;
     }
     return null;

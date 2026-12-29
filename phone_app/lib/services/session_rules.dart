@@ -83,6 +83,14 @@ extension SessionRules on MorningSession {
         '${confirmWindow.inMinutes} min';
   }
 
+  /// Restarts the time the pending weight stays valid.
+  ///
+  /// A walk in place of the tag can outlast that window, and a weight that
+  /// expired mid-walk would throw the walk away with it.
+  void keepWeight(DateTime now) {
+    if (pendingWeightKg != null) pendingWeightAt = now;
+  }
+
   /// Applies a tag tap for [slot]; only the live leg's room advances.
   String onTag(SessionTagSlot slot, DateTime now) {
     final leg = currentLeg;

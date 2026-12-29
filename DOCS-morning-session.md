@@ -88,8 +88,23 @@ replaces the whole Flutter engine and resumes from the store.
 ## You can pass a leg when its tag is dead
 
 You tore the desk tag on 2026-12-29.
-You can now pass a leg in three more ways.
+You can now pass a leg in four more ways.
 
+- **You can walk 100 steps** (`walk_button.dart`).
+  You need just the phone.
+  You need no tag, no code, no NFC, no network and no PC.
+  You tap the walk button on the leg.
+  Then you take the phone on a walk.
+  The button shows the count, and the leg ends at 100.
+  Each leg needs a new walk.
+  The ring wants 100 steps too when it skips the tags.
+  You can cheat this: you can shake the phone.
+  You type your weight before the first walk.
+  The app keeps that weight while you walk.
+  If you stop for 2 minutes, you must type it again.
+  The app needs the right to count steps.
+  If the phone counts no steps, the app skips the leg.
+  Before that, you get one more ring and 5 more minutes.
 - **You can scan a backup code** (`code_scan_button.dart`, `code_camera.dart`).
   You pick a thing that has a bar code or a QR code.
   You must keep the thing in its room.
@@ -109,7 +124,7 @@ You can now pass a leg in three more ways.
   The PC needs `adb` to reach the phone.
   Android drops the command if an app sends it.
 
-`session_tag_input.dart` takes all three like a real tag.
+`session_tag_input.dart` takes all four like a real tag.
 So you still do the legs in turn.
 The shower leg still takes 8 minutes or more.
 The app keeps the codes in the tag list, after the three tags.

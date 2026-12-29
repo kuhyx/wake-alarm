@@ -241,6 +241,8 @@ class _SessionScreenState extends State<SessionScreen> {
       onSubmitWeight: () => unawaited(_submitCheckIn()),
       input: _input,
       onCode: (id) => unawaited(_onTag(id)),
+      scheduler: _scheduler,
+      onStep: () => session.keepWeight(_now()),
     );
   }
 }
