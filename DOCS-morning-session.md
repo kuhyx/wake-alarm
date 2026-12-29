@@ -236,15 +236,7 @@ produced an APK that ran `main.dart` instead; `flutter run -t` did not.
 The phone remains the only test of the AlarmManager deadline with the
 screen off and the app swiped away.
 
-**You can test the camera on a fake phone.** The probe saves `desk` as the desk code.
-You show the fake phone a QR code of that word:
-
-```sh
-qrencode -o /tmp/qr.png -s 24 desk
-emulator -avd pixel6a_api36 -read-only -camera-back virtualscene \
-  -virtualscene-poster table=/tmp/qr.png
-adb emu automation play $ANDROID_HOME/emulator/resources/macros/Walk_to_image_room
-```
+`DOCS-morning-session-fake-phone.md` shows how you test the walk button and the camera.
 
 A clean-tree `flutter build apk --debug -t lib/main_session_probe.dart`
 held a build slot for 62 s (board build, load ~18). Measured back to back

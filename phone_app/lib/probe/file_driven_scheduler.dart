@@ -16,6 +16,7 @@ import 'package:wake_alarm_sync/services/alarm_scheduler.dart';
 ///
 /// - `files/tag`     — a tag id; consumed once, delivered to the NFC listener
 /// - `files/steps`   — the step count the ring's walk stage reads
+///   (without the file: the real counter, for `scripts/emu_walk`)
 ///
 /// under `/sdcard/Android/data/<package>/files/`. Probe-only: `lib/main.dart`
 /// never constructs it.
@@ -69,5 +70,6 @@ class FileDrivenScheduler extends AlarmScheduler {
 
   @override
   Future<int> stepsSinceRingStart() async =>
-      int.tryParse(await _read('steps') ?? '') ?? -1;
+      int.tryParse(await _read('steps') ?? '') ??
+      await super.stepsSinceRingStart();
 }
