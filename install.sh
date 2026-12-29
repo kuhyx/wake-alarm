@@ -162,7 +162,7 @@ echo "  Trigger timer enabled and started (ticks once a minute)."
 systemctl --user enable --now wake-alarm-session.timer
 echo "  Session timer enabled (07:00-11:00, every 2 min)."
 systemctl --user enable --now wake-alarm-strip.path
-echo "  Strip path enabled (corner reminder while the morning is in progress)."
+echo "  Strip path enabled (status-bar reminder while the morning is in progress)."
 for unit in "${V2_UNITS[@]}"; do
     systemctl --user enable --now "$unit.timer"
 done

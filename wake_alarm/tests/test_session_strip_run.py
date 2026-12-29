@@ -11,7 +11,7 @@ from unittest.mock import patch
 from gatelock.corner_strip import StripContent
 import pytest
 
-from wake_alarm import _session_strip
+from wake_alarm import _session_strip, _strip_refresh
 from wake_alarm.tests.test_strip_support import (
     NOW,
     Display,
@@ -28,11 +28,11 @@ class TestRefresher:
     @pytest.fixture
     def procs(self) -> Procs:
         fake = Procs()
-        with patch("wake_alarm._session_strip._popen", fake):
+        with patch("wake_alarm._strip_refresh._popen", fake):
             yield fake
 
     def test_first_refresh_is_thirty_seconds_in(self, procs: Procs) -> None:
-        refresher = _session_strip.Refresher(start=100.0)
+        refresher = _strip_refresh.Refresher(start=100.0)
         refresher.tick(129.0)
         assert procs.started == []
         refresher.tick(130.0)
@@ -41,7 +41,7 @@ class TestRefresher:
         ]
 
     def test_one_start_per_interval(self, procs: Procs) -> None:
-        refresher = _session_strip.Refresher(start=0.0)
+        refresher = _strip_refresh.Refresher(start=0.0)
         for second in range(30, 60):
             refresher.tick(float(second))
             procs.procs[-1].poll.return_value = 0
@@ -50,7 +50,7 @@ class TestRefresher:
         assert len(procs.started) == 2
 
     def test_no_second_spawn_while_the_first_runs(self, procs: Procs) -> None:
-        refresher = _session_strip.Refresher(start=0.0)
+        refresher = _strip_refresh.Refresher(start=0.0)
         refresher.tick(30.0)
         refresher.tick(60.0)
         refresher.tick(95.0)
@@ -62,7 +62,7 @@ class TestRefresher:
     def test_failed_exit_warns(
         self, procs: Procs, caplog: pytest.LogCaptureFixture
     ) -> None:
-        refresher = _session_strip.Refresher(start=0.0)
+        refresher = _strip_refresh.Refresher(start=0.0)
         refresher.tick(30.0)
         procs.procs[0].poll.return_value = 5
         with caplog.at_level(logging.WARNING):
@@ -73,7 +73,7 @@ class TestRefresher:
         self, procs: Procs, caplog: pytest.LogCaptureFixture
     ) -> None:
         procs.error = FileNotFoundError("systemctl")
-        refresher = _session_strip.Refresher(start=0.0)
+        refresher = _strip_refresh.Refresher(start=0.0)
         with caplog.at_level(logging.WARNING):
             refresher.tick(30.0)
             refresher.tick(31.0)
@@ -89,7 +89,7 @@ def display(monkeypatch: pytest.MonkeyPatch) -> Generator[Display]:
     fake = Display()
     monkeypatch.setattr("wake_alarm._session_strip._local_now", lambda: NOW)
     monkeypatch.setattr("wake_alarm._session_strip._monotonic", lambda: 0.0)
-    monkeypatch.setattr("wake_alarm._session_strip._popen", Procs())
+    monkeypatch.setattr("wake_alarm._strip_refresh._popen", Procs())
     with ExitStack() as stack:
         for item in fake.patches():
             stack.enter_context(item)
@@ -164,7 +164,7 @@ class TestMain:
     ) -> None:
         procs = Procs()
         clock = {"t": 0.0}
-        monkeypatch.setattr("wake_alarm._session_strip._popen", procs)
+        monkeypatch.setattr("wake_alarm._strip_refresh._popen", procs)
         monkeypatch.setattr("wake_alarm._session_strip._monotonic", lambda: clock["t"])
         write(signed())
 

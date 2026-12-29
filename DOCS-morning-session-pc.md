@@ -99,6 +99,27 @@ Names and labels live in `_session_legs.py` and are pinned to the phone's
 `SessionLeg` by `wake_alarm/tests/fixtures/session_legs.json`, asserted by a
 Python and a Dart test.
 
+## The `i3` bar shows the dots
+
+The bar shows one dot per step and the time the locks come back.
+You see a line like `● ◉ ○ ○ ◷ 08:48`.
+You did the steps with a full dot.
+The dot in a ring marks the next step.
+A box at the top right showed this until 2026-12-29.
+But the box hid text and buttons.
+
+- `wake-alarm-strip.service` runs `_session_strip.py`.
+- `_session_strip.py` checks the sign, the date, `outcome` and `exempt_until`.
+- `_session_bar.py` writes the text to `$XDG_RUNTIME_DIR/wake-alarm-strip/bar`.
+- Then it sends `RTMIN+13` to `i3blocks`.
+- `testsAndMisc` keeps the block in `linux_configuration/i3blocks/morning_session.sh`.
+- When the session ends, `_session_strip.py` drops the file and the bar hides the block.
+- If the job dies, `RuntimeDirectory=` drops the file.
+- If no `i3blocks` runs, the box shows the dots.
+- If `~/.config/i3blocks` lacks `morning_session.sh`, the box shows the dots too.
+- `i3blocks` reads its list of blocks once, at the start.
+- If you add the block, you must run `i3-msg restart`.
+
 ## Known limits (v1, deliberate)
 
 - A lock already on screen is not lifted by a later publish: a session

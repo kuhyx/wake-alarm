@@ -39,7 +39,7 @@ import freedays
 import pytest
 import sickdays
 
-from wake_alarm import _session_strip
+from wake_alarm.tests.strip_guard import strip_patches
 
 if TYPE_CHECKING:
     from collections.abc import Generator
@@ -168,19 +168,11 @@ def _hermetic(tmp_path: Path) -> Generator[None]:
             "wake_alarm._session.MORNING_SESSION_FILE",
             tmp_path / "morning_session.json",
         ),
-        # The strip imported the path by value too; its tick re-reads it every
-        # second, its refresh spawns systemctl, and its warn-once memory must
-        # not leak from one test into the next.
-        patch(
-            "wake_alarm._session_strip.MORNING_SESSION_FILE",
-            tmp_path / "morning_session.json",
-        ),
-        patch("wake_alarm._session_strip._popen", _no_process),
+        *strip_patches(tmp_path, _no_process),
         # The silent monitor probe sudo-starts a root unit: never from a test
         # unless that test patches its own done file and process seam.
         patch("wake_alarm._ring_probe._ok", _no_process),
         patch("wake_alarm._ring_probe.PROBE_DONE_FILE", _probe_done(tmp_path)),
-        patch("wake_alarm._session_strip._once", _session_strip._Once()),
         patch(
             "wake_alarm._workday_penalty.WORKDAY_PENALTY_FILE",
             tmp_path / "workday_penalty.json",

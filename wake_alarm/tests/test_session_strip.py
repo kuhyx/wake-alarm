@@ -11,7 +11,7 @@ from unittest.mock import patch
 from gatelock.corner_strip import StripContent
 import pytest
 
-from wake_alarm import _session_strip
+from wake_alarm import _session_strip, _strip_refresh
 from wake_alarm._session_legs import LEGS
 from wake_alarm.tests.test_strip_support import NOW, signed
 
@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 # conftest replaces _popen for every test; the real one is captured at import.
-REAL_POPEN = _session_strip._popen
+REAL_POPEN = _strip_refresh._popen
 
 _STEP_LABELS = [label for _, label in LEGS]
 
@@ -137,7 +137,7 @@ class TestHelpers:
         assert root is tk_root.return_value
 
     def test_popen_runs_the_command(self) -> None:
-        with patch("wake_alarm._session_strip.subprocess.Popen") as popen:
+        with patch("wake_alarm._strip_refresh.subprocess.Popen") as popen:
             REAL_POPEN(["true"])
         popen.assert_called_once_with(["true"])
 

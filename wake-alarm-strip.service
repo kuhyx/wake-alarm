@@ -1,5 +1,5 @@
 [Unit]
-Description=Wake Alarm morning-session strip (top-right corner reminder)
+Description=Wake Alarm morning-session reminder (status-bar block, or a corner strip without a bar)
 Documentation=https://github.com/kuhyx/wake-alarm
 
 [Service]
@@ -8,7 +8,10 @@ Type=simple
 # the session's own X server, no env fallbacks invented here.
 Environment=DISPLAY=:0
 Environment=XAUTHORITY=%h/.Xauthority
+# Holds the text of the i3 bar's morning_session block. systemd removes the
+# folder when the service stops, however it stops, and that hides the block.
+RuntimeDirectory=wake-alarm-strip
 # Exits 0 by itself when the morning session is not in progress (the normal
 # case for most path triggers) and again the moment it ends. Exit 1 means no
-# display or no live output; the next file rewrite tries again.
+# status bar and no display or live output; the next file rewrite tries again.
 ExecStart=/usr/bin/python -m wake_alarm._session_strip
