@@ -43,6 +43,8 @@ class FileDrivenScheduler extends AlarmScheduler {
 
   @override
   void onNfcTag(void Function(String tagId) onTag) {
+    // The PC's words (`PcTap.kt`) still come over the real channel.
+    super.onNfcTag(onTag);
     _onTag = onTag;
     _timer ??= Timer.periodic(_poll, (_) => unawaited(_deliverTag()));
   }
@@ -50,6 +52,7 @@ class FileDrivenScheduler extends AlarmScheduler {
   /// Stops this instance's polling; another instance's listener is its own.
   @override
   void clearNfcListener() {
+    super.clearNfcListener();
     _onTag = null;
     _timer?.cancel();
     _timer = null;

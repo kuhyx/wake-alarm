@@ -43,6 +43,18 @@ void main() {
       expect(s.outcome, SessionOutcome.completed);
       expect(s.weightKg, 70);
     });
+
+    test('a backup code keeps its leg when NFC is off', () {
+      final s = fresh(
+        tags: const SessionTagSettings(
+          tagIds: <String>['bath', 'ward', 'desk', '', '', 'code:D'],
+        ),
+        nfc: false,
+      );
+      expect(s.bathroomTagRequired, isFalse);
+      expect(s.passedHow[SessionLeg.dressed], LegPass.skipped);
+      expect(s.passedHow.containsKey(SessionLeg.atDesk), isFalse);
+    });
   });
 
   group('weigh-in', () {

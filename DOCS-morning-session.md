@@ -29,13 +29,15 @@ weigh in  ->  bathroom tag (≤ 2 min later)  ->  shower  ->  bathroom tag again
 shower tag forgotten, re-rung while dressing). The weigh-in never catches
 up, and the shower's 8-minute floor still applies.
 
-Legs latch like the ring's stages. A leg whose tag is not registered is
-**skipped at start** (`LegPass.skipped`), so the feature is usable before it
-is configured: with no session tags at all it is a weigh-in and nothing
-else. Away from home (`RingSkip.away`) there is no session. Then the
-ring screen closes only once its push of `dismissed` has ended (at most 15 s):
-closing kills the engine, and until 2026-12-23 the PC never read an away
-morning's `dismissed`.
+When you end a leg, the app keeps it.
+The app skips a leg that has no tag and no backup code (`LegPass.skipped`).
+So you can use the app before you set up the tags.
+With no tags at all, you just type your weight.
+You get no session on a day with `RingSkip.away`.
+On that day the ring screen first sends `dismissed` to the PC.
+It waits 15 seconds at most, and then it shuts.
+If it shuts too soon, it stops the push.
+The PC missed `dismissed` that way until 2026-12-23.
 
 **Weight and energy.** The weight is typed, 30–250 kg; more than 3 kg from
 the last confirmed value must be typed twice (`weight_entry.dart`). The
@@ -72,10 +74,7 @@ the first leg by itself — there is nothing to walk to.
 - **One re-ring per leg.** After a deadline re-ring is dismissed the leg is
   in `deadlineRung`; 5 min after its deadline (`bypassGrace`) it passes as
   `LegPass.bypassed` — the dead-tag hatch, paid for with one full ring.
-- **You can swap a torn desk tag** (`desk_tag_swap.dart`, 2026-12-29).
-  The desk leg shows a swap button.
-  You tap the button, and then you tap a new tag.
-  The app saves the new tag and ends the leg.
+- **You have three more ways to pass a dead tag.** You find them below.
 - **Three re-rings per morning** (`maxReRings`). A window missed with none
   left ends the session as `failed`, silently. This is the agreed cap and the
   known weakness: three rings of misery buy silence.
@@ -85,6 +84,35 @@ the first leg by itself — there is nothing to walk to.
 Everything is **persisted after every change** (`session_store.dart`,
 `session.current`) and driven by wall-clock instants, because a re-ring
 replaces the whole Flutter engine and resumes from the store.
+
+## You can pass a leg when its tag is dead
+
+You tore the desk tag on 2026-12-29.
+You can now pass a leg in three more ways.
+
+- **You can scan a backup code** (`code_scan_button.dart`, `code_camera.dart`).
+  You pick a thing that has a bar code or a QR code.
+  You must keep the thing in its room.
+  You save one code per room in the app, below the tag.
+  Each leg then shows a camera button.
+  The app takes the code as the tag.
+  You need no NFC and no network.
+  If you save a code, you must do its leg with NFC off too.
+  You can cheat this: the app takes a shot of the code too.
+- **You can swap the desk tag.** The desk leg shows a swap button.
+  You tap the button, and then you tap a new tag.
+  The app saves the new tag and ends the leg.
+- **You can use the PC** (`scripts/phone_session_tap.sh`, `PcTap.kt`).
+  `phone_session_tap.sh desk` ends the desk leg.
+  `phone_session_tap.sh desk 043edfb3` makes that tag the desk tag.
+  You can name each of the three rooms.
+  The PC needs `adb` to reach the phone.
+  Android drops the command if an app sends it.
+
+`session_tag_input.dart` takes all three like a real tag.
+So you still do the legs in turn.
+The shower leg still takes 8 minutes or more.
+The app keeps the codes in the tag list, after the three tags.
 
 ## Leaving the app, and coming back
 
@@ -192,6 +220,16 @@ leg and during a ring. `flutter build apk --debug --target`
 produced an APK that ran `main.dart` instead; `flutter run -t` did not.
 The phone remains the only test of the AlarmManager deadline with the
 screen off and the app swiped away.
+
+**You can test the camera on a fake phone.** The probe saves `desk` as the desk code.
+You show the fake phone a QR code of that word:
+
+```sh
+qrencode -o /tmp/qr.png -s 24 desk
+emulator -avd pixel6a_api36 -read-only -camera-back virtualscene \
+  -virtualscene-poster table=/tmp/qr.png
+adb emu automation play $ANDROID_HOME/emulator/resources/macros/Walk_to_image_room
+```
 
 A clean-tree `flutter build apk --debug -t lib/main_session_probe.dart`
 held a build slot for 62 s (board build, load ~18). Measured back to back

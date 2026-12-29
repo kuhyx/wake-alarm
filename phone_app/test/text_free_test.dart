@@ -18,6 +18,7 @@ import 'package:wake_alarm_sync/services/session_rules.dart';
 import 'package:wake_alarm_sync/services/session_store.dart';
 import 'package:wake_alarm_sync/services/session_tag_settings.dart';
 
+import 'fake_code_camera.dart';
 import 'fake_enforcement_channel.dart';
 import 'text_free_support.dart';
 
@@ -102,6 +103,23 @@ void main() {
       await tester.pump();
       await tester.pump();
       expectNoWords(tester, 'SessionTagsScreen');
+    });
+
+    testWidgets('SessionTagsScreen has no words with a camera on', (
+      tester,
+    ) async {
+      phoneView(tester);
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      FakeCodeCamera().install();
+      await SessionTagSettings.saveCodeAt(SessionTagSlot.desk, 'code:words');
+      await tester.pumpWidget(const MaterialApp(home: SessionTagsScreen()));
+      await tester.pump();
+      await tester.tap(
+        find.byKey(const ValueKey<String>('scan-code-bathroom')),
+      );
+      await tester.pump();
+      await tester.pump();
+      expectNoWords(tester, 'SessionTagsScreen-camera');
     });
 
     testWidgets('HomeLocationScreen has no words on screen', (tester) async {

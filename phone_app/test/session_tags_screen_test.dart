@@ -8,6 +8,8 @@ import 'package:wake_alarm_sync/services/session_tag_settings.dart';
 import 'package:wake_alarm_sync/ui/cues.dart';
 import 'package:wake_alarm_sync/ui/dashed_slot.dart';
 
+import 'fake_code_camera.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -47,7 +49,8 @@ void main() {
   ) async {
     await tester.pumpWidget(const MaterialApp(home: SessionTagsScreen()));
     await tester.pump();
-    expect(find.byType(DashedSlot), findsNWidgets(3));
+    // A tag and a backup code for each.
+    expect(find.byType(DashedSlot), findsNWidgets(6));
   });
 
   testWidgets('a scan registers the tag in its slot', (tester) async {
@@ -111,5 +114,55 @@ void main() {
     await tester.pump();
     final errCue = tester.widget<StatusCue>(find.byType(StatusCue));
     expect(errCue.semanticLabel, contains('NFC is unavailable'));
+  });
+
+  group('backup codes', () {
+    late FakeCodeCamera camera;
+    setUp(() => camera = FakeCodeCamera()..install());
+
+    Future<void> open(WidgetTester tester, String slot) async {
+      final button = find.byKey(ValueKey<String>('scan-code-$slot'));
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await tester.pump();
+      await tester.pump();
+    }
+
+    String status(WidgetTester tester) =>
+        tester.widget<StatusCue>(find.byType(StatusCue)).semanticLabel;
+
+    testWidgets('a code is saved once two frames agree on it', (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: SessionTagsScreen()));
+      await tester.pump();
+      await open(tester, 'wardrobe');
+      final other = tester.widget<FilledButton>(
+        find.byKey(const ValueKey<String>('scan-code-desk')),
+      );
+      expect(other.onPressed, isNull);
+
+      await camera.show(tester, <String>['5901']);
+      await camera.show(tester, <String>['misread']);
+      expect((await SessionTagSettings.load()).hasCodes, isFalse);
+      await camera.show(tester, <String>['EAN', '5901']);
+      await camera.show(tester, <String>['5901']);
+      final saved = await SessionTagSettings.load();
+      expect(saved.codeAt(SessionTagSlot.wardrobe), 'code:5901');
+      expect(saved.tagAt(SessionTagSlot.wardrobe), isNull);
+      expect(find.text('5901'), findsOneWidget);
+      expect(camera.running, isFalse);
+      expect(status(tester), 'The wardrobe backup code is registered.');
+    });
+
+    testWidgets('one code cannot hold two rooms', (tester) async {
+      await SessionTagSettings.saveCodeAt(SessionTagSlot.bathroom, 'code:1');
+      await tester.pumpWidget(const MaterialApp(home: SessionTagsScreen()));
+      await tester.pump();
+      await open(tester, 'desk');
+      await camera.show(tester, <String>['1']);
+      await camera.show(tester, <String>['1']);
+      expect(status(tester), contains('already the bathroom code'));
+      final saved = await SessionTagSettings.load();
+      expect(saved.codeAt(SessionTagSlot.desk), isNull);
+    });
   });
 }

@@ -1,10 +1,11 @@
 import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:wake_alarm_sync/screens/code_scan_button.dart';
 import 'package:wake_alarm_sync/screens/desk_tag_button.dart';
 import 'package:wake_alarm_sync/screens/energy_picker.dart';
 import 'package:wake_alarm_sync/screens/session_checklist.dart';
-import 'package:wake_alarm_sync/services/desk_tag_swap.dart';
 import 'package:wake_alarm_sync/services/morning_session.dart';
+import 'package:wake_alarm_sync/services/session_tag_input.dart';
 import 'package:wake_alarm_sync/ui/cues.dart';
 
 const _weightSemantics = 'Weight (kg)';
@@ -23,7 +24,8 @@ class SessionBody extends StatelessWidget {
     required this.energy,
     required this.onSelectEnergy,
     required this.onSubmitWeight,
-    required this.deskSwap,
+    required this.input,
+    required this.onCode,
     super.key,
   });
 
@@ -48,8 +50,11 @@ class SessionBody extends StatelessWidget {
   /// Called when the user submits a weight.
   final VoidCallback onSubmitWeight;
 
-  /// The way out when the desk tag is broken.
-  final DeskTagSwap deskSwap;
+  /// The registered tags and backup barcodes, and the desk tag's swap.
+  final SessionTagInput input;
+
+  /// Called with the id of a registered backup barcode the camera read.
+  final ValueChanged<String> onCode;
 
   /// Whether the weigh-in field is live: first leg, nothing typed yet.
   bool get _awaitingWeight =>
@@ -116,7 +121,9 @@ class SessionBody extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               Center(child: StatusCue(semanticLabel: status)),
-              if (leg == SessionLeg.atDesk) DeskTagButton(swap: deskSwap),
+              if (leg != null && !_awaitingWeight && input.tags.hasCodes)
+                CodeScanButton(tags: input.tags, onCode: onCode),
+              if (leg == SessionLeg.atDesk) DeskTagButton(input: input),
             ],
           ),
         ),

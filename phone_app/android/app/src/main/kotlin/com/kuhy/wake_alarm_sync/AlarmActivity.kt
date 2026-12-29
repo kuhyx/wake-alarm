@@ -104,12 +104,14 @@ class AlarmActivity : FlutterActivity() {
 
     /** Kept so NFC reader mode can push tag ids back to the ring screen. */
     private var alarmChannel: MethodChannel? = null
+    private var pcTap: PcTap? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         AlarmChannel.register(this, flutterEngine)
         val channel = channel(flutterEngine)
         alarmChannel = channel
+        pcTap = PcTap(channel).also { it.register(this) }
         // AlarmChannel deliberately holds applicationContext, so it cannot
         // finish an activity. Without this the dismiss screen stays up over
         // the lockscreen forever after a correct answer — back is disabled,
@@ -163,6 +165,8 @@ class AlarmActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        pcTap?.let { unregisterReceiver(it) }
+        pcTap = null
         NfcReader.stop(this)
         super.onDestroy()
     }

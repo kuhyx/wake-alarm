@@ -1,13 +1,13 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:wake_alarm_sync/services/desk_tag_swap.dart';
+import 'package:wake_alarm_sync/services/session_tag_input.dart';
 
 /// Shown on the desk leg: the next new tag tapped becomes the desk tag.
 class DeskTagButton extends StatefulWidget {
-  /// Creates the button driving [swap].
-  const DeskTagButton({required this.swap, super.key});
+  /// Creates the button driving [input].
+  const DeskTagButton({required this.input, super.key});
 
-  /// The swap this button starts.
-  final DeskTagSwap swap;
+  /// Told to take the next new tag as the desk tag.
+  final SessionTagInput input;
 
   @override
   State<DeskTagButton> createState() => _DeskTagButtonState();
@@ -16,14 +16,14 @@ class DeskTagButton extends StatefulWidget {
 class _DeskTagButtonState extends State<DeskTagButton> {
   @override
   Widget build(BuildContext context) {
-    final waiting = widget.swap.waiting;
+    final waiting = widget.input.waiting;
     return Padding(
       padding: const EdgeInsets.only(top: 24),
       child: FilledButton(
         key: const Key('session-replace-desk-tag'),
         onPressed: waiting
             ? null
-            : () => setState(() => widget.swap.waiting = true),
+            : () => setState(() => widget.input.waiting = true),
         child: waiting
             ? const SizedBox.square(
                 dimension: 20,

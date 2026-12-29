@@ -5,13 +5,13 @@ import 'package:wake_alarm_sync/main.dart';
 import 'package:wake_alarm_sync/screens/session_body.dart';
 import 'package:wake_alarm_sync/screens/session_checkin.dart';
 import 'package:wake_alarm_sync/services/alarm_scheduler.dart';
-import 'package:wake_alarm_sync/services/desk_tag_swap.dart';
 import 'package:wake_alarm_sync/services/morning_session.dart';
 import 'package:wake_alarm_sync/services/session_log.dart';
 import 'package:wake_alarm_sync/services/session_notice.dart';
 import 'package:wake_alarm_sync/services/session_publisher.dart';
 import 'package:wake_alarm_sync/services/session_rules.dart';
 import 'package:wake_alarm_sync/services/session_store.dart';
+import 'package:wake_alarm_sync/services/session_tag_input.dart';
 import 'package:wake_alarm_sync/services/session_tag_settings.dart';
 
 /// How often the clocks advance and the countdown redraws.
@@ -59,9 +59,8 @@ class _SessionScreenState extends State<SessionScreen> {
       widget.publish ?? SessionPublisher().publish;
 
   final SessionCheckIn _checkIn = SessionCheckIn();
-  final DeskTagSwap _deskSwap = DeskTagSwap();
+  final SessionTagInput _input = SessionTagInput();
   MorningSession? _session;
-  SessionTagSettings _tags = const SessionTagSettings();
   Timer? _timer;
   Future<String>? _startPublish;
   bool _finishing = false;
@@ -104,7 +103,7 @@ class _SessionScreenState extends State<SessionScreen> {
     if (!mounted) return;
     _checkIn.lastWeight = last;
     setState(() {
-      _tags = tags;
+      _input.tags = tags;
       _session = session;
     });
     _scheduler.onNfcTag(_onTag);
@@ -130,11 +129,7 @@ class _SessionScreenState extends State<SessionScreen> {
   Future<void> _onTag(String tagId) async {
     final session = _session;
     if (session == null) return;
-    _tags = await _deskSwap.apply(_tags, tagId);
-    final slot = _tags.slotOf(tagId);
-    final detail = slot == null ? 'Unknown tag' : session.onTag(slot, _now());
-    sessionLog('tag=$tagId slot=$slot: $detail');
-    await _commit(detail);
+    await _commit(await _input.apply(session, tagId, _now()));
   }
 
   Future<void> _submitCheckIn() async {
@@ -244,7 +239,8 @@ class _SessionScreenState extends State<SessionScreen> {
       energy: _checkIn.energy,
       onSelectEnergy: (level) => setState(() => _checkIn.energy = level),
       onSubmitWeight: () => unawaited(_submitCheckIn()),
-      deskSwap: _deskSwap,
+      input: _input,
+      onCode: (id) => unawaited(_onTag(id)),
     );
   }
 }

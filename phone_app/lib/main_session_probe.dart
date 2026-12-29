@@ -31,6 +31,8 @@ Future<void> main() async {
   await SessionTagSettings.saveTagAt(SessionTagSlot.bathroom, 'bath');
   await SessionTagSettings.saveTagAt(SessionTagSlot.wardrobe, 'ward');
   await SessionTagSettings.saveTagAt(SessionTagSlot.desk, 'desk');
+  // A QR code reading `desk` in the emulator's camera scene ends the session.
+  await SessionTagSettings.saveCodeAt(SessionTagSlot.desk, 'code:desk');
   final scheduler = AlarmScheduler();
   if (!await scheduler.morningLive()) await scheduler.ringNow();
   runApp(const app.WakeAlarmSyncApp(newScheduler: FileDrivenScheduler.new));

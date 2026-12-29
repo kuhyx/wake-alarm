@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:wake_alarm_sync/screens/session_code_row.dart';
 import 'package:wake_alarm_sync/services/alarm_scheduler.dart';
 import 'package:wake_alarm_sync/services/session_tag_settings.dart';
 import 'package:wake_alarm_sync/ui/cues.dart';
 import 'package:wake_alarm_sync/ui/dashed_slot.dart';
 
-/// Registers the three NFC tags the morning session walks through.
+/// Registers the three NFC tags the morning session walks through, and for
+/// each room a backup barcode the camera reads when the tag is dead.
 ///
 /// Any slot may be left empty — its leg is then skipped — but the three must
 /// be distinct from each other: one tag in two rooms is no walk at all. A
@@ -27,6 +29,7 @@ class _SessionTagsScreenState extends State<SessionTagsScreen> {
 
   SessionTagSettings _settings = const SessionTagSettings();
   SessionTagSlot? _scanning;
+  SessionTagSlot? _codeSlot;
   String _status = '';
 
   @override
@@ -83,6 +86,26 @@ class _SessionTagsScreenState extends State<SessionTagsScreen> {
     });
   }
 
+  void _toggleCamera(SessionTagSlot slot) =>
+      setState(() => _codeSlot = _codeSlot == slot ? null : slot);
+
+  Future<void> _onCode(SessionTagSlot slot, String code) async {
+    final taken = _settings.slotOf(code);
+    setState(() => _codeSlot = null);
+    if (taken != null && taken != slot) {
+      setState(
+        () => _status =
+            'That is already the ${taken.name} code. Use a different '
+            'code, in a different room.',
+      );
+      return;
+    }
+    await SessionTagSettings.saveCodeAt(slot, code);
+    await _load();
+    if (!mounted) return;
+    setState(() => _status = 'The ${slot.name} backup code is registered.');
+  }
+
   IconData _iconForSlot(SessionTagSlot slot) => switch (slot) {
     SessionTagSlot.bathroom => Icons.shower,
     SessionTagSlot.wardrobe => Icons.checkroom,
@@ -99,7 +122,7 @@ class _SessionTagsScreenState extends State<SessionTagsScreen> {
     final id = _settings.tagAt(slot);
     final scanning = _scanning == slot;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Row(
         children: <Widget>[
           Icon(_iconForSlot(slot), semanticLabel: _semanticLabelForSlot(slot)),
@@ -115,7 +138,9 @@ class _SessionTagsScreenState extends State<SessionTagsScreen> {
           const SizedBox(width: 12),
           FilledButton(
             key: ValueKey<String>('register-${slot.name}'),
-            onPressed: _scanning != null ? null : () => _startScan(slot),
+            onPressed: _scanning != null || _codeSlot != null
+                ? null
+                : () => _startScan(slot),
             child: scanning
                 ? const SizedBox.square(
                     dimension: 20,
@@ -137,12 +162,23 @@ class _SessionTagsScreenState extends State<SessionTagsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            for (final slot in SessionTagSlot.values) _slotRow(slot),
+            for (final slot in SessionTagSlot.values) ...<Widget>[
+              _slotRow(slot),
+              SessionCodeRow(
+                slot: slot,
+                code: _settings.codeAt(slot),
+                open: _codeSlot == slot,
+                onToggle: _scanning != null || (_codeSlot ?? slot) != slot
+                    ? null
+                    : () => _toggleCamera(slot),
+                onCode: (code) => unawaited(_onCode(slot, code)),
+              ),
+            ],
             StatusCue(semanticLabel: _status),
           ],
         ),

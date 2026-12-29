@@ -131,4 +131,29 @@ void main() {
     expect(await tagIds(), <String>['bath', 'ward', 'desk']);
     expect((await SessionStore().loadCurrent())!.currentLeg, SessionLeg.atDesk);
   });
+
+  testWidgets('the PC can register a new tag for any room', (tester) async {
+    await reachDesk(tester);
+    await tap('register:bathroom:card');
+    await tap('register:cellar:other');
+    await tap('register:desk:ward');
+    await settle(tester);
+    expect(await tagIds(), <String>['card', 'ward', 'desk']);
+    expect((await SessionStore().loadCurrent())!.currentLeg, SessionLeg.atDesk);
+    await tap('register:desk:new');
+    await settle(tester);
+    await tap('new');
+    await settle(tester);
+    expect(await tagIds(), <String>['card', 'ward', 'new']);
+    expect((await SessionStore().history()).single.isActive, isFalse);
+  });
+
+  testWidgets('the PC can stand in for a dead desk tag', (tester) async {
+    await reachDesk(tester);
+    await tap('backup:desk');
+    await settle(tester);
+    final done = (await SessionStore().history()).single;
+    expect(done.isActive, isFalse);
+    expect(await tagIds(), <String>['bath', 'ward', 'desk']);
+  });
 }

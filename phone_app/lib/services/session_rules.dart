@@ -26,11 +26,12 @@ const Duration _deadlineGrace = Duration(seconds: 20);
 
 /// Starts and advances a [MorningSession]; the rules half of the record.
 extension SessionRules on MorningSession {
-  /// Begins today's session, skipping every leg whose tag does not exist.
+  /// Begins today's session, skipping every leg that nothing can prove.
   ///
-  /// With NFC off or no session tags registered this is a weigh-in and
-  /// nothing else — the feature must be usable before it is configured, and
-  /// a leg that can never pass must never be required.
+  /// With nothing registered this is a weigh-in and nothing else — the
+  /// feature must be usable before it is configured, and a leg that can never
+  /// pass must never be required. A backup barcode needs no NFC, so its leg
+  /// stays required with NFC off or broken.
   static MorningSession start({
     required DateTime now,
     required SessionTagSettings tags,
@@ -40,12 +41,14 @@ extension SessionRules on MorningSession {
       date: dateKey(now),
       startedAt: now,
       updatedAt: now,
-      bathroomTagRequired:
-          nfcAvailable && tags.tagAt(SessionTagSlot.bathroom) != null,
+      bathroomTagRequired: tags.canProve(
+        SessionTagSlot.bathroom,
+        nfc: nfcAvailable,
+      ),
     );
     for (final leg in SessionLeg.values) {
       if (leg == SessionLeg.bathroomIn) continue;
-      if (!nfcAvailable || tags.tagAt(leg.slot) == null) {
+      if (!tags.canProve(leg.slot, nfc: nfcAvailable)) {
         session.passedAt[leg] = now;
         session.passedHow[leg] = LegPass.skipped;
       }

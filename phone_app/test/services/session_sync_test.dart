@@ -99,6 +99,16 @@ void main() {
       expect(history.single.weightKg, 69);
     });
 
+    test('backup codes reach a reinstall with the tags', () async {
+      const ids = <String>['b', 'w', 'd', 'code:B', '', 'code:D'];
+      final service = await _open();
+      await service.setFields(<String, Object?>{
+        sessionTagsField: ids,
+      }, _at(DateTime(2026, 9, 17, 9)));
+      await applySyncedSettings(service);
+      expect((await SessionTagSettings.load()).tagIds, ids);
+    });
+
     test('a local registration newer than the record wins', () async {
       await SessionTagSettings.saveTagAt(SessionTagSlot.bathroom, 'mine');
       final service = await _open();

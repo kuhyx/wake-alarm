@@ -36,7 +36,14 @@ terms:
   early:
     forms: [early]
     means: The early alarm rings one time, at an hour that you pick.
+  camera:
+    forms: [camera]
+    means: The camera reads a code when a tag is dead.
+  shower:
+    forms: [shower]
+    means: The shower leg makes you wash for 8 minutes.
 names:
   HLC: An HLC stamp shows which edit came last.
   NFC: An NFC tag sends its code to a phone that you hold near it.
   systemd: Systemd starts and stops the jobs on this PC.
+  QR: A QR code is a square code that the camera reads.
