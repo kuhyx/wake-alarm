@@ -22,7 +22,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Ring now'), findsOneWidget);
+      expect(find.text('Ring'), findsOneWidget);
       expect(
         tester.getSize(find.byType(WakeAlarmSyncApp)).width,
         size.width.clamp(0, SiteShell.phoneWidth),

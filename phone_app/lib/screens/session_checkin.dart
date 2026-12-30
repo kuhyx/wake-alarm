@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wake_alarm_sync/services/morning_session.dart';
 import 'package:wake_alarm_sync/services/session_rules.dart';
 import 'package:wake_alarm_sync/services/weight_entry.dart';
+import 'package:wake_alarm_sync/ui/said.dart';
 
 /// What a check-in attempt came to: the status line, and whether it stuck.
 typedef CheckInResult = ({String detail, bool recorded});
@@ -31,7 +32,7 @@ class SessionCheckIn {
     final level = energy;
     if (level == null) {
       return (
-        detail: 'Tap your energy ($minEnergy-$maxEnergy) first',
+        detail: said(spoken: 'Tap your energy ($minEnergy-$maxEnergy) first'),
         recorded: false,
       );
     }

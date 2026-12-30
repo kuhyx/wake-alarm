@@ -2,6 +2,7 @@ import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wake_alarm_sync/services/morning_session.dart';
 import 'package:wake_alarm_sync/services/weight_entry.dart';
+import 'package:wake_alarm_sync/ui/said.dart';
 import 'package:wake_alarm_sync/ui/spoken_label.dart';
 
 /// The session's progress list: the weigh-in, then every leg with a tag.
@@ -65,7 +66,7 @@ class _WeighInRow extends StatelessWidget {
     return SpokenLabel(
       semanticLabel: weighed
           ? session.energy == null
-                ? 'Weight logged'
+                ? said(spoken: 'Weight logged')
                 : 'Weigh in — ${session.weightKg ?? session.pendingWeightKg} kg · energy ${session.energy}/$maxEnergy'
           : 'Weigh in',
       key: const ValueKey<String>('session-row-weigh'),
@@ -160,9 +161,11 @@ class _LegRow extends StatelessWidget {
   }
 
   String _semanticLabel(SessionLeg leg, LegPass how) {
-    if (how == LegPass.bypassed) return '${leg.label} (skipped by the clock)';
+    if (how == LegPass.bypassed) {
+      return said(spoken: '${leg.label} (skipped by the clock)');
+    }
     if (leg == SessionLeg.bathroomIn && !session.bathroomTagRequired) {
-      return 'Weight logged';
+      return said(spoken: 'Weight logged');
     }
     return leg.label;
   }

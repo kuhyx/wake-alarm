@@ -8,6 +8,7 @@ import 'dart:math' show pi, sin;
 import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:wake_alarm_sync/ui/cue_words.dart';
 
 export 'package:wake_alarm_sync/ui/spoken_label.dart';
 
@@ -47,36 +48,9 @@ CueKind? cueKindOf(String status) {
     return CueKind.warning;
   }
 
-  const errorKeywords = [
-    'Error',
-    'Could not',
-    'unavailable',
-    'refused',
-    'Not ',
-    'Unknown',
-    'Too early',
-    'not earlier',
-    'Wrong',
-    'Failed',
-    'too short',
-  ];
   for (final kw in errorKeywords) {
     if (status.contains(kw)) return CueKind.error;
   }
-
-  const okKeywords = [
-    '✓',
-    'Connected',
-    'registered',
-    'matched',
-    'Captured',
-    'Synced',
-    'Armed',
-    'Done',
-    'Correct',
-    'Dismissed',
-    'Excused',
-  ];
   for (final kw in okKeywords) {
     if (status.contains(kw)) return CueKind.ok;
   }

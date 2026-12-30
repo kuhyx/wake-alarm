@@ -6,6 +6,8 @@
 /// `MorningSession`, which is what stops it being typed from bed).
 library;
 
+import 'package:wake_alarm_sync/ui/said.dart';
+
 /// Lightest value accepted, in kg.
 const double minWeightKg = 30;
 
@@ -71,16 +73,16 @@ double? parseWeight(String text) =>
 WeightCheck checkWeight(String text, {double? last, double? confirming}) {
   final kg = parseWeight(text);
   if (kg == null) {
-    return const WeightCheck(
+    return WeightCheck(
       WeightVerdict.unparsable,
-      detail: 'Enter your weight in kg, e.g. 72.4',
+      detail: said(spoken: 'Enter your weight in kg, e.g. 72.4'),
     );
   }
   if (kg < minWeightKg || kg > maxWeightKg) {
     return WeightCheck(
       WeightVerdict.outOfRange,
       kg: kg,
-      detail: '$kg kg is not a body weight',
+      detail: said(spoken: '$kg kg is not a body weight'),
     );
   }
   if (last != null && (kg - last).abs() > maxWeightJumpKg) {
@@ -89,7 +91,9 @@ WeightCheck checkWeight(String text, {double? last, double? confirming}) {
       return WeightCheck(
         WeightVerdict.needsConfirm,
         kg: kg,
-        detail: 'That is $delta kg from last time — type it again to confirm',
+        detail: said(
+          spoken: 'That is $delta kg from last time — type it again to confirm',
+        ),
       );
     }
   }

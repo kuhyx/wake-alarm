@@ -11,6 +11,7 @@ import 'package:wake_alarm_sync/services/escape_hatch.dart';
 import 'package:wake_alarm_sync/services/today_stakes.dart';
 import 'package:wake_alarm_sync/ui/cues.dart';
 import 'package:wake_alarm_sync/ui/dashed_slot.dart';
+import 'package:wake_alarm_sync/ui/said.dart';
 
 /// Today's stakes in plain words, anything already in force, the streak,
 /// and the escape hatch while it lasts.
@@ -108,9 +109,11 @@ class _StakesCardState extends State<StakesCard> {
     if (!mounted) return;
     _excused = ok;
     setState(
-      () => _message = ok
-          ? 'Excused — lockdown lifted, publishing to the PC.'
-          : 'The escape hatch refused (closed, or the reason is too short).',
+      () => _message = said(
+        spoken: ok
+            ? 'Excused — lockdown lifted, publishing to the PC.'
+            : 'The escape hatch refused (closed, or the reason is too short).',
+      ),
     );
     await _load();
     if (ok) widget.onEscaped?.call();

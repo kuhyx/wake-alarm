@@ -4,16 +4,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wake_alarm_sync/services/free_day_pool.dart';
 import 'package:wake_alarm_sync/services/sick_day_keep.dart';
 import 'package:wake_alarm_sync/services/sick_day_pool.dart';
+import 'package:wake_alarm_sync/ui/said.dart';
 
 export 'package:wake_alarm_sync/screens/sick_day_sheet.dart';
 
 /// What each locker is called on screen, in `sickdays.LOCKERS` order.
-const sickLockerLabels = <String, String>{
-  SickLocker.workout: 'Workout lock',
+final sickLockerLabels = <String, String>{
+  SickLocker.workout: said(spoken: 'Workout lock'),
   SickLocker.leetcode: 'LeetCode',
   SickLocker.book: 'Book',
   SickLocker.diet: 'Diet',
-  SickLocker.alarm: 'Wake alarm',
+  SickLocker.alarm: said(spoken: 'Wake alarm'),
 };
 
 /// Icons for each locker, matching [sickLockerLabels] order.
@@ -52,12 +53,18 @@ typedef SickSheetResult = ({SickSheetAction action, Set<String> keep});
 /// must never count as "not a free day".
 String? freeDayRefusal(FreeDayPool? free, DateTime day) {
   if (free == null) {
-    return 'Free-day pool unavailable — cannot rule out a free day on '
-        '${FreeDayPool.toIso(day)}.';
+    return said(
+      spoken:
+          'Free-day pool unavailable — cannot rule out a free day on '
+          '${FreeDayPool.toIso(day)}.',
+    );
   }
   if (!free.isFree(day)) return null;
-  return '${FreeDayPool.toIso(day)} is a free day — release it in Free '
-      'days first.';
+  return said(
+    spoken:
+        '${FreeDayPool.toIso(day)} is a free day — release it in Free '
+        'days first.',
+  );
 }
 
 /// Applies [result] to [day] in [pool]; true when anything was written.

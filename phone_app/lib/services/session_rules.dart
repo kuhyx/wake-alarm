@@ -1,6 +1,7 @@
 import 'package:wake_alarm_sync/services/morning_session.dart';
 import 'package:wake_alarm_sync/services/session_tag_settings.dart';
 import 'package:wake_alarm_sync/services/weight_entry.dart';
+import 'package:wake_alarm_sync/ui/said.dart';
 
 /// What a clock tick decided; the driver acts on it, the session records it.
 class SessionTick {
@@ -115,7 +116,9 @@ extension SessionRules on MorningSession {
         }
         if (now.difference(typedAt) > confirmWindow) {
           _clearPendingWeight(now);
-          return 'That weight expired — type it again at the scale';
+          return said(
+            spoken: 'That weight expired — type it again at the scale',
+          );
         }
         weightKg = kg;
         _clearPendingWeight(now);
@@ -141,9 +144,9 @@ extension SessionRules on MorningSession {
     final typedAt = pendingWeightAt;
     if (typedAt != null && now.difference(typedAt) > confirmWindow) {
       _clearPendingWeight(now);
-      return const SessionTick(
+      return SessionTick(
         changed: true,
-        note: 'That weight expired — type it again at the scale',
+        note: said(spoken: 'That weight expired — type it again at the scale'),
       );
     }
     if (now.isBefore(deadline(leg))) return const SessionTick();
@@ -156,9 +159,9 @@ extension SessionRules on MorningSession {
     if (!canReRing) {
       outcome = SessionOutcome.failed;
       updatedAt = now;
-      return const SessionTick(
+      return SessionTick(
         changed: true,
-        note: 'Missed with no re-rings left — session failed',
+        note: said(spoken: 'Missed with no re-rings left — session failed'),
       );
     }
     if (now.isBefore(deadline(leg).add(_deadlineGrace))) {

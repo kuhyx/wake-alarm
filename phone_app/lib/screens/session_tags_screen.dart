@@ -6,6 +6,7 @@ import 'package:wake_alarm_sync/services/alarm_scheduler.dart';
 import 'package:wake_alarm_sync/services/session_tag_settings.dart';
 import 'package:wake_alarm_sync/ui/cues.dart';
 import 'package:wake_alarm_sync/ui/dashed_slot.dart';
+import 'package:wake_alarm_sync/ui/said.dart';
 
 /// Registers the three NFC tags the morning session walks through, and for
 /// each room a backup barcode the camera reads when the tag is dead.
@@ -58,8 +59,8 @@ class _SessionTagsScreenState extends State<SessionTagsScreen> {
     setState(() {
       _scanning = started ? slot : null;
       _status = started
-          ? 'Tap the ${slot.name} tag against the phone…'
-          : 'NFC is unavailable or switched off.';
+          ? said(spoken: 'Tap the ${slot.name} tag against the phone…')
+          : said(spoken: 'NFC is unavailable or switched off.');
     });
   }
 
@@ -70,9 +71,11 @@ class _SessionTagsScreenState extends State<SessionTagsScreen> {
       if (!mounted) return;
       setState(() {
         _scanning = null;
-        _status =
-            'That is already the ${taken.name} tag. Use a different '
-            'tag, in a different room.';
+        _status = said(
+          spoken:
+              'That is already the ${taken.name} tag. Use a different '
+              'tag, in a different room.',
+        );
       });
       return;
     }
@@ -82,7 +85,7 @@ class _SessionTagsScreenState extends State<SessionTagsScreen> {
     setState(() {
       _settings = settings;
       _scanning = null;
-      _status = 'The ${slot.name} tag is registered.';
+      _status = said(spoken: 'The ${slot.name} tag is registered.');
     });
   }
 
@@ -94,16 +97,21 @@ class _SessionTagsScreenState extends State<SessionTagsScreen> {
     setState(() => _codeSlot = null);
     if (taken != null && taken != slot) {
       setState(
-        () => _status =
-            'That is already the ${taken.name} code. Use a different '
-            'code, in a different room.',
+        () => _status = said(
+          spoken:
+              'That is already the ${taken.name} code. Use a different '
+              'code, in a different room.',
+        ),
       );
       return;
     }
     await SessionTagSettings.saveCodeAt(slot, code);
     await _load();
     if (!mounted) return;
-    setState(() => _status = 'The ${slot.name} backup code is registered.');
+    setState(
+      () =>
+          _status = said(spoken: 'The ${slot.name} backup code is registered.'),
+    );
   }
 
   IconData _iconForSlot(SessionTagSlot slot) => switch (slot) {
@@ -113,7 +121,7 @@ class _SessionTagsScreenState extends State<SessionTagsScreen> {
   };
 
   String _semanticLabelForSlot(SessionTagSlot slot) => switch (slot) {
-    SessionTagSlot.bathroom => 'Bathroom (scale + shower)',
+    SessionTagSlot.bathroom => said(spoken: 'Bathroom (scale + shower)'),
     SessionTagSlot.wardrobe => 'Wardrobe',
     SessionTagSlot.desk => 'Desk',
   };

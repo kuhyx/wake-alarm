@@ -16,6 +16,7 @@ import 'package:wake_alarm_sync/services/day_pool_refresh.dart';
 import 'package:wake_alarm_sync/services/firebase_backend.dart';
 import 'package:wake_alarm_sync/services/sync_settings.dart';
 import 'package:wake_alarm_sync/ui/motion_route.dart';
+import 'package:wake_alarm_sync/ui/said.dart';
 
 /// Main screen: displays the current alarm time and syncs it to the PC via
 /// the shared crdt_sync transport.
@@ -126,15 +127,19 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!accepted) {
       unawaited(HapticFeedback.heavyImpact());
       setState(
-        () => _status =
-            'That is not earlier than $current. The alarm can only be '
-            'moved earlier.',
+        () => _status = said(
+          spoken:
+              'That is not earlier than $current. The alarm can only be '
+              'moved earlier.',
+        ),
       );
       return;
     }
     await _applyPolicy();
     if (!mounted) return;
-    setState(() => _status = 'Armed for ${_fmt(_hour, _minute)}.');
+    setState(
+      () => _status = said(spoken: 'Armed for ${_fmt(_hour, _minute)}.'),
+    );
     // The PC has to learn about the new time too. Without this the only
     // publish attempt was the one at startup, so an alarm moved earlier here
     // never reached the PC at all.
@@ -152,7 +157,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _syncToPc() async {
     setState(() {
       _busy = true;
-      _status = 'Syncing to PC…';
+      _status = said(spoken: 'Syncing to PC…');
     });
     final result = await _publisher.publish(
       service: _service,

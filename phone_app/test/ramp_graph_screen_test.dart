@@ -79,9 +79,9 @@ void main() {
     ) async {
       await _pump(tester, size);
       expect(find.byKey(const Key('ramp-chart')), findsOneWidget);
-      expect(_text(tester, 'ramp-legend'), contains('missed'));
-      expect(_text(tester, 'ramp-caption'), contains('if you keep this pace'));
-      expect(_text(tester, 'ramp-caption'), contains('observed rate'));
+      expect(find.text('× missed'), findsOneWidget);
+      expect(_text(tester, 'ramp-caption'), contains(' d'));
+      expect(_text(tester, 'ramp-pace'), endsWith('%'));
       expect(tester.takeException(), isNull);
     });
   }
@@ -143,15 +143,15 @@ void main() {
 
   testWidgets('a stalled ramp says no projection', (tester) async {
     await _pump(tester, const Size(411, 914), graph: _graph(earned: {}));
-    expect(_text(tester, 'ramp-caption'), startsWith('No projection'));
+    expect(_text(tester, 'ramp-caption'), 'Stalled');
   });
 
   group('desktop', () {
     for (final (status, text) in [
-      (DesktopSyncStatus.notConfigured, 'Desktop sign-in not configured'),
-      (DesktopSyncStatus.signedOut, 'Not signed in'),
-      (DesktopSyncStatus.locked, 'Locked: enter passphrase'),
-      (DesktopSyncStatus.notSynced, 'Not synced yet'),
+      (DesktopSyncStatus.notConfigured, 'Unconfigured'),
+      (DesktopSyncStatus.signedOut, 'Google'),
+      (DesktopSyncStatus.locked, 'Locked'),
+      (DesktopSyncStatus.notSynced, 'Unsynced'),
     ]) {
       testWidgets('${status.name} shows "$text", not an empty chart', (
         tester,
@@ -162,7 +162,13 @@ void main() {
           layer: PlatformLayer.desktop,
           pull: _FakePull(status),
         );
-        expect(_text(tester, 'ramp-gate'), text);
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('ramp-gate')),
+            matching: find.text(text),
+          ),
+          findsOneWidget,
+        );
         expect(find.byKey(const Key('ramp-chart')), findsNothing);
       });
     }

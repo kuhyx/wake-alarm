@@ -1,5 +1,6 @@
 import 'package:wake_alarm_sync/services/alarm_scheduler.dart';
 import 'package:wake_alarm_sync/services/room_proof_settings.dart';
+import 'package:wake_alarm_sync/ui/said.dart';
 
 /// Which mechanism satisfied a stage of the separate-room requirement.
 enum RoomProofKind {
@@ -77,16 +78,19 @@ class RoomProof {
     if (expected == null) {
       return RoomProofResult(
         satisfied: false,
-        detail: 'No tag ${slot + 1} registered in Settings',
+        detail: said(spoken: 'No tag ${slot + 1} registered in Settings'),
       );
     }
     if (tagId != expected) {
-      return RoomProofResult(satisfied: false, detail: 'Not tag ${slot + 1}');
+      return RoomProofResult(
+        satisfied: false,
+        detail: said(spoken: 'Not tag ${slot + 1}'),
+      );
     }
     return RoomProofResult(
       satisfied: true,
       kind: RoomProofKind.nfc,
-      detail: 'Tag ${slot + 1} matched',
+      detail: said(spoken: 'Tag ${slot + 1} matched'),
     );
   }
 
@@ -95,9 +99,9 @@ class RoomProof {
     final required = stepsRequired(tagsSkipped: tagsSkipped);
     final steps = await scheduler.stepsSinceRingStart();
     if (steps < 0) {
-      return const RoomProofResult(
+      return RoomProofResult(
         satisfied: false,
-        detail: 'Step sensor unavailable',
+        detail: said(spoken: 'Step sensor unavailable'),
       );
     }
     if (steps < required) {
@@ -110,7 +114,7 @@ class RoomProof {
     return RoomProofResult(
       satisfied: true,
       kind: RoomProofKind.steps,
-      detail: 'Walked far enough',
+      detail: said(spoken: 'Walked far enough'),
       steps: steps,
     );
   }

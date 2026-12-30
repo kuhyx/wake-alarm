@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:wake_alarm_sync/services/dismiss_gate.dart';
 import 'package:wake_alarm_sync/services/room_proof.dart';
+import 'package:wake_alarm_sync/ui/said.dart';
 import 'package:wake_alarm_sync/ui/spoken_label.dart';
 
 /// The three-step progress list shown while the room proof is incomplete.
@@ -18,9 +19,9 @@ class RingChecklist extends StatelessWidget {
   int get _steps => RoomProof.stepsRequired(tagsSkipped: gate.bypassActive);
 
   List<(DismissStage, String)> get _rows => <(DismissStage, String)>[
-    (DismissStage.tag1, 'Tap tag 1'),
-    (DismissStage.steps, 'Walk $_steps steps'),
-    (DismissStage.tag2, 'Tap tag 2'),
+    (DismissStage.tag1, said(spoken: 'Tap tag 1')),
+    (DismissStage.steps, said(spoken: 'Walk $_steps steps')),
+    (DismissStage.tag2, said(spoken: 'Tap tag 2')),
   ];
 
   /// Whether [stage] has already been passed.

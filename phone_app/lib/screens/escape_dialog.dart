@@ -34,7 +34,6 @@ class _EscapeDialogState extends State<EscapeDialog> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final ready = _length >= escapeReasonMinChars;
-    const reasonWords = 'What went wrong?';
     return AlertDialog(
       // The keyboard covers half a small screen; scroll instead of overflow.
       scrollable: true,
@@ -48,7 +47,7 @@ class _EscapeDialogState extends State<EscapeDialog> {
         children: <Widget>[
           MergeSemantics(
             child: Semantics(
-              label: reasonWords,
+              label: 'What went wrong?',
               child: TextField(
                 controller: _reason,
                 autofocus: true,

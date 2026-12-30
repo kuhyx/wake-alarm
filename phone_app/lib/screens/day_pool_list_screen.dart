@@ -7,18 +7,18 @@ import 'package:wake_alarm_sync/services/sick_day_pool.dart';
 /// Which pool a [DayPoolListScreen] lists.
 enum DayPoolKind {
   /// The shared free-day pool.
-  free(Icons.event_available, 'Free days', 'Free-days'),
+  free(Icons.event_available, 'Free-days', spoken: 'Free days'),
 
   /// The shared sick-day pool.
-  sick(Icons.sick_outlined, 'Sick days', 'Sick-days');
+  sick(Icons.sick_outlined, 'Sick-days', spoken: 'Sick days');
 
-  const DayPoolKind(this.icon, this.label, this.tooltip);
+  const DayPoolKind(this.icon, this.tooltip, {required this.spoken});
 
   /// The app-bar glyph, as on the phone's home screen.
   final IconData icon;
 
   /// Spoken label.
-  final String label;
+  final String spoken;
 
   /// One-word tooltip.
   final String tooltip;
@@ -74,7 +74,7 @@ class _DayPoolListScreenState extends State<DayPoolListScreen> {
     final days = _days;
     return Scaffold(
       appBar: AppBar(
-        title: Icon(widget.kind.icon, semanticLabel: widget.kind.label),
+        title: Icon(widget.kind.icon, semanticLabel: widget.kind.spoken),
       ),
       body: days == null
           ? const Center(child: CircularProgressIndicator())

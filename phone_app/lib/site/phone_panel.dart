@@ -27,20 +27,43 @@ class PhonePanel extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Text(
-              phone.listening || phone.ringing
-                  ? 'Stand-in for NFC tags and walking · ${phone.steps} steps'
-                  : 'Demo: keep this tab open. Sound works after a tap.',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
+            // A live phone counts the steps; an idle one asks for the tab
+            // to stay open, with sound after the first tap.
+            if (phone.listening || phone.ringing)
+              Semantics(
+                label: 'Stand-in for NFC tags and walking',
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    const Icon(Icons.nfc, size: 18),
+                    const SizedBox(width: 4),
+                    const Icon(Icons.directions_walk, size: 18),
+                    const SizedBox(width: 4),
+                    Text('${phone.steps}'),
+                  ],
+                ),
+              )
+            else
+              Semantics(
+                label: 'Keep this tab open. Sound works after a tap.',
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Icon(Icons.tab, size: 18),
+                    SizedBox(width: 4),
+                    Icon(Icons.volume_up, size: 18),
+                    SizedBox(width: 4),
+                    Text('Demo'),
+                  ],
+                ),
+              ),
             const SizedBox(height: 6),
             Wrap(
               alignment: WrapAlignment.center,
               spacing: 8,
               runSpacing: 6,
               children: <Widget>[
-                if (!phone.ringing) _button('Ring now', phone.ring),
+                if (!phone.ringing) _button('Ring', phone.ring),
                 if (phone.ringing) _button('Walk +5', () => phone.walk(5)),
                 if (phone.listening)
                   for (final tag in siteTags.entries)

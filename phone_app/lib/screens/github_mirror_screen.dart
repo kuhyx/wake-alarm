@@ -4,6 +4,7 @@ import 'package:github_device_auth/github_device_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wake_alarm_sync/services/sync_settings.dart';
 import 'package:wake_alarm_sync/ui/cues.dart';
+import 'package:wake_alarm_sync/ui/said.dart';
 
 /// The GitHub mirror screen: cutover-only sync transport, not a peer of
 /// Firebase.
@@ -58,7 +59,7 @@ class _GitHubMirrorScreenState extends State<GitHubMirrorScreen> {
         setState(() {
           _settings = updated;
           _busy = false;
-          _status = 'Connected! Alarm will sync to kuhyx/syncs.';
+          _status = said(spoken: 'Connected! Alarm will sync to kuhyx/syncs.');
         });
       }
     } on Exception catch (e) {

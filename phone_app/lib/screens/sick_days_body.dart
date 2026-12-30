@@ -4,6 +4,7 @@ import 'package:wake_alarm_sync/screens/sick_day_sheet.dart';
 import 'package:wake_alarm_sync/services/sick_day_keep.dart';
 import 'package:wake_alarm_sync/ui/cues.dart';
 import 'package:wake_alarm_sync/ui/dashed_slot.dart';
+import 'package:wake_alarm_sync/ui/said.dart';
 
 /// The sick-day picker's body: what a sick day does, the status line, the
 /// month calendar and the sick days still ahead.
@@ -105,9 +106,9 @@ class SickDaysBody extends StatelessWidget {
   }
 
   String get _cacheSemanticLabel {
-    if (cache == null) return 'Alarm cache: unreadable';
-    if (cache!.isEmpty) return 'Alarm cache: none';
-    return 'Alarm cache: ${cache!.join(', ')}';
+    if (cache == null) return said(spoken: 'Alarm cache: unreadable');
+    if (cache!.isEmpty) return said(spoken: 'Alarm cache: none');
+    return said(spoken: 'Alarm cache: ${cache!.join(', ')}');
   }
 
   Widget _buildCacheContent(ThemeData theme) {

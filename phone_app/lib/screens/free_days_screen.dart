@@ -9,6 +9,7 @@ import 'package:wake_alarm_sync/services/sick_day_pool.dart';
 import 'package:wake_alarm_sync/services/sick_day_sync.dart';
 import 'package:wake_alarm_sync/site_app.dart';
 import 'package:wake_alarm_sync/ui/cues.dart';
+import 'package:wake_alarm_sync/ui/said.dart';
 
 /// The one picker for the shared free-day pool.
 ///
@@ -84,7 +85,7 @@ class _FreeDaysScreenState extends State<FreeDaysScreen> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _status = 'Error: pool unavailable ($e)';
+        _status = said(spoken: 'Error: pool unavailable ($e)');
       });
       return;
     }

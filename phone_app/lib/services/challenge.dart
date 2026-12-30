@@ -7,6 +7,8 @@ library;
 
 import 'dart:math';
 
+import 'package:wake_alarm_sync/ui/said.dart';
+
 /// Words for the reverse challenge — common, unambiguous when read half-asleep.
 const List<String> _reverseWords = <String>[
   'MORNING',
@@ -85,7 +87,7 @@ class ChallengeGenerator {
 
   /// An arithmetic problem: addition, subtraction, multiplication or division.
   Challenge math() {
-    const hint = 'Solve and type the answer';
+    final hint = said(spoken: 'Solve and type the answer');
     switch (_random.nextInt(4)) {
       case 0:
         final a = 100 + _random.nextInt(400);
@@ -142,14 +144,14 @@ class ChallengeGenerator {
       kind: ChallengeKind.sort,
       display: digits.join('  '),
       answer: ascending.join(),
-      hint: 'Type digits sorted lowest → highest (no spaces)',
+      hint: said(spoken: 'Type digits sorted lowest → highest (no spaces)'),
     );
   }
 
   /// Four terms of an arithmetic or geometric sequence; the user gives
   /// the fifth term.
   Challenge sequence() {
-    const hint = 'Find the pattern and type the next number';
+    final hint = said(spoken: 'Find the pattern and type the next number');
     if (_random.nextInt(2) == 0) {
       final start = 2 + _random.nextInt(14);
       final step = 2 + _random.nextInt(8);
@@ -180,7 +182,7 @@ class ChallengeGenerator {
       kind: ChallengeKind.reverse,
       display: word,
       answer: backwards,
-      hint: 'Type the word backwards',
+      hint: said(spoken: 'Type the word backwards'),
     );
   }
 

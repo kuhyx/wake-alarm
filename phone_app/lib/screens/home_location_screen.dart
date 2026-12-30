@@ -5,6 +5,7 @@ import 'package:wake_alarm_sync/services/alarm_scheduler.dart';
 import 'package:wake_alarm_sync/services/home_location_settings.dart';
 import 'package:wake_alarm_sync/ui/cues.dart';
 import 'package:wake_alarm_sync/ui/dashed_slot.dart';
+import 'package:wake_alarm_sync/ui/said.dart';
 
 /// Registers the Wi-Fi and coordinate that mean "home".
 ///
@@ -48,7 +49,7 @@ class _HomeLocationScreenState extends State<HomeLocationScreen> {
   Future<void> _capture() async {
     setState(() {
       _busy = true;
-      _status = 'Reading Wi-Fi and location…';
+      _status = said(spoken: 'Reading Wi-Fi and location…');
     });
     Map<String, Object?>? reading;
     try {
@@ -61,7 +62,7 @@ class _HomeLocationScreenState extends State<HomeLocationScreen> {
     if (observed == null) {
       setState(() {
         _busy = false;
-        _status = 'Could not read presence.';
+        _status = said(spoken: 'Could not read presence.');
       });
       return;
     }
@@ -92,8 +93,12 @@ class _HomeLocationScreenState extends State<HomeLocationScreen> {
       // no fix, and a bare "Captured." next to "Coordinate: not captured"
       // reads as a bug rather than as the GPS fallback being unset.
       _status = home.hasCoordinate
-          ? 'Captured Wi-Fi and coordinate.'
-          : 'Captured Wi-Fi. No location fix yet — the GPS fallback is unset.';
+          ? said(spoken: 'Captured Wi-Fi and coordinate.')
+          : said(
+              spoken:
+                  'Captured Wi-Fi. No location fix yet — '
+                  'the GPS fallback is unset.',
+            );
     });
   }
 
@@ -102,15 +107,23 @@ class _HomeLocationScreenState extends State<HomeLocationScreen> {
     if (!mounted) return;
     setState(() {
       _home = const HomeLocationSettings();
-      _status = 'Cleared — the full sequence now applies everywhere.';
+      _status = said(
+        spoken: 'Cleared — the full sequence now applies everywhere.',
+      );
     });
   }
 
   static String _reasonText(String? reason) => switch (reason) {
-    'no-permission' => 'Grant location permission, then try again.',
-    'location-disabled' => 'Turn location services on, then try again.',
-    'no-fix' => 'No Wi-Fi and no location fix — try again by a window.',
-    _ => 'Nothing readable here.',
+    'no-permission' => said(
+      spoken: 'Grant location permission, then try again.',
+    ),
+    'location-disabled' => said(
+      spoken: 'Turn location services on, then try again.',
+    ),
+    'no-fix' => said(
+      spoken: 'No Wi-Fi and no location fix — try again by a window.',
+    ),
+    _ => said(spoken: 'Nothing readable here.'),
   };
 
   Widget _valueRow(IconData icon, String semanticLabel, Widget value) {
@@ -136,7 +149,7 @@ class _HomeLocationScreenState extends State<HomeLocationScreen> {
         children: <Widget>[
           _valueRow(
             Icons.wifi,
-            'Home Wi-Fi',
+            said(spoken: 'Home Wi-Fi'),
             KeyedSubtree(
               key: const ValueKey<String>('content:home-ssid'),
               child: _home.ssid != null
@@ -146,7 +159,7 @@ class _HomeLocationScreenState extends State<HomeLocationScreen> {
           ),
           _valueRow(
             Icons.router,
-            'Access points',
+            said(spoken: 'Access points'),
             KeyedSubtree(
               key: const ValueKey<String>('content:home-bssids'),
               child: _home.bssids.isEmpty

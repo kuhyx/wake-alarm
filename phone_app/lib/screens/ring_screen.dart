@@ -15,6 +15,7 @@ import 'package:wake_alarm_sync/services/ring_start_recorder.dart';
 import 'package:wake_alarm_sync/services/ring_startup.dart';
 import 'package:wake_alarm_sync/services/room_proof.dart';
 import 'package:wake_alarm_sync/services/session_handoff.dart';
+import 'package:wake_alarm_sync/ui/said.dart';
 
 /// How often the live steps stage re-reads the step counter.
 const Duration kStepPollInterval = Duration(seconds: 2);
@@ -130,7 +131,7 @@ class _RingScreenState extends State<RingScreen> {
     if (!mounted) return;
     if (!_gate.activateBypass()) return;
     developer.log('bypass activated', name: 'WakeAlarmRing');
-    setState(() => _status = 'Taking too long — tags skipped.');
+    setState(() => _status = said(spoken: 'Taking too long — tags skipped.'));
   }
 
   void _onNfcTag(String tagId) {
@@ -188,9 +189,11 @@ class _RingScreenState extends State<RingScreen> {
       if (_gate.isDone) {
         _status = 'Dismissed';
       } else {
-        _status = correct
-            ? 'Correct — next one'
-            : 'Wrong — here is another one';
+        _status = said(
+          spoken: correct
+              ? 'Correct — next one'
+              : 'Wrong — here is another one',
+        );
         _challenge = _generator.next();
       }
     });

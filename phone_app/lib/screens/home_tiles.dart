@@ -4,6 +4,7 @@ import 'package:wake_alarm_sync/screens/home_history_card.dart';
 import 'package:wake_alarm_sync/screens/ramp_graph_screen.dart';
 import 'package:wake_alarm_sync/screens/stakes_card.dart';
 import 'package:wake_alarm_sync/ui/motion_route.dart';
+import 'package:wake_alarm_sync/ui/said.dart';
 
 /// The detail tiles under the alarm time: today's stakes, the last week of
 /// mornings, and the ramp graph.
@@ -42,7 +43,9 @@ class HomeTiles extends StatelessWidget {
               key: ValueKey<String>('stakes-$syncEpoch'),
               busy: busy,
               onEscaped: onEscaped,
-              emptyText: 'No stakes to show: the native side has not answered.',
+              emptyText: said(
+                spoken: 'No stakes to show: the native side has not answered.',
+              ),
             ),
           ),
         ),
@@ -54,7 +57,7 @@ class HomeTiles extends StatelessWidget {
             semanticLabel: 'Last mornings',
             sheet: HomeHistoryCard(
               key: ValueKey<String>('history-$syncEpoch'),
-              emptyText: 'No finished morning yet.',
+              emptyText: said(spoken: 'No finished morning yet.'),
             ),
           ),
         ),

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wake_alarm_sync/services/enforcement_bridge.dart';
 import 'package:wake_alarm_sync/services/today_stakes.dart';
 import 'package:wake_alarm_sync/ui/cues.dart';
+import 'package:wake_alarm_sync/ui/said.dart';
 import 'package:wake_alarm_sync/ui/spoken_label.dart';
 
 /// The ring screen's one line: what not dismissing costs today.
@@ -50,9 +51,11 @@ class _RingStakesLineState extends State<RingStakesLine> {
     final stakes = _stakes;
     if (stakes == null) return const SizedBox.shrink();
     final warningColor = context.statusColors.warning;
-    final line =
-        'Stick day: no dismiss by ${hhmm(stakes.by)} → apps locked through '
-        '${formatDay(stakes.lockThrough)}';
+    final line = said(
+      spoken:
+          'Stick day: no dismiss by ${hhmm(stakes.by)} → apps locked through '
+          '${formatDay(stakes.lockThrough)}',
+    );
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: SpokenLabel(

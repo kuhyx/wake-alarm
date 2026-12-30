@@ -12,6 +12,7 @@ import 'package:wake_alarm_sync/services/sick_day_sync.dart';
 import 'package:wake_alarm_sync/site_app.dart';
 import 'package:wake_alarm_sync/ui/cues.dart';
 import 'package:wake_alarm_sync/ui/day_mark_colors.dart';
+import 'package:wake_alarm_sync/ui/said.dart';
 
 /// The phone's picker for the shared sick-day pool (`~/src/utils/sickdays`).
 ///
@@ -93,7 +94,7 @@ class _SickDaysScreenState extends State<SickDaysScreen> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _status = 'Error: pool unavailable ($e)';
+        _status = said(spoken: 'Error: pool unavailable ($e)');
       });
       return;
     }

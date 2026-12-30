@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wake_alarm_sync/screens/ramp_graph_painter.dart';
 import 'package:wake_alarm_sync/services/alarm_ramp.dart';
 import 'package:wake_alarm_sync/services/ramp_graph_service.dart';
+import 'package:wake_alarm_sync/ui/said.dart';
 import 'package:wake_alarm_sync/ui/spoken_label.dart';
 
 /// Forecast days shown before "Expand".
@@ -62,29 +63,27 @@ class _RampGraphViewState extends State<RampGraphView> {
 
   String get _rateText {
     final f = _g.forecast;
-    final pct = (f.hitRate * 100).round();
     return f.rateKind == RampRateKind.ideal
-        ? 'ideal rate (every eligible day)'
-        : 'observed rate ($pct% of eligible days)';
+        ? 'Ideal'
+        : '${(f.hitRate * 100).round()}%';
   }
 
   String get _caption {
     final f = _g.forecast;
-    if (f.stalled) return 'No projection: the ramp is stalled. $_rateText.';
+    if (f.stalled) return 'Stalled';
     final floor = f.floorDate;
-    if (floor == null) return 'No projection within ten years. $_rateText.';
-    if (f.daysLeft == 0) return '$rampFloorLabel reached.';
-    return '$rampFloorLabel on ${rampDateKey(floor)} (${f.daysLeft} days left) '
-        'if you keep this pace: $_rateText.';
+    if (floor == null) return '> 10 y';
+    if (f.daysLeft == 0) return '$rampFloorLabel ✓';
+    return '$rampFloorLabel · ${rampDateKey(floor)} · ${f.daysLeft} d';
   }
 
   String get _summary {
     final f = _g.forecast;
     final now = formatMinutes(_g.currentMinutes);
     final left = f.stalled || f.daysLeft == null
-        ? 'no projection'
-        : '$rampFloorLabel in ${f.daysLeft} days';
-    return 'Ring time now $now; $left; assumed $_rateText.';
+        ? said(spoken: 'no projection')
+        : said(spoken: '$rampFloorLabel in ${f.daysLeft} days');
+    return said(spoken: 'Ring time now $now; $left; assumed pace $_rateText.');
   }
 
   @override
@@ -148,11 +147,25 @@ class _RampGraphViewState extends State<RampGraphView> {
                 ),
               ),
               const SizedBox(height: 8),
-              Text(
-                '● earned  ○ free  ▲ sick  × missed  - - forecast  '
-                '— $rampFloorLabel floor',
+              Wrap(
                 key: const Key('ramp-legend'),
-                style: theme.textTheme.bodySmall?.copyWith(color: colors.label),
+                spacing: 12,
+                children: [
+                  for (final mark in <String>[
+                    '● earned',
+                    '○ free',
+                    '▲ sick',
+                    '× missed',
+                    '- - forecast',
+                    '— $rampFloorLabel floor',
+                  ])
+                    Text(
+                      mark,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.label,
+                      ),
+                    ),
+                ],
               ),
               const SizedBox(height: 12),
               Wrap(
@@ -172,14 +185,34 @@ class _RampGraphViewState extends State<RampGraphView> {
                   ),
                   FilterChip(
                     key: const Key('ramp-dismiss'),
-                    label: const Text('Show dismiss times'),
+                    label: const Text('Dismissals'),
                     selected: _showDismiss,
                     onSelected: (v) => setState(() => _showDismiss = v),
                   ),
                 ],
               ),
               const SizedBox(height: 12),
-              Text(_caption, key: const Key('ramp-caption')),
+              Row(
+                children: [
+                  Icon(
+                    _g.forecast.stalled
+                        ? Icons.pause_circle_outline
+                        : Icons.flag_outlined,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(_caption, key: const Key('ramp-caption')),
+                  ),
+                  const SizedBox(width: 16),
+                  const Tooltip(
+                    message: 'Pace',
+                    child: Icon(Icons.speed, size: 20),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(_rateText, key: const Key('ramp-pace')),
+                ],
+              ),
             ],
           ),
         );

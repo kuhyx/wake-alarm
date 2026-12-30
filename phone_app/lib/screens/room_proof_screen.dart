@@ -5,6 +5,7 @@ import 'package:wake_alarm_sync/services/alarm_scheduler.dart';
 import 'package:wake_alarm_sync/services/room_proof_settings.dart';
 import 'package:wake_alarm_sync/ui/cues.dart';
 import 'package:wake_alarm_sync/ui/dashed_slot.dart';
+import 'package:wake_alarm_sync/ui/said.dart';
 
 /// Registers the two NFC tags the dismiss sequence walks between.
 ///
@@ -48,7 +49,7 @@ class _RoomProofScreenState extends State<RoomProofScreen> {
     var status = '';
     for (var i = 0; i < RoomProofSettings.requiredTagCount; i++) {
       if (settings.tagAt(i) != null) {
-        status = 'Tag ${i + 1} registered.';
+        status = said(spoken: 'Tag ${i + 1} registered.');
         break;
       }
     }
@@ -65,8 +66,8 @@ class _RoomProofScreenState extends State<RoomProofScreen> {
     setState(() {
       _scanningSlot = started ? slot : null;
       _status = started
-          ? 'Tap tag ${slot + 1} against the phone…'
-          : 'NFC is unavailable or switched off.';
+          ? said(spoken: 'Tap tag ${slot + 1} against the phone…')
+          : said(spoken: 'NFC is unavailable or switched off.');
     });
   }
 
@@ -79,9 +80,11 @@ class _RoomProofScreenState extends State<RoomProofScreen> {
       if (!mounted) return;
       setState(() {
         _scanningSlot = null;
-        _status =
-            'That is already tag ${slot == 0 ? 2 : 1}. Use a different '
-            'tag, in a different room.';
+        _status = said(
+          spoken:
+              'That is already tag ${slot == 0 ? 2 : 1}. Use a different '
+              'tag, in a different room.',
+        );
       });
       return;
     }
@@ -92,7 +95,7 @@ class _RoomProofScreenState extends State<RoomProofScreen> {
     setState(() {
       _settings = settings;
       _scanningSlot = null;
-      _status = 'Tag ${slot + 1} registered.';
+      _status = said(spoken: 'Tag ${slot + 1} registered.');
     });
   }
 

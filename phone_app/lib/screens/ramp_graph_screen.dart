@@ -11,6 +11,7 @@ import 'package:wake_alarm_sync/services/ramp_graph_data.dart';
 import 'package:wake_alarm_sync/services/ramp_graph_service.dart';
 import 'package:wake_alarm_sync/ui/cues.dart';
 import 'package:wake_alarm_sync/ui/motion_route.dart';
+import 'package:wake_alarm_sync/ui/said.dart';
 
 /// How the ramp's ring time came down, and when it reaches 07:00.
 ///
@@ -93,7 +94,7 @@ class _RampGraphScreenState extends State<RampGraphScreen> {
     } on Object catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = 'Graph unavailable: $e';
+        _error = said(spoken: 'Graph unavailable: $e');
         _busy = false;
       });
     }
@@ -131,22 +132,25 @@ class _RampGraphScreenState extends State<RampGraphScreen> {
       icon: const Icon(Icons.refresh),
       label: const Text('Retry'),
     );
-    final (String text, Widget? action) = switch (status) {
+    final (IconData icon, String? word, Widget? action) = switch (status) {
       DesktopSyncStatus.notConfigured => (
-        'Desktop sign-in not configured',
+        Icons.cloud_off,
+        'Unconfigured',
         null,
       ),
       DesktopSyncStatus.signedOut => (
-        'Not signed in',
+        Icons.account_circle_outlined,
+        null,
         FilledButton.icon(
           key: const Key('ramp-sign-in'),
           onPressed: _busy ? null : () => unawaited(_signIn()),
           icon: const Icon(Icons.login),
-          label: const Text('Sign in with Google'),
+          label: const Text('Google'),
         ),
       ),
       DesktopSyncStatus.locked => (
-        'Locked: enter passphrase',
+        Icons.lock_outline,
+        'Locked',
         E2ePassphraseButton(
           key: _lockKey,
           locked: true,
@@ -154,13 +158,15 @@ class _RampGraphScreenState extends State<RampGraphScreen> {
         ),
       ),
       DesktopSyncStatus.notSynced ||
-      DesktopSyncStatus.synced => ('Not synced yet', retry),
+      DesktopSyncStatus.synced => (Icons.sync_problem, 'Unsynced', retry),
     };
     return Center(
+      key: const Key('ramp-gate'),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(text, key: const Key('ramp-gate')),
+          Icon(icon, size: 48),
+          if (word != null) ...[const SizedBox(height: 8), Text(word)],
           if (action != null) ...[const SizedBox(height: 16), action],
         ],
       ),
@@ -187,7 +193,7 @@ class _RampGraphScreenState extends State<RampGraphScreen> {
           if (_layer.isDesktop) ...[
             for (final kind in DayPoolKind.values)
               IconButton(
-                icon: Icon(kind.icon, semanticLabel: kind.label),
+                icon: Icon(kind.icon, semanticLabel: kind.spoken),
                 tooltip: kind.tooltip,
                 onPressed: () => Navigator.push<void>(
                   context,

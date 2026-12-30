@@ -9,6 +9,7 @@ import 'package:wake_alarm_sync/services/alarm_scheduler.dart';
 import 'package:wake_alarm_sync/services/morning_session.dart';
 import 'package:wake_alarm_sync/services/session_tag_input.dart';
 import 'package:wake_alarm_sync/ui/cues.dart';
+import 'package:wake_alarm_sync/ui/said.dart';
 
 const _weightSemantics = 'Weight (kg)';
 
@@ -157,13 +158,17 @@ class SessionBody extends StatelessWidget {
   String _deadlineWords(SessionLeg leg) {
     final soonest = session.earliest(leg);
     if (soonest != null && now.isBefore(soonest)) {
-      return 'Shower tag counts in ${_mmss(soonest.difference(now))}';
+      return said(
+        spoken: 'Shower tag counts in ${_mmss(soonest.difference(now))}',
+      );
     }
     final deadline = session.deadline(leg);
     if (now.isBefore(deadline)) {
-      return 'Alarm returns in ${_mmss(deadline.difference(now))}';
+      return said(
+        spoken: 'Alarm returns in ${_mmss(deadline.difference(now))}',
+      );
     }
-    return 'Deadline passed';
+    return said(spoken: 'Deadline passed');
   }
 
   static String _mmss(Duration d) {
