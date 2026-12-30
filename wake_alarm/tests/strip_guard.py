@@ -12,7 +12,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
-from wake_alarm import _session_strip
+from wake_alarm import _session_strip, _session_verdict
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -31,10 +31,10 @@ def strip_patches(
     """The patches every test runs under."""
     return [
         patch(
-            "wake_alarm._session_strip.MORNING_SESSION_FILE",
+            "wake_alarm._session_verdict.MORNING_SESSION_FILE",
             tmp_path / "morning_session.json",
         ),
-        patch("wake_alarm._session_strip._once", _session_strip._Once()),
+        patch("wake_alarm._session_verdict._once", _session_verdict._Once()),
         patch("wake_alarm._strip_refresh._popen", no_process),
         patch("wake_alarm._session_bar.PROC", tmp_path / "proc"),
         patch("wake_alarm._session_bar.BAR_FILE", tmp_path / "run" / "bar"),

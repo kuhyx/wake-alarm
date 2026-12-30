@@ -10,7 +10,7 @@ from unittest.mock import MagicMock, patch
 from gatelock.corner_strip import CornerStrip, StripContent
 from gatelock.log_integrity import compute_entry_hmac
 
-from wake_alarm import _session_strip
+from wake_alarm import _session_strip, _session_verdict
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -100,4 +100,4 @@ class Display:
 
 
 def write(entry: dict[str, object]) -> None:
-    _session_strip.MORNING_SESSION_FILE.write_text(json.dumps(entry))
+    _session_verdict.MORNING_SESSION_FILE.write_text(json.dumps(entry))

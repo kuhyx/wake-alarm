@@ -29,7 +29,6 @@ from __future__ import annotations
 
 from datetime import datetime
 from itertools import count
-import json
 import logging
 import sys
 import time
@@ -38,42 +37,16 @@ from typing import TYPE_CHECKING
 
 from gatelock import LockConfig, enumerate_outputs
 from gatelock.corner_strip import StripContent, build_corner_strip, corner_rect
-from gatelock.log_integrity import verify_entry_hmac
 
-from wake_alarm._constants import MORNING_SESSION_FILE
 from wake_alarm._logging_setup import configure_logging
 from wake_alarm._session_bar import BAR_CHECK_TICKS, bar_running, show_in_bar
-from wake_alarm._strip_pips import pips as _pips
+from wake_alarm._session_verdict import read_entry, strip_content, verdict_for
 from wake_alarm._strip_refresh import Refresher
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
 _logger = logging.getLogger(__name__)
-
-
-class _Once:
-    """Warns about a problem once, until a clean read clears it.
-
-    The strip reads the file every second; a file that stays broken for an
-    hour must be one journal line, not 3600.
-    """
-
-    def __init__(self) -> None:
-        self.last: str | None = None
-
-    def warn(self, message: str) -> None:
-        """Log ``message`` at warning level unless it was just logged."""
-        if message != self.last:
-            _logger.warning(message)
-            self.last = message
-
-    def clear(self) -> None:
-        """A clean read happened: the next problem is news again."""
-        self.last = None
-
-
-_once = _Once()
 
 
 def _local_now() -> datetime:
@@ -91,84 +64,6 @@ def _make_root() -> tk.Tk:
     root = tk.Tk()
     root.withdraw()
     return root
-
-
-def read_entry() -> dict[str, object] | None:
-    """The file's parsed JSON object, or None. Verification is the caller's."""
-    try:
-        text = MORNING_SESSION_FILE.read_text()
-    except FileNotFoundError:
-        return None
-    except OSError as exc:
-        _once.warn(f"Cannot read {MORNING_SESSION_FILE}: {exc}")
-        return None
-    try:
-        entry = json.loads(text)
-    except json.JSONDecodeError as exc:
-        _once.warn(f"Cannot parse {MORNING_SESSION_FILE}: {exc}")
-        return None
-    if not isinstance(entry, dict):
-        _once.warn(f"{MORNING_SESSION_FILE} is not a JSON object")
-        return None
-    _once.clear()
-    return entry
-
-
-def _why_not_today(entry: dict[str, object], now: datetime) -> str | None:
-    """Why ``entry`` is not a verified, live, in-progress morning; None if it is."""
-    if not verify_entry_hmac(entry):
-        return "morning session entry is unsigned or tampered"
-    if entry.get("date") != now.date().isoformat():
-        return f"morning session is dated {entry.get('date')}, not today"
-    if entry.get("outcome") != "in_progress":
-        return f"morning session outcome is {entry.get('outcome')}"
-    return None
-
-
-def _exempt_until(entry: dict[str, object]) -> datetime | str:
-    """The entry's aware ``exempt_until``, or the sentence saying why not."""
-    until = entry.get("exempt_until")
-    if not isinstance(until, str):
-        return "morning session has no exempt_until"
-    try:
-        parsed = datetime.fromisoformat(until)
-    except ValueError:
-        return f"morning session exempt_until is unreadable: {until!r}"
-    if parsed.tzinfo is None:
-        # Guessing its zone would be inventing a carrot the signer never gave.
-        return "morning session exempt_until has no timezone"
-    return parsed
-
-
-def _verdict(entry: dict[str, object] | None, now: datetime) -> StripContent | str:
-    """The strip's content, or the sentence saying why there is none."""
-    if entry is None:
-        return "no morning session file"
-    reason = _why_not_today(entry, now)
-    if reason is not None:
-        return reason
-    exempt_until = _exempt_until(entry)
-    if isinstance(exempt_until, str):
-        return exempt_until
-    if now >= exempt_until:
-        return f"the exemption ended at {exempt_until.isoformat()}"
-    lines: list[str] = []
-    step = entry.get("next_step")
-    title = _pips(step)
-    lines.append(f"◷ {exempt_until.astimezone(now.tzinfo):%H:%M}")
-    return StripContent(title, tuple(lines))
-
-
-def strip_content(
-    entry: dict[str, object] | None, now: datetime
-) -> StripContent | None:
-    """What the strip says for ``entry`` at local ``now``; None shows nothing.
-
-    Something is shown only for a verified entry dated today, still
-    ``in_progress``, whose ``exempt_until`` has not passed.
-    """
-    verdict = _verdict(entry, now)
-    return verdict if isinstance(verdict, StripContent) else None
 
 
 def _show_strip(
@@ -192,21 +87,24 @@ def _show_strip(
         return 1
     strip = build_corner_strip(root, LockConfig(), first, rect=rect)
     ticks = count(1)
-    closed: list[str] = []
+    closed: list[bool] = []
 
     def strip_supply() -> StripContent | None:
         if next(ticks) % BAR_CHECK_TICKS == 0 and bar_running():
-            closed.append("a status bar is running")
+            _logger.info("Strip closed: a status bar is running")
+            closed.append(True)
             return None
         content = supply()
         if content is None:
-            closed.append("the morning session ended")
+            _logger.info("Strip closed: the morning session ended")
+            closed.append(True)
         return content
 
     strip.schedule(strip_supply, on_close=root.quit)
     root.mainloop()
     root.destroy()
-    _logger.info("Strip closed: %s", closed[0] if closed else "window gone")
+    if not closed:
+        _logger.info("Strip closed: window gone")
     return None if closed else 0
 
 
@@ -222,7 +120,7 @@ def main() -> int:
         return current
 
     while True:
-        verdict = _verdict(read_entry(), _local_now())
+        verdict = verdict_for(read_entry(), _local_now())
         if not isinstance(verdict, StripContent):
             _logger.info("Nothing to show: %s", verdict)
             return 0

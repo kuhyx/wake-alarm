@@ -109,7 +109,7 @@ A box at the top right showed this until 2026-12-29.
 But the box hid text and buttons.
 
 - `wake-alarm-strip.service` runs `_session_strip.py`.
-- `_session_strip.py` checks the sign, the date, `outcome` and `exempt_until`.
+- `_session_verdict.py` checks the sign, the date, `outcome` and `exempt_until`.
 - `_session_bar.py` writes the text to `$XDG_RUNTIME_DIR/wake-alarm-strip/bar`.
 - Then it sends `RTMIN+13` to `i3blocks`.
 - `testsAndMisc` keeps the block in `linux_configuration/i3blocks/morning_session.sh`.
