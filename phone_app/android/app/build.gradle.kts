@@ -79,6 +79,13 @@ flutter {
 }
 
 dependencies {
+    // The backup-code camera (CodeCamera, CodeReader): ZXing reads bar codes and
+    // QR codes without Play services or a network.
+    val camerax = "1.7.0"
+    implementation("androidx.camera:camera-camera2:$camerax")
+    implementation("androidx.camera:camera-lifecycle:$camerax")
+    implementation("androidx.camera:camera-view:$camerax")
+    implementation("com.google.zxing:core:3.6.0")
     // JVM unit tests (src/test) for the pure decision code -- StickCheck,
     // DayCache, RingDecision, PoolSyncSchedule. No Robolectric: anything
     // that needs a Context stays out of them.

@@ -109,6 +109,7 @@ class AlarmActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         AlarmChannel.register(this, flutterEngine)
+        CodeCamera.register(this, flutterEngine)
         val channel = channel(flutterEngine)
         alarmChannel = channel
         pcTap = PcTap(channel).also { it.register(this) }

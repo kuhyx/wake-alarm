@@ -1,7 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wake_alarm_sync/screens/session_screen.dart';
 import 'package:wake_alarm_sync/services/alarm_scheduler.dart';
@@ -118,21 +117,25 @@ void main() {
     expect(await leg(), SessionLeg.showerDone);
   });
 
-  testWidgets('the camera can be closed, and may be missing', (tester) async {
-    camera.failure = const MobileScannerException(
-      errorCode: MobileScannerErrorCode.permissionDenied,
-    );
-    await pumpSession(tester);
-    await logWeight(tester, '72');
-    await tester.tap(find.byKey(button));
-    await tester.pump();
-    await tester.pump();
-    expect(find.byIcon(Icons.no_photography), findsOneWidget);
-    await tester.ensureVisible(find.byKey(button));
-    await tester.tap(find.byKey(button));
-    await tester.pump();
-    expect(find.byIcon(Icons.no_photography), findsNothing);
-  });
+  for (final (why, breakIt) in <(String, void Function())>[
+    ('forbidden', () => camera.allowed = false),
+    ('missing', () => camera.works = false),
+  ]) {
+    testWidgets('a $why camera says so and can be closed', (tester) async {
+      breakIt();
+      await pumpSession(tester);
+      await logWeight(tester, '72');
+      await tester.tap(find.byKey(button));
+      for (var i = 0; i < 5; i++) {
+        await tester.pump();
+      }
+      expect(find.byIcon(Icons.no_photography), findsOneWidget);
+      await tester.ensureVisible(find.byKey(button));
+      await tester.tap(find.byKey(button));
+      await tester.pump();
+      expect(find.byIcon(Icons.no_photography), findsNothing);
+    });
+  }
 
   testWidgets('no button without a saved code', (tester) async {
     await SessionTagSettings.replaceAll(<String>['bath', 'ward', 'desk'], '');

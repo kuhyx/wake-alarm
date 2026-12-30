@@ -63,7 +63,15 @@ main() {
         "$(newest "$GRADLE_JARS/io.flutter" 'flutter_embedding_release-*.jar')" \
         "$(aar androidx.core 'core-[0-9]*.aar')" \
         "$(aar androidx.activity 'activity-[0-9]*.aar')" \
-        "$(newest "$GRADLE_JARS/androidx.lifecycle" 'lifecycle-common-[0-9]*.jar')")
+        "$(newest "$GRADLE_JARS/androidx.lifecycle" 'lifecycle-common-[0-9]*.jar')" \
+        "$(aar androidx.lifecycle 'lifecycle-livedata-core-[0-9]*.aar')" \
+        "$(aar androidx.camera 'camera-common-[0-9]*.aar')" \
+        "$(aar androidx.camera 'camera-core-[0-9]*.aar')" \
+        "$(aar androidx.camera 'camera-lifecycle-[0-9]*.aar')" \
+        "$(aar androidx.camera 'camera-view-[0-9]*.aar')" \
+        "$(newest "$GRADLE_JARS/com.google.guava" 'listenablefuture-1*.jar')" \
+        "$(newest "$GRADLE_JARS/org.jspecify" 'jspecify-*.jar')" \
+        "$(newest "$GRADLE_JARS/com.google.zxing" 'core-[0-9]*.jar')")
 
     java -cp "$tools" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
         -no-stdlib -no-reflect -nowarn -cp "$libs" -d "$WORK/classes" \

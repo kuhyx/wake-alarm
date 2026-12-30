@@ -24,11 +24,18 @@ You test that chip each day, as the ring needs 25 real steps.
 The walk button reads the same chip with the same code.
 
 **You can test the camera on a fake phone.** The probe saves `desk` as the desk code.
-You show the fake phone a QR code of that word:
+You draw a QR code of that word first:
 
 ```sh
 qrencode -o /tmp/qr.png -s 24 desk
-emulator -avd pixel6a_api36 -read-only -camera-back virtualscene \
-  -virtualscene-poster table=/tmp/qr.png
-adb emu automation play $ANDROID_HOME/emulator/resources/macros/Walk_to_image_room
+magick -size 960x1280 xc:gray \( /tmp/qr.png -resize 400x400 \) \
+  -gravity west -geometry +70+0 -composite /tmp/scene.png
+emulator -avd pixel6a_api36 -read-only -camera-back imagefile:/tmp/scene.png
 ```
+
+The fake camera shows only the left half of the image.
+You must keep the code in that half.
+You can test a bar code too.
+`zint -b EANX -d 5901234123457` draws one.
+You can swap the image at any time.
+The fake phone then loads it on the next scan.

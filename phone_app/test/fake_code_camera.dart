@@ -1,71 +1,67 @@
-import 'dart:async';
-
-import 'package:flutter/widgets.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:wake_alarm_sync/screens/code_camera.dart';
 
 /// Stands in for the camera: a test decides what each frame shows.
-class FakeCodeCamera extends MobileScannerPlatform {
-  final StreamController<BarcodeCapture?> _frames =
-      StreamController<BarcodeCapture?>.broadcast();
+class FakeCodeCamera {
+  static const MethodChannel _permissions = MethodChannel(
+    'flutter.baseflow.com/permissions/methods',
+  );
+
+  MockStreamHandlerEventSink? _sink;
 
   /// Whether the camera is on.
   bool running = false;
 
-  /// What [start] throws, for a camera that is missing or not allowed.
-  MobileScannerException? failure;
+  /// Whether the phone lets the app use the camera.
+  bool allowed = true;
 
-  /// Puts this camera in the plugin's place until the test ends.
+  /// Whether the phone has a camera that opens.
+  bool works = true;
+
+  TestDefaultBinaryMessenger get _messenger =>
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
+  /// Puts this camera in the phone's place until the test ends.
   void install() {
-    final real = MobileScannerPlatform.instance;
-    MobileScannerPlatform.instance = this;
-    addTearDown(() => MobileScannerPlatform.instance = real);
+    _messenger
+      ..setMockMethodCallHandler(_permissions, (call) async {
+        final asked = (call.arguments as List<Object?>).cast<int>();
+        return <int, int>{for (final p in asked) p: allowed ? 1 : 0};
+      })
+      ..setMockMethodCallHandler(SystemChannels.platform_views, _onView);
+    addTearDown(() {
+      _messenger
+        ..setMockMethodCallHandler(_permissions, null)
+        ..setMockMethodCallHandler(SystemChannels.platform_views, null);
+    });
+  }
+
+  Future<Object?> _onView(MethodCall call) async {
+    if (call.method != 'create') return null;
+    final view = call.arguments as Map<Object?, Object?>;
+    _messenger.setMockStreamHandler(
+      EventChannel('${CodeCamera.viewType}/${view['id']}'),
+      MockStreamHandler.inline(
+        onListen: (_, sink) {
+          if (!works) return sink.error(code: 'no_camera');
+          running = true;
+          _sink = sink;
+        },
+        onCancel: (_) {
+          running = false;
+          _sink = null;
+        },
+      ),
+    );
+    return 0;
   }
 
   /// Shows one camera frame holding [raw] codes.
   Future<void> show(WidgetTester tester, List<String> raw) async {
-    _frames.add(
-      BarcodeCapture(
-        barcodes: <Barcode>[for (final r in raw) Barcode(rawValue: r)],
-      ),
-    );
+    _sink?.success(raw);
     for (var i = 0; i < 5; i++) {
       await tester.pump();
     }
   }
-
-  @override
-  Stream<BarcodeCapture?> get barcodesStream => _frames.stream;
-
-  @override
-  Stream<TorchState> get torchStateStream => const Stream<TorchState>.empty();
-
-  @override
-  Stream<double> get zoomScaleStateStream => const Stream<double>.empty();
-
-  @override
-  Future<MobileScannerViewAttributes> start(StartOptions startOptions) async {
-    if (failure case final problem?) throw problem;
-    running = true;
-    return const MobileScannerViewAttributes(
-      cameraDirection: CameraFacing.back,
-      currentTorchMode: TorchState.off,
-      size: Size(640, 480),
-    );
-  }
-
-  @override
-  Widget buildCameraView() => const SizedBox.expand();
-
-  @override
-  Future<void> updateScanWindow(Rect? window) async {}
-
-  @override
-  Future<void> stop() async => running = false;
-
-  @override
-  Future<void> pause() async => running = false;
-
-  @override
-  Future<void> dispose() async => running = false;
 }

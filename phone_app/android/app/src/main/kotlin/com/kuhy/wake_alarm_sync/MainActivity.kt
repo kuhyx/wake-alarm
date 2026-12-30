@@ -92,6 +92,7 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         AlarmChannel.register(this, flutterEngine)
+        CodeCamera.register(this, flutterEngine)
         val channel = AlarmActivity.channel(flutterEngine)
         alarmChannel = channel
         // Registration needs an Activity for reader mode, which the shared
