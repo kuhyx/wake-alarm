@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wake_alarm_sync/services/free_day_pool.dart';
 import 'package:wake_alarm_sync/services/sick_day_pool.dart';
@@ -77,7 +78,7 @@ class _DayPoolListScreenState extends State<DayPoolListScreen> {
         title: Icon(widget.kind.icon, semanticLabel: widget.kind.spoken),
       ),
       body: days == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: AppProgress())
           : days.isEmpty
           ? Center(child: Icon(widget.kind.icon, size: 48))
           : ListView(

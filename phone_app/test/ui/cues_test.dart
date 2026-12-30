@@ -1,6 +1,7 @@
 /// Tests for cues.dart: CueKind classifier and StatusCue rendering.
 library;
 
+import 'package:design_system/design_system.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wake_alarm_sync/services/alarm_publisher.dart';
@@ -108,16 +109,16 @@ void main() {
       expect(find.byIcon(Icons.error_outline), findsOneWidget);
     });
 
-    testWidgets('renders CircularProgressIndicator for busy', (tester) async {
+    testWidgets('renders AppProgress for busy', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(body: StatusCue(semanticLabel: 'Syncing…')),
         ),
       );
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(AppProgress), findsOneWidget);
     });
 
-    testWidgets('busy spinner stays round when stretched', (tester) async {
+    testWidgets('busy bar keeps its small width when stretched', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
@@ -129,8 +130,8 @@ void main() {
         ),
       );
       expect(
-        tester.getSize(find.byType(CircularProgressIndicator)),
-        const Size.square(28),
+        tester.getSize(find.byType(AppProgress)).width,
+        AppProgress.smallWidth,
       );
     });
 
@@ -141,7 +142,7 @@ void main() {
         ),
       );
       expect(find.byType(Icon), findsNothing);
-      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(AppProgress), findsNothing);
     });
 
     testWidgets('semanticLabel is reachable via semantics', (tester) async {

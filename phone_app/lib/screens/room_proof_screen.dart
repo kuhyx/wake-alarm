@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wake_alarm_sync/services/alarm_scheduler.dart';
 import 'package:wake_alarm_sync/services/room_proof_settings.dart';
@@ -121,10 +122,7 @@ class _RoomProofScreenState extends State<RoomProofScreen> {
             key: ValueKey<String>('register-$slot'),
             onPressed: _scanningSlot != null ? null : () => _startScan(slot),
             child: scanning
-                ? const SizedBox.square(
-                    dimension: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
+                ? const AppProgress.small()
                 : Icon(
                     id == null ? Icons.add : Icons.refresh,
                     semanticLabel: id == null

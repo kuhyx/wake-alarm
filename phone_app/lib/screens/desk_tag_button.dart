@@ -1,3 +1,4 @@
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wake_alarm_sync/services/session_tag_input.dart';
 
@@ -25,12 +26,8 @@ class _DeskTagButtonState extends State<DeskTagButton> {
             ? null
             : () => setState(() => widget.input.waiting = true),
         child: waiting
-            ? const SizedBox.square(
-                dimension: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  semanticsLabel: 'Tap the new desk tag against the phone',
-                ),
+            ? const AppProgress.small(
+                semanticsLabel: 'Tap the new desk tag against the phone',
               )
             : const Icon(
                 Icons.refresh,

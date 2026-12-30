@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wake_alarm_sync/screens/day_calendar.dart';
 import 'package:wake_alarm_sync/screens/free_days_body.dart';
@@ -191,7 +192,7 @@ class _FreeDaysScreenState extends State<FreeDaysScreen> {
       body: pool == null
           ? Center(
               child: _status.isEmpty
-                  ? const CircularProgressIndicator()
+                  ? const AppProgress()
                   : StatusCue(semanticLabel: _status),
             )
           : FreeDaysBody(

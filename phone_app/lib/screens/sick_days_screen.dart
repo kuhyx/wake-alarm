@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wake_alarm_sync/screens/day_calendar.dart';
 import 'package:wake_alarm_sync/screens/sick_day_sheet.dart';
@@ -201,7 +202,7 @@ class _SickDaysScreenState extends State<SickDaysScreen> {
       body: pool == null
           ? Center(
               child: _status.isEmpty
-                  ? const CircularProgressIndicator()
+                  ? const AppProgress()
                   : StatusCue(semanticLabel: _status),
             )
           : SickDaysBody(

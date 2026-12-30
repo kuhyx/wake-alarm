@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wake_alarm_sync/screens/session_code_row.dart';
 import 'package:wake_alarm_sync/services/alarm_scheduler.dart';
@@ -150,10 +151,7 @@ class _SessionTagsScreenState extends State<SessionTagsScreen> {
                 ? null
                 : () => _startScan(slot),
             child: scanning
-                ? const SizedBox.square(
-                    dimension: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
+                ? const AppProgress.small()
                 : Icon(
                     id == null ? Icons.add : Icons.refresh,
                     semanticLabel: id == null

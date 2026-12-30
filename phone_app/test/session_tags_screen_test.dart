@@ -1,3 +1,4 @@
+import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -63,7 +64,7 @@ void main() {
     final registerBtn = tester.widget<FilledButton>(
       find.byKey(const ValueKey<String>('register-wardrobe')),
     );
-    expect(registerBtn.child, isA<SizedBox>());
+    expect(registerBtn.child, isA<AppProgress>());
 
     expect(find.byType(StatusCue), findsOneWidget);
     final busyCue = tester.widget<StatusCue>(find.byType(StatusCue));

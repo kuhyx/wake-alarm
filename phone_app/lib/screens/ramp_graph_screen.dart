@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:crdt_sync_flutter/crdt_sync_flutter.dart'
     show E2ePassphraseButton;
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wake_alarm_sync/screens/day_pool_list_screen.dart';
 import 'package:wake_alarm_sync/screens/ramp_graph_view.dart';
@@ -179,7 +180,7 @@ class _RampGraphScreenState extends State<RampGraphScreen> {
     final graph = _graph;
     final Widget body;
     if (_busy && graph == null) {
-      body = const Center(child: CircularProgressIndicator());
+      body = const Center(child: AppProgress());
     } else if (status != null && status != DesktopSyncStatus.synced) {
       body = _gate(status);
     } else if (graph == null) {

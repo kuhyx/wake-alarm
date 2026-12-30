@@ -197,10 +197,7 @@ class _StatusCueState extends State<StatusCue>
         child = const Center(
           widthFactor: 1,
           heightFactor: 1,
-          child: SizedBox.square(
-            dimension: 28,
-            child: CircularProgressIndicator(strokeWidth: 3),
-          ),
+          child: AppProgress.small(),
         );
       case CueKind.ok:
       case CueKind.error:
