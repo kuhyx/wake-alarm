@@ -12,7 +12,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
-from wake_alarm import _session_strip, _session_verdict
+from wake_alarm import _session_verdict
 
 if TYPE_CHECKING:
     from collections.abc import Callable

@@ -10,7 +10,7 @@ from unittest.mock import MagicMock, patch
 from gatelock.corner_strip import CornerStrip, StripContent
 from gatelock.log_integrity import compute_entry_hmac
 
-from wake_alarm import _session_strip, _session_verdict
+from wake_alarm import _session_verdict
 
 if TYPE_CHECKING:
     from collections.abc import Callable
