@@ -97,7 +97,7 @@ void main() {
       find.byKey(ValueKey<String>('sick-day-${FreeDayPool.toIso(day)}'));
   Finder toggle(String locker) => find.byKey(ValueKey<String>('keep-$locker'));
   bool isOn(WidgetTester tester, String locker) =>
-      tester.widget<SwitchListTile>(toggle(locker)).value;
+      tester.widget<CheckboxListTile>(toggle(locker)).value!;
 
   Future<void> tap(WidgetTester tester, Finder finder) async {
     await tester.ensureVisible(finder);
@@ -238,7 +238,7 @@ void main() {
     await open(tester);
     await tap(tester, cell(DateTime(2026, 10, 15)));
 
-    expect(find.byType(SwitchListTile), findsNothing);
+    expect(find.byType(CheckboxListTile), findsNothing);
     expect(sick.keptLockers(DateTime(2026, 10, 15)), {'alarm'});
     final box = tester.widget<DayCell>(cell(DateTime(2026, 10, 15)));
     expect(box.isPast && box.isMarked && box.badge, isTrue);

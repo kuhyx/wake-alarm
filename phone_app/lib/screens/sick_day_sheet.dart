@@ -164,13 +164,13 @@ class _SickDaySheetState extends State<SickDaySheet> {
             ),
             const SizedBox(height: 8),
             for (final MapEntry(:key, :value) in sickLockerLabels.entries)
-              SwitchListTile(
+              CheckboxListTile(
                 key: ValueKey<String>('keep-$key'),
                 contentPadding: EdgeInsets.zero,
                 title: Icon(sickLockerIcons[key], semanticLabel: value),
                 value: _keep.contains(key),
                 onChanged: (on) =>
-                    setState(() => on ? _keep.add(key) : _keep.remove(key)),
+                    setState(() => on! ? _keep.add(key) : _keep.remove(key)),
               ),
             const SizedBox(height: 16),
             if (widget.isSick) ...[
