@@ -34,15 +34,19 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: buildDarkTheme(),
-        home: Scaffold(
-          appBar: AppBar(
-            actions: const [
-              Icon(Icons.event_available, semanticLabel: 'Free days'),
-              Icon(Icons.sick_outlined, semanticLabel: 'Sick days'),
-              Icon(Icons.settings, semanticLabel: 'Settings'),
-            ],
-          ),
+        home: AppPage(
           body: HomeBody(
+            actions: [
+              for (final (icon, label) in const [
+                (Icons.event_available, 'Free days'),
+                (Icons.sick_outlined, 'Sick days'),
+                (Icons.settings, 'Settings'),
+              ])
+                IconButton(
+                  onPressed: () {},
+                  icon: Icon(icon, semanticLabel: label),
+                ),
+            ],
             time: '07:00',
             baseline: '07:30',
             isOverridden: true,

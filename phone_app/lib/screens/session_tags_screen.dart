@@ -166,8 +166,8 @@ class _SessionTagsScreenState extends State<SessionTagsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(),
+    return AppPage(
+      name: 'Morning session tags',
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(

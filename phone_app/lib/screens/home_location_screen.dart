@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wake_alarm_sync/services/alarm_scheduler.dart';
 import 'package:wake_alarm_sync/services/home_location_settings.dart';
@@ -142,8 +143,8 @@ class _HomeLocationScreenState extends State<HomeLocationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(),
+    return AppPage(
+      name: 'Home location',
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[

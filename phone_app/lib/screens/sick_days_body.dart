@@ -1,3 +1,4 @@
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wake_alarm_sync/screens/day_calendar.dart';
 import 'package:wake_alarm_sync/screens/sick_day_sheet.dart';
@@ -59,7 +60,7 @@ class SickDaysBody extends StatelessWidget {
     final failed = refused || status.contains('Error');
     return SafeArea(
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(16).add(AppPage.room),
         children: [
           if (status.isNotEmpty) ...[
             const SizedBox(height: 16),

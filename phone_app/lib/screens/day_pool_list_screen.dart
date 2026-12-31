@@ -73,16 +73,16 @@ class _DayPoolListScreenState extends State<DayPoolListScreen> {
   @override
   Widget build(BuildContext context) {
     final days = _days;
-    return Scaffold(
-      appBar: AppBar(
-        title: Icon(widget.kind.icon, semanticLabel: widget.kind.spoken),
-      ),
+    return AppPage(
+      name: widget.kind.spoken,
       body: days == null
           ? const Center(child: AppProgress())
           : days.isEmpty
           ? Center(child: Icon(widget.kind.icon, size: 48))
           : ListView(
               key: const Key('day-pool-list'),
+              // Room for the back button a window draws in the corner.
+              padding: AppPage.room,
               children: [
                 for (final day in days)
                   ListTile(leading: Icon(widget.kind.icon), title: Text(day)),

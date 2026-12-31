@@ -175,20 +175,18 @@ class _FreeDaysScreenState extends State<FreeDaysScreen> {
   @override
   Widget build(BuildContext context) {
     final pool = _pool;
-    return Scaffold(
-      appBar: AppBar(
-        // title removed
-        actions: [
-          if (!siteApp)
-            Tooltip(
-              message: 'Sync',
-              child: IconButton(
-                icon: const Icon(Icons.sync, semanticLabel: 'Sync now'),
-                onPressed: _busy ? null : () => unawaited(_sync()),
-              ),
+    return AppPage(
+      name: 'Free days',
+      actions: [
+        if (!siteApp)
+          Tooltip(
+            message: 'Sync',
+            child: IconButton(
+              icon: const Icon(Icons.sync, semanticLabel: 'Sync now'),
+              onPressed: _busy ? null : () => unawaited(_sync()),
             ),
-        ],
-      ),
+          ),
+      ],
       body: pool == null
           ? Center(
               child: _status.isEmpty

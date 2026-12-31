@@ -23,6 +23,7 @@ class HomeBody extends StatelessWidget {
     required this.onPickEarlier,
     this.syncEpoch = 0,
     this.onEscaped,
+    this.actions = const [],
     super.key,
   });
 
@@ -63,6 +64,10 @@ class HomeBody extends StatelessWidget {
     if (status.contains('✓')) return Icons.cloud_done;
     return null;
   }
+
+  /// The buttons to the other screens, drawn at the end of the content: the
+  /// screen never scrolls, so nothing may float over it.
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
@@ -156,6 +161,13 @@ class HomeBody extends StatelessWidget {
                         color: context.statusColors.warning,
                         semanticLabel: 'Open Settings to connect Firebase',
                       ),
+                    ),
+                  ],
+                  if (actions.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: actions,
                     ),
                   ],
                 ],

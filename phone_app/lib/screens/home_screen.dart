@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:developer' as developer;
 
+import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-
 import 'package:wake_alarm_sync/screens/free_days_screen.dart';
 import 'package:wake_alarm_sync/screens/home_body.dart';
 import 'package:wake_alarm_sync/screens/settings_screen.dart';
@@ -183,8 +183,24 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
+    return AppPage(
+      name: 'Wake alarm',
+      // SafeArea + scroll. This was a bare Center/Padding/Column, which
+      // cannot scroll, so the content simply overflowed with the black-and-
+      // yellow stripe pattern painted over the primary control. Two ways that
+      // happened: phone landscape leaves only ~360px of body height for ~405px
+      // of content, and the status line renders an unbounded raw
+      // `'Error: \$e'` with no maxLines, which overflows even in portrait.
+      body: HomeBody(
+        time: _fmt(_hour, _minute),
+        baseline: _baseline,
+        isOverridden: _policy.isOverridden,
+        busy: _busy,
+        status: _status,
+        configured: _configured,
+        syncEpoch: _syncEpoch,
+        onPickEarlier: () => unawaited(_pickEarlier()),
+        onEscaped: () => unawaited(_syncToPc()),
         actions: [
           IconButton(
             icon: const Icon(Icons.event_available, semanticLabel: 'Free days'),
@@ -220,23 +236,6 @@ class _HomeScreenState extends State<HomeScreen> {
             },
           ),
         ],
-      ),
-      // SafeArea + scroll. This was a bare Center/Padding/Column, which
-      // cannot scroll, so the content simply overflowed with the black-and-
-      // yellow stripe pattern painted over the primary control. Two ways that
-      // happened: phone landscape leaves only ~360px of body height for ~405px
-      // of content, and the status line renders an unbounded raw
-      // `'Error: \$e'` with no maxLines, which overflows even in portrait.
-      body: HomeBody(
-        time: _fmt(_hour, _minute),
-        baseline: _baseline,
-        isOverridden: _policy.isOverridden,
-        busy: _busy,
-        status: _status,
-        configured: _configured,
-        syncEpoch: _syncEpoch,
-        onPickEarlier: () => unawaited(_pickEarlier()),
-        onEscaped: () => unawaited(_syncToPc()),
       ),
     );
   }

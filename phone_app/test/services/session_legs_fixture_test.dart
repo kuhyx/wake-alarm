@@ -10,8 +10,9 @@ import 'package:wake_alarm_sync/services/morning_session.dart';
 /// catch a rename on the other.
 void main() {
   test('SessionLeg names and labels equal the shared fixture', () {
-    final raw = File('../wake_alarm/tests/fixtures/session_legs.json')
-        .readAsStringSync();
+    final raw = File(
+      '../wake_alarm/tests/fixtures/session_legs.json',
+    ).readAsStringSync();
     final legs = ((jsonDecode(raw) as Map<String, Object?>)['legs']! as List)
         .cast<Map<String, dynamic>>();
     expect(

@@ -188,27 +188,26 @@ class _RampGraphScreenState extends State<RampGraphScreen> {
     } else {
       body = RampGraphView(graph: graph);
     }
-    return Scaffold(
-      appBar: AppBar(
-        actions: [
-          if (_layer.isDesktop) ...[
-            for (final kind in DayPoolKind.values)
-              IconButton(
-                icon: Icon(kind.icon, semanticLabel: kind.spoken),
-                tooltip: kind.tooltip,
-                onPressed: () => Navigator.push<void>(
-                  context,
-                  appRoute<void>(context, (_) => DayPoolListScreen(kind)),
-                ),
-              ),
+    return AppPage(
+      name: 'Ramp graph',
+      actions: [
+        if (_layer.isDesktop) ...[
+          for (final kind in DayPoolKind.values)
             IconButton(
-              icon: const Icon(Icons.sync, semanticLabel: 'Pull again'),
-              tooltip: 'Sync',
-              onPressed: _busy ? null : () => unawaited(_refresh()),
+              icon: Icon(kind.icon, semanticLabel: kind.spoken),
+              tooltip: kind.tooltip,
+              onPressed: () => Navigator.push<void>(
+                context,
+                appRoute<void>(context, (_) => DayPoolListScreen(kind)),
+              ),
             ),
-          ],
+          IconButton(
+            icon: const Icon(Icons.sync, semanticLabel: 'Pull again'),
+            tooltip: 'Sync',
+            onPressed: _busy ? null : () => unawaited(_refresh()),
+          ),
         ],
-      ),
+      ],
       body: body,
     );
   }

@@ -118,7 +118,9 @@ void main() {
       expect(find.byType(AppProgress), findsOneWidget);
     });
 
-    testWidgets('busy bar keeps its small width when stretched', (tester) async {
+    testWidgets('busy bar keeps its small width when stretched', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(

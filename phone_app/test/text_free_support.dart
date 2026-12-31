@@ -11,8 +11,9 @@ List<String> wordsOnScreen(WidgetTester tester) {
 
   // First pass: collect all content-subtree elements
   for (final element in allElements) {
-    if (element.widget.key case ValueKey<String>(value: final v)
-        when v.startsWith('content:')) {
+    if (element.widget.key case ValueKey<String>(
+      value: final v,
+    ) when v.startsWith('content:')) {
       _collectSubtree(element, contentElements);
     }
     if (element.widget is EditableText) {

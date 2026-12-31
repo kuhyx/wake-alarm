@@ -129,13 +129,14 @@ void main() {
     final service = await _service(persistence: persistence);
     persistence.failing = true;
     final message =
-        (await AlarmPublisher(arming: AlarmArming(_RecordingScheduler()))
-                .publish(
-                  service: service,
-                  hour: 6,
-                  minute: 45,
-                  httpClient: github.httpClient,
-                ))
+        (await AlarmPublisher(
+              arming: AlarmArming(_RecordingScheduler()),
+            ).publish(
+              service: service,
+              hour: 6,
+              minute: 45,
+              httpClient: github.httpClient,
+            ))
             .status;
     expect(message, contains('Armed for 06:45'));
     expect(message, contains('Error'));

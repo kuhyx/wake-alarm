@@ -77,45 +77,44 @@ class SettingsScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final statusColors = context.statusColors;
-    return Scaffold(
-      appBar: AppBar(
-        actions: [
-          // End-to-end encryption passphrase: a closed lock while the last
-          // sync found no usable key, so nothing reaches the PC until set.
-          if (!siteApp)
-            ValueListenableBuilder<bool>(
-              valueListenable: alarmSyncLocked,
-              builder: (_, locked, _) => E2ePassphraseButton(
-                key: const Key('settings-e2e'),
-                locked: locked,
-              ),
-            ),
-          Tooltip(
-            message: 'Export',
-            child: IconButton(
-              key: const Key('settings-export'),
-              icon: const Icon(Icons.upload_file, semanticLabel: 'Export data'),
-              onPressed: () => _run(context, () async {
-                await (onExport ?? () => saveExport(alarm: alarmService))();
-                return true;
-              }),
+    return AppPage(
+      name: 'Settings',
+      actions: [
+        // End-to-end encryption passphrase: a closed lock while the last
+        // sync found no usable key, so nothing reaches the PC until set.
+        if (!siteApp)
+          ValueListenableBuilder<bool>(
+            valueListenable: alarmSyncLocked,
+            builder: (_, locked, _) => E2ePassphraseButton(
+              key: const Key('settings-e2e'),
+              locked: locked,
             ),
           ),
-          Tooltip(
-            message: 'Import',
-            child: IconButton(
-              key: const Key('settings-import'),
-              icon: const Icon(Icons.download, semanticLabel: 'Import data'),
-              onPressed: () => _run(
-                context,
-                onImport ?? () => pickAndImport(alarm: alarmService),
-              ),
+        Tooltip(
+          message: 'Export',
+          child: IconButton(
+            key: const Key('settings-export'),
+            icon: const Icon(Icons.upload_file, semanticLabel: 'Export data'),
+            onPressed: () => _run(context, () async {
+              await (onExport ?? () => saveExport(alarm: alarmService))();
+              return true;
+            }),
+          ),
+        ),
+        Tooltip(
+          message: 'Import',
+          child: IconButton(
+            key: const Key('settings-import'),
+            icon: const Icon(Icons.download, semanticLabel: 'Import data'),
+            onPressed: () => _run(
+              context,
+              onImport ?? () => pickAndImport(alarm: alarmService),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(16).add(AppPage.room),
         children: [
           if (!siteApp)
             ListTile(

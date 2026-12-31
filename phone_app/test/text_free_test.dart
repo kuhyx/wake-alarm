@@ -40,9 +40,9 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: buildDarkTheme(),
-          home: Scaffold(
-            appBar: AppBar(actions: const [Icon(Icons.settings)]),
+          home: AppPage(
             body: HomeBody(
+              actions: const [Icon(Icons.settings)],
               time: '07:00',
               baseline: '07:30',
               isOverridden: true,

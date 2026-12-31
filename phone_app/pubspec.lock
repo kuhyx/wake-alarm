@@ -168,11 +168,11 @@ packages:
     dependency: "direct main"
     description:
       path: design_system
-      ref: "design_system-v0.10.3"
-      resolved-ref: ace8ab8755ae009a06208c30786ab4aa42de2970
+      ref: "design_system-v0.12.0"
+      resolved-ref: "13c54e556305cd3ab0331017c1e6d0553d6309f7"
       url: "https://github.com/kuhyx/utils"
     source: git
-    version: "0.10.3"
+    version: "0.12.0"
   fake_async:
     dependency: transitive
     description:
@@ -487,11 +487,11 @@ packages:
     dependency: "direct main"
     description:
       path: "kuhy_credit/flutter"
-      ref: "kuhy-credit-v0.4.11"
-      resolved-ref: ace8ab8755ae009a06208c30786ab4aa42de2970
+      ref: "kuhy-credit-v0.4.13"
+      resolved-ref: "13c54e556305cd3ab0331017c1e6d0553d6309f7"
       url: "https://github.com/kuhyx/utils"
     source: git
-    version: "0.4.11"
+    version: "0.4.13"
   leak_tracker:
     dependency: transitive
     description:
@@ -877,11 +877,11 @@ packages:
     dependency: "direct main"
     description:
       path: sync_settings_ui
-      ref: "sync_settings_ui-v0.8.11"
-      resolved-ref: "294c511b0e5a22bdf6b9b234dc4af1388628604b"
+      ref: "sync_settings_ui-v0.8.12"
+      resolved-ref: "13c54e556305cd3ab0331017c1e6d0553d6309f7"
       url: "https://github.com/kuhyx/utils"
     source: git
-    version: "0.8.11"
+    version: "0.8.12"
   term_glyph:
     dependency: transitive
     description:

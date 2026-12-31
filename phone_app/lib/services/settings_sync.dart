@@ -141,8 +141,9 @@ Future<void> applySyncedSettings(AlarmSyncService service) async {
     final json = homeField.$1;
     if (json is Map) {
       await HomeLocationSettings.applySynced(
-        HomeLocationSettings.fromJson(Map<String, dynamic>.from(json))
-            .withEditedAt(stampOf(homeField.$2)),
+        HomeLocationSettings.fromJson(
+          Map<String, dynamic>.from(json),
+        ).withEditedAt(stampOf(homeField.$2)),
       );
     }
   }

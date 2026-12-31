@@ -95,8 +95,9 @@ void main() {
     });
 
     test('sequence covers the arithmetic branch', () {
-      final c = ChallengeGenerator(random: _FixedRandom(<int>[0, 3, 2]))
-          .sequence();
+      final c = ChallengeGenerator(
+        random: _FixedRandom(<int>[0, 3, 2]),
+      ).sequence();
       final terms = c.display
           .replaceAll(', ?', '')
           .split(', ')
@@ -108,8 +109,9 @@ void main() {
     });
 
     test('sequence covers the geometric branch', () {
-      final c = ChallengeGenerator(random: _FixedRandom(<int>[1, 2, 0]))
-          .sequence();
+      final c = ChallengeGenerator(
+        random: _FixedRandom(<int>[1, 2, 0]),
+      ).sequence();
       final terms = c.display
           .replaceAll(', ?', '')
           .split(', ')

@@ -137,8 +137,8 @@ class _RoomProofScreenState extends State<RoomProofScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(),
+    return AppPage(
+      name: 'Room proof',
       body: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(

@@ -261,8 +261,9 @@ void main() {
   test('without a backend a fresh install stores no alarm fields', () async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final service = await _fresh();
-    final result = await AlarmPublisher(arming: AlarmArming(_Scheduler()))
-        .publish(service: service, hour: 7, minute: 57);
+    final result = await AlarmPublisher(
+      arming: AlarmArming(_Scheduler()),
+    ).publish(service: service, hour: 7, minute: 57);
 
     expect(result.status, contains('Connect a sync backend'));
     // Stored, the default would later count as "already pulled" and be
