@@ -6,6 +6,7 @@ set -euo pipefail
 readonly LIVE="${WAKE_ALARM_LIVE_REPO:-$HOME/src/wake-alarm}"
 readonly PHONE_DEPLOY="${PHONE_DEPLOY:-$HOME/.claude/scripts/phone_deploy.sh}"
 printf '%s\n' "git -C $LIVE pull --ff-only && $LIVE/scripts/deploy.sh --desktop-only"
-for stage in prep dart kotlin assemble install; do
+# The store builds for about 85 s: `start` begins that and waits 45 s at most, `install` joins it.
+for stage in prep start install; do
     printf '%s\n' "$PHONE_DEPLOY $LIVE/phone_app --release --stage $stage"
 done
