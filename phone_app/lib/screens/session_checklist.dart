@@ -76,7 +76,7 @@ class _WeighInRow extends StatelessWidget {
           children: <Widget>[
             Icon(
               weighed ? Icons.check_circle : Icons.radio_button_unchecked,
-              color: weighed ? theme.colorScheme.primary : theme.disabledColor,
+              color: weighed ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(width: 12),
             Icon(
@@ -135,7 +135,7 @@ class _LegRow extends StatelessWidget {
     if (done) {
       frontColor = bypassed ? warningColor : theme.colorScheme.primary;
     } else {
-      frontColor = theme.disabledColor;
+      frontColor = theme.colorScheme.onSurfaceVariant;
     }
 
     return SpokenLabel(

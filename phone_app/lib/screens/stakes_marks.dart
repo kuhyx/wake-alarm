@@ -144,10 +144,11 @@ class StakesMarks extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: 4),
     child: SpokenLabel(
       semanticLabel: words,
-      child: Row(
-        children: <Widget>[
-          for (final mark in marks) ...<Widget>[mark, const SizedBox(width: 8)],
-        ],
+      // Wraps, so the marks go to a second line at large text sizes.
+      child: Wrap(
+        spacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: marks,
       ),
     ),
   );

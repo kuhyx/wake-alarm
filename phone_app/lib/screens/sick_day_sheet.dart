@@ -159,7 +159,12 @@ class _SickDaySheetState extends State<SickDaySheet> {
               children: [
                 const Icon(Icons.sick_outlined),
                 const SizedBox(width: 8),
-                Text(_toDdMmYyyy(day), style: theme.textTheme.titleMedium),
+                Flexible(
+                  child: Text(
+                    _toDdMmYyyy(day),
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 8),

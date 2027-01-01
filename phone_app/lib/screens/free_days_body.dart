@@ -60,10 +60,12 @@ class FreeDaysBody extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.all(16).add(AppPage.room),
         children: [
-          Row(
+          // Wraps, so the count drops under the icon at large text sizes.
+          Wrap(
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               const Icon(Icons.event_available),
-              const SizedBox(width: 8),
               Text(
                 '$remaining/${FreeDayPool.annualBudget}',
                 style: theme.textTheme.displayMedium?.copyWith(

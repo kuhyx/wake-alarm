@@ -49,7 +49,7 @@ class RingChecklist extends StatelessWidget {
                           : Icons.radio_button_unchecked,
                       color: _isDone(stage)
                           ? colorScheme.primary
-                          : theme.disabledColor,
+                          : theme.colorScheme.onSurfaceVariant,
                       size: gate.stage == stage ? 32 : 24,
                     ),
                     const SizedBox(width: 12),
