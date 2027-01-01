@@ -15,6 +15,7 @@
 set -uo pipefail
 
 readonly PY=/usr/bin/python3
+readonly PROGRAM="$HOME/.local/lib/wake_alarm/wake_alarm"
 FAILURES=0
 # shellcheck source=guest_cases_v2.sh source-path=SCRIPTDIR
 source "$(dirname "$(readlink -f "$0")")/guest_cases_v2.sh"
@@ -29,8 +30,7 @@ fail() {
 }
 
 # --- Case: the package installs and imports from SYSTEM python ---------------
-# The units run /usr/bin/python directly, never a venv, so this is the check
-# that actually matters (CLAUDE.md).
+# The way back (scripts/pc_side.sh python) runs /usr/bin/python, never a venv.
 case_imports() {
     local name="imports-from-system-python"
     if "$PY" -c "import wake_alarm, gatelock" 2>/dev/null; then
@@ -55,6 +55,25 @@ case_units() {
     done
 }
 
+# --- Case: every unit runs the Dart program, and the way back works ----------
+case_pc_side() {
+    local name="pc-side-switch" side="$GUEST_REPO/scripts/pc_side.sh" way
+    for way in dart python dart; do
+        [[ $way == dart && "$(bash "$side" status | grep -c ': dart$')" == 6 ]] ||
+            bash "$side" "$way" >/dev/null 2>&1
+        if [[ "$(bash "$side" status | grep -c ": $way\$")" != 6 ]]; then
+            fail "$name" "not all 6 units run $way"
+            return
+        fi
+        # One real tick through systemd: the unit, not only the program.
+        if ! systemctl --user start wake-alarm-trigger.service; then
+            fail "$name" "the $way tick failed under systemd"
+            return
+        fi
+    done
+    pass "$name"
+}
+
 # --- Case: the session refresh runs without a backend ------------------------
 # The guest has no Firebase config, so --refresh must degrade to "no verified
 # morning session" (exit 1) rather than crash: that is what an unconfigured
@@ -63,7 +82,7 @@ case_session_refresh() {
     local name="session-refresh-degrades" output
     # Exit 1 is the expected verdict here ("nothing verifiable"), so capture
     # first: piped straight into grep, pipefail would fail the case on it.
-    output="$("$PY" -m wake_alarm._session --refresh 2>/dev/null || true)"
+    output="$("$PROGRAM" session --refresh 2>/dev/null || true)"
     if grep -q "no verified" <<<"$output"; then
         pass "$name"
     else
@@ -73,13 +92,13 @@ case_session_refresh() {
 
 # --- Case: the trigger decides without crashing ------------------------------
 case_trigger_dry_run() {
-    local name="trigger-dry-run"
+    local name="trigger-dry-run" output
     # Either verdict is a decision: inside the fire window (08:00-09:00 on
     # the fallback alarm) it prints "WOULD FIRE", which a case-sensitive
     # "firing" grep missed, so the case went red whenever the harness ran
     # in that hour.
-    if "$PY" -m wake_alarm._trigger --dry-run 2>/dev/null |
-        grep -qE -- "— (WOULD FIRE|not firing): "; then
+    output="$("$PROGRAM" trigger --dry-run 2>/dev/null || true)"
+    if grep -qE -- "— (WOULD FIRE|not firing): " <<<"$output"; then
         pass "$name"
     else
         fail "$name" "--dry-run produced no decision line"
@@ -91,6 +110,7 @@ main() {
         all)
             case_imports
             case_units
+            case_pc_side
             case_trigger_dry_run
             case_session_refresh
             run_v2_cases

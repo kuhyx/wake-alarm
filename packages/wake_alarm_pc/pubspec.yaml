@@ -1,0 +1,44 @@
+name: wake_alarm_pc
+description: >-
+  The PC side of wake_alarm: the trigger, the morning session, the fallback
+  ring, the RTC and the audit. The Python twin is in ../../wake_alarm and uses
+  the same files.
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ^3.13.5
+
+dependencies:
+  args: 2.7.0
+  crdt_sync:
+    git:
+      url: https://github.com/kuhyx/utils.git
+      path: crdt_sync_dart
+      ref: crdt_sync_dart-v0.15.0
+  crypto: 3.0.8
+  freedays:
+    git:
+      url: https://github.com/kuhyx/utils.git
+      path: freedays_dart
+      ref: freedays_dart-v0.1.0
+  gatelock:
+    git:
+      url: https://github.com/kuhyx/utils.git
+      path: gatelock_dart
+      ref: gatelock_dart-v0.1.4
+  http: 1.7.0
+  python_compat:
+    git:
+      url: https://github.com/kuhyx/utils.git
+      path: python_compat_dart
+      ref: python_compat_dart-v0.1.0
+  sickdays:
+    git:
+      url: https://github.com/kuhyx/utils.git
+      path: sickdays_dart
+      ref: sickdays_dart-v0.1.0
+
+dev_dependencies:
+  test: 1.34.0
+  very_good_analysis: ^11.1.0

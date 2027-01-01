@@ -10,7 +10,8 @@
 #   1. a venv built ONLY from requirements.txt, rebuilt only when
 #      requirements.txt changes (hash-gated so later runs stay fast);
 #   2. `pre-commit run --all-files`;
-#   3. `python -m pytest` inside that clean venv.
+#   3. `python -m pytest` inside that clean venv;
+#   4. the Dart packages (scripts/test_packages.sh).
 #
 # Runs on demand (`scripts/check_gate_stamp.sh full`, pre-commit's manual
 # stage). It left the pre-push path on 2026-09-20: 10+ minutes per push under
@@ -99,6 +100,7 @@ main() {
     ensure_venv
     run_precommit_all_files
     run_pytest_clean_venv "$@"
+    scripts/test_packages.sh || fail "the Dart packages"
     log "all gates passed locally — safe to push"
 }
 

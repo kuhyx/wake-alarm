@@ -1,5 +1,5 @@
 [Unit]
-Description=Wake Alarm morning-session reminder (status-bar block, or a corner strip without a bar)
+Description=Wake Alarm morning-session reminder (status-bar block, or a notification without a bar)
 Documentation=https://github.com/kuhyx/wake-alarm
 
 [Service]
@@ -14,4 +14,4 @@ RuntimeDirectory=wake-alarm-strip
 # Exits 0 by itself when the morning session is not in progress (the normal
 # case for most path triggers) and again the moment it ends. Exit 1 means no
 # status bar and no display or live output; the next file rewrite tries again.
-ExecStart=/usr/bin/python -m wake_alarm._session_strip
+ExecStart=%h/.local/lib/wake_alarm/wake_alarm strip

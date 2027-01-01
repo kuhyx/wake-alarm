@@ -44,10 +44,9 @@ The code in `isMakeupDay` holds these rules. It pays no debt before `2027-01-01`
 
 The first alarm set for 07:00 or earlier moves bedtime limits earlier:
 
-- PC: the trigger calls `wake_alarm/_seven_latch.py`. That runs the root
-  helper `scripts/pc/seven_latch.sh`, which writes tomorrow's date to
-  `/etc/wake-alarm/seven_from` once and never changes it. From that date,
-  `earned_time` puts the PC shutdown ceiling at 22:00 instead of 22:30.
+- PC: `wake_alarm trigger` runs `scripts/pc/seven_latch.sh` as root.
+  It writes the next date to `/etc/wake-alarm/seven_from` one time.
+  From that date, `earned_time` shuts the PC at 22:00, not at 22:30.
 - Phone: each time the alarm is set for 07:00 or earlier,
   `SevenSignal.kt` sends focus-owner `SEVEN_REACHED` with the ring date.
   focus-owner keeps the earliest date. From that date the night curfew starts
@@ -73,9 +72,9 @@ either: the alarm only moves when a Dart dismiss earns a minute and re-arms, so
 the native re-arm after a free day, a missed ring, a boot or the watchdog is
 already the right time by re-using the stored one.
 
-`workdays` in `alarm_ramp.dart` and `STICK_DAYS` in `WorkdayStick.kt` are
-literal copies of `freedays.WORKDAYS`;
-`wake_alarm/tests/test_workday_mirrors.py` fails when either drifts.
+The phone keeps its own copies of `freedays.WORKDAYS`.
+You find them in `alarm_ramp.dart` and `WorkdayStick.kt`.
+A test checks each copy: `phone_copies_test.dart`.
 
 ## Graph
 

@@ -59,8 +59,10 @@ bash install.sh      # it installs the timer
 bash uninstall.sh    # it drops the timer and all the old parts that woke you
 ```
 
-`install.sh` puts the package in the user `site-packages` of the Python in `/usr/bin`.
-The systemd jobs run `/usr/bin/python` straight, and they skip each `venv`.
+`install.sh` builds one program from `packages/wake_alarm_pc`.
+It puts the program in `~/.local/lib/wake_alarm`, and the systemd jobs run it.
+It also keeps the old Python version.
+`scripts/pc_side.sh python` takes you back to it.
 `CLAUDE.md` tells you why.
 Then the script starts the timer.
 It also clears the old parts that an old install left.
@@ -76,8 +78,8 @@ It reads that key from `~/.config/wake_alarm/sync.json` as `{"token": "..."}`.
 ## These calls show what the timer does
 
 ```bash
-python -m wake_alarm._sync --show        # it shows the alarm time that the PC finds
-python -m wake_alarm._trigger --dry-run  # it shows what the next tick would do
+~/.local/lib/wake_alarm/wake_alarm sync --show        # it shows the alarm time that the PC finds
+~/.local/lib/wake_alarm/wake_alarm trigger --dry-run  # it shows what the next tick would do
 journalctl --user -fu wake-alarm-trigger.service  # you watch the job live
 ```
 
@@ -87,12 +89,12 @@ journalctl --user -fu wake-alarm-trigger.service  # you watch the job live
 python -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/pre-commit install && .venv/bin/pre-commit install --hook-type pre-push
 .venv/bin/python -m pytest wake_alarm/tests/ --cov=wake_alarm --cov-branch --cov-fail-under=100
+scripts/test_packages.sh
 cd phone_app && flutter test && flutter analyze
 ```
 
 The `venv` for tests has no `gatelock` tool.
-So each file that loads `_state` must use `/usr/bin/python3`.
-The `_trigger` file needs it too.
+So each Python file that loads `_state` must use `/usr/bin/python3`.
 Those files cannot use `.venv/bin/python`.
 
 `CLAUDE.md` gives you more facts:

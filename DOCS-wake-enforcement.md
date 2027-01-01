@@ -120,10 +120,10 @@ After `escapeHatchLastDay` the button is gone (constant, not a setting).
 
 ### Stakes shown in the app
 
-Home card: today's stakes (stick day or carrot day), the carrot cutoff, any
-pending lockdown/penalty and the streak. Ring screen: one line. Every number
-shown comes from Dart constants mirrored against the Python ones by
-`wake_alarm/tests/test_stakes_mirrors.py`.
+The home card shows what he can win or lose on this day.
+The ring screen shows it in one line.
+The phone has its own copy of each time.
+A test checks each copy: `packages/wake_alarm_pc/test/phone_copies_test.dart`.
 
 ## Data contract
 
@@ -229,11 +229,19 @@ its 11:00 deferral were fine; only the desktop was missing.
 
 ## Evidence for Claude
 
-`python -m wake_alarm._audit [YYYY-MM-DD] [--stdout | --force]` and the 11:05 timer write
-`~/data/wake-alarm/incidents/<date>.md` (outside the repo: personal data): a merged
-phone + PC timeline, then expected-vs-observed checks (alarm known, RTC armed, PC up
-by `A`, ring/fallback, penalty, lockdown, phone pushed within `PHONE_PUSH_STALE_SECONDS`
-= 24 h by newest dated HLC; n/a when Firebase is unreachable), mismatches and escapes first.
-An existing report is never overwritten silently: exit 2 `refusing to overwrite <path>`
-unless `--force`; `--stdout` (alias `--dry-run`) prints and writes nothing, not even
-`audit_written`.
+The command `wake_alarm audit [YYYY-MM-DD]` writes a file about one day.
+You find it in `~/data/wake-alarm/incidents`.
+A timer runs it at 11:05.
+The repo does not hold the file.
+The file shows first what went wrong.
+Then it shows what the phone and the PC did.
+It checks these things:
+
+- The PC knew the alarm time and set its clock to wake.
+- The PC did its job at `A`.
+- The phone or the PC made a sound.
+- The phone and the PC took what a miss costs.
+- The phone sent its data in the last 24 hours (`PHONE_PUSH_STALE_SECONDS`).
+
+`--force` writes the file again.
+`--stdout` shows the text and writes no file and no `audit_written`.

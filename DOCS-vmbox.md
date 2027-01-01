@@ -27,7 +27,8 @@ those wrong on the host is not a failed test, it is a broken machine.
 
 | Case | What a pass means |
 |---|---|
-| `imports-from-system-python` | `wake_alarm` and `gatelock` import under `/usr/bin/python3`, the interpreter the units really use — not a venv |
+| `imports-from-system-python` | the Python of the PC finds `wake_alarm` and `gatelock` for the way back |
+| `pc-side-switch` | `pc_side.sh` moves all six jobs to Python and back |
 | `trigger-timer-enabled` | `wake-alarm-trigger.timer` is enabled after `install.sh`. Writing the unit file is not the same as systemd running it, and a timer that is present but disabled fails silently every morning |
 | `trigger-dry-run` | one tick reaches a decision without crashing |
 
@@ -51,7 +52,10 @@ it fails, the harness stops with exit 2 and dumps the log.
 
 ## Guest provisioning, and why
 
-The stock guest image is missing exactly one thing this package needs:
+The guest cannot build Dart code.
+So the script builds the program on the PC and copies it in.
+There `WAKE_ALARM_BUILD=skip bash install.sh` takes that program.
+The old Python version needs one more thing:
 
 - **`tk`** — without it `import tkinter` fails with `libtk8.6.so: cannot open
   shared object file` and the alarm cannot open its window at all.

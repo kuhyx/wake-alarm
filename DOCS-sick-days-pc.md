@@ -14,13 +14,12 @@ alarm's day, so the RTC asks about *tomorrow* the evening before):
 | fallback ring | never starts; a ring in progress stops (`stop_reason` `sick_day`) |
 | RTC self-wake | not armed for `D`; an alarm we armed for `D` is disarmed (`rtc_skip` / `rtc_disarmed`, reason `sick day`) |
 | trigger | `morning-routine.service` is not started (`sick day`), like a free day |
-| workday penalty | never written for `D`; one *issued* on `D` before `D` was marked is deleted (`penalty_cancelled`, `cause: sick_day`) by the next `_session --refresh` or `_rtc --arm` |
+| workday penalty | none for `D`; the next `session --refresh` or `rtc --arm` drops an old one (`penalty_cancelled`) |
 | `morning_session.json` | unchanged: it only *grants* exemptions, and every locker stands down on a sick day by its own check |
 | audit | RTC / up-by-A / ring / lockdown checks are n/a; a penalty for `D` on disk or a `lockdown_sent` for a miss on `D` is flagged |
 
-All of it lives behind `wake_alarm/_sick.py`. **Fail closed:** an
-unreadable pool, or `sickdays` not importable under `/usr/bin/python`, is
-"not sick" -- enforcement runs.
+`days_off.dart` reads the sick days.
+If it cannot read them, it counts none of them.
 
 **Sync.** The decisions read the local pool, and the act modes pull it from
 Firebase first (`sickdays.sync_quietly()`), because the sickdays sync timer

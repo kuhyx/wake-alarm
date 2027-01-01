@@ -204,9 +204,9 @@ case_rtc_arm() {
     sudo date -s "next monday 21:00" >/dev/null
     # Move the RTC too: rtcwake arms relative to it, and sysfs reports it.
     sudo hwclock --systohc --utc >/dev/null 2>&1
-    "$PY" -m wake_alarm._rtc --arm 2>&1 | sed 's/^/    rtc: /' || true
+    "$PROGRAM" rtc --arm 2>&1 | sed 's/^/    rtc: /' || true
     armed="$(cat "$WAKEALARM" 2>/dev/null)"
-    if [[ -n "$armed" ]] && "$PY" -m wake_alarm._rtc --show 2>/dev/null | grep -q "$armed"; then
+    if [[ -n "$armed" ]] && "$PROGRAM" rtc --show 2>/dev/null | grep -q "$armed"; then
         pass "$name"
     else
         fail "$name" "wakealarm='${armed}' not reported by --show"

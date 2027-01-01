@@ -29,9 +29,11 @@ dart=0
 dfull=0
 tests=()
 dtests=()
+packages=()
 for f in "${CHANGED[@]}"; do
     case "$f" in
         */conftest.py | conftest.py | pyproject.toml | requirements*.txt | pytest.ini | setup.cfg) full=1 ;;
+        packages/*/*) f="${f#packages/}"; packages+=("${f%%/*}") ;;
         phone_app/lib/*.dart)
             rel="${f#phone_app/lib/}"
             [[ -f "phone_app/test/${rel%.dart}_test.dart" ]] && dtests+=("test/${rel%.dart}_test.dart")
@@ -57,6 +59,12 @@ dart_run() {
     if [[ $dfull -eq 1 || ${#dtests[@]} -eq 0 ]]; then (cd phone_app && flutter test --reporter=compact)
     else (cd phone_app && flutter test --reporter=compact "${dtests[@]}"); fi
 }
+
+# The Dart packages under packages/: each changed one runs its whole suite.
+if (( ${#packages[@]} > 0 )); then
+    mapfile -t packages < <(printf '%s\n' "${packages[@]}" | sort -u)
+    scripts/test_packages.sh "${packages[@]}"
+fi
 
 if [[ $full -eq 0 && ${#CHANGED[@]} -eq 0 ]]; then echo "no changes vs HEAD: nothing to test"; exit 0; fi
 if [[ $full -eq 0 && ( ${#tests[@]} -gt 0 || $dart -eq 1 ) ]]; then

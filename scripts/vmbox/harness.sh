@@ -18,6 +18,7 @@ set -euo pipefail
 
 VM_NAME="wake-alarm-harness"
 KEEP=0
+BUILD_DIR=""
 SCRIPT_DIR="$(dirname "$(readlink -f "$0")")"
 readonly SCRIPT_DIR
 # Absolute and symlink-resolved: `vm share` and `vm repo` both key off the
@@ -33,8 +34,8 @@ readonly GUEST_REPO
 SCRIPT_NAME="$(basename "$0")"
 readonly SCRIPT_NAME
 
-# The guest image lacks tk, and it is NOT optional even though the alarm's Tk
-# window is gone: `_state` imports `gatelock.log_integrity` for the HMAC, and
+# tk: for the Python package, the way back. The guest image lacks it, and it is
+# NOT optional even though the alarm's Tk window is gone: `_state` imports `gatelock.log_integrity` for the HMAC, and
 # `gatelock/__init__.py` imports tkinter at module scope, so `import gatelock`
 # dies with "libtk8.6.so: cannot open shared object file" without it. Measured
 # in the guest, not guessed -- dropping this package is what broke the harness
@@ -83,7 +84,7 @@ validate_requirements() {
 # so an existing sandbox is reset instead -- that is the sub-second path and
 # it guarantees a pristine starting point either way.
 provision_sandbox() {
-    if vm list 2>/dev/null | awk '{print $1}' | grep -qx "$VM_NAME"; then
+    if grep -qx "$VM_NAME" < <(vm list 2>/dev/null | awk '{print $1}'); then
         step "Resetting existing sandbox '$VM_NAME'"
         vm reset "$VM_NAME" >/dev/null
     else
@@ -110,6 +111,20 @@ provision_sandbox() {
         die "could not copy the repo into the guest"
 }
 
+# The guest has no Dart SDK: the program is built here, by the same script,
+# and install.sh takes it as it is (WAKE_ALARM_BUILD=skip).
+bring_program() {
+    step "Building the PC program and copying it into the guest"
+    BUILD_DIR="$(mktemp -d)"
+    bash "$REPO_DIR/scripts/build_pc.sh" "$BUILD_DIR" >/dev/null ||
+        die "scripts/build_pc.sh failed"
+    vm run "$VM_NAME" "mkdir -p ~/.local/lib/wake_alarm" >/dev/null
+    # shellcheck disable=SC2088  # the guest shell expands ~, not this one
+    vm scp "$VM_NAME" "$BUILD_DIR/wake_alarm" \
+        "~/.local/lib/wake_alarm/wake_alarm" >/dev/null ||
+        die "could not copy the program into the guest"
+}
+
 # The real production install path, not a hand-rolled approximation: this is
 # the same install.sh a machine runs, so a break in it fails the gate.
 run_install() {
@@ -124,7 +139,7 @@ run_install() {
     # sentinel grep below matched vm's echo of the command line itself.
     # Hence -x: only a line that IS the sentinel counts.
     vm run "$VM_NAME" \
-        "cd $GUEST_REPO && bash install.sh && echo INSTALL-OK" \
+        "cd $GUEST_REPO && WAKE_ALARM_BUILD=skip bash install.sh && echo INSTALL-OK" \
         >/tmp/wa-install.log 2>&1 || true
     if ! grep -qx 'INSTALL-OK' /tmp/wa-install.log; then
         tail -20 /tmp/wa-install.log >&2
@@ -146,6 +161,7 @@ run_cases() {
 }
 
 cleanup() {
+    [[ -z "$BUILD_DIR" ]] || rm -rf "$BUILD_DIR"
     if [[ $KEEP -eq 1 ]]; then
         echo "Sandbox '$VM_NAME' left running (--keep). Poke at it with: vm ssh $VM_NAME"
         return
@@ -158,6 +174,7 @@ main() {
     trap cleanup EXIT
 
     provision_sandbox
+    bring_program
     run_install
 
     local status=0

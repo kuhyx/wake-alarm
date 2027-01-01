@@ -9,7 +9,9 @@
 # before a Tue/Wed/Thu alarm.
 #
 # What it does:
-#   1. Installs wake_alarm + dependencies for /usr/bin/python
+#   1. Builds the PC program (Dart) into ~/.local/lib/wake_alarm, and installs
+#      the Python package: the way back (scripts/pc_side.sh), and what other
+#      repos import
 #   2. Installs the systemd user units and enables their timers (trigger,
 #      session, strip, fallback, rtc, audit)
 #   3. Installs the root pieces of the fallback alarm: the ring WAVs, the
@@ -43,6 +45,8 @@ fi
 SCRIPT_DIR="$(dirname "$(readlink -f "$0")")"
 readonly SCRIPT_DIR
 readonly REPO_DIR="$SCRIPT_DIR"
+# What all the units run.
+readonly PROGRAM="$HOME/.local/lib/wake_alarm/wake_alarm"
 readonly TRIGGER_SERVICE_SRC="$SCRIPT_DIR/wake-alarm-trigger.service"
 readonly TRIGGER_TIMER_SRC="$SCRIPT_DIR/wake-alarm-trigger.timer"
 readonly SESSION_SERVICE_SRC="$SCRIPT_DIR/wake-alarm-session.service"
@@ -57,9 +61,9 @@ readonly PC_DIR="$SCRIPT_DIR/scripts/pc"
 readonly WAV_DIR="/usr/local/share/wake-alarm"
 readonly RING_SCRIPT_DST="/usr/local/lib/wake-alarm/ring_alsa.sh"
 readonly ALSA_UNIT="wake-alarm-ring-alsa.service"
-# The silent monitor check (wake_alarm/_ring_probe.py starts it once).
+# The silent monitor check (ring_probe.dart starts it once).
 readonly PROBE_UNIT="wake-alarm-ring-probe.service"
-# Writes /etc/wake-alarm/seven_from once (wake_alarm/_seven_latch.py).
+# Writes /etc/wake-alarm/seven_from once (trigger.dart asks for it).
 readonly SEVEN_LATCH_DST="/usr/local/lib/wake-alarm/seven_latch.sh"
 readonly SUDOERS_FILE="/etc/sudoers.d/wake-alarm"
 readonly POWERKEY_DST="/etc/systemd/logind.conf.d/wake-alarm-powerkey.conf"
@@ -84,7 +88,7 @@ install_ring_audio() {
     # fuser (psmisc): the ring script's last resort frees a held card with it.
     command -v fuser >/dev/null 2>&1 || sudo pacman -S --needed --noconfirm psmisc
     # Generated, never committed: the binary hook forbids WAVs in the repo.
-    /usr/bin/python3 -m wake_alarm._ring_wav --write "$TEMP_DIR/wav" >/dev/null
+    "$PROGRAM" ring-wav --write "$TEMP_DIR/wav" >/dev/null
     sudo install -D -m 0644 "$TEMP_DIR/wav/ring.wav" "$WAV_DIR/ring.wav"
     sudo install -D -m 0644 "$TEMP_DIR/wav/ring_loop.wav" "$WAV_DIR/ring_loop.wav"
     sudo install -D -m 0755 "$PC_DIR/ring_alsa.sh" "$RING_SCRIPT_DST"
@@ -115,7 +119,7 @@ install_sudoers() {
 
 install_powerkey_dropin() {
     local mode
-    mode="$(/usr/bin/python3 -m wake_alarm._pc_wake_mode)"
+    mode="$("$PROGRAM" pc-wake-mode)"
     if [[ "$mode" == "hibernate" ]]; then
         if sudo cmp -s "$PC_DIR/wake-alarm-powerkey.conf" "$POWERKEY_DST"; then
             echo "  Power key already hibernates (mode: $mode)."
@@ -135,7 +139,8 @@ install_powerkey_dropin() {
 
 echo "=== Wake Alarm Trigger Installer ==="
 
-echo "[1/4] Installing wake_alarm for /usr/bin/python..."
+echo "[1/4] Building the PC program, and the Python package as the way back..."
+bash "$REPO_DIR/scripts/build_pc.sh" "${PROGRAM%/*}"
 # Editable, and from this clone: a later `git pull` here then updates the
 # running production code with no reinstall. A non-editable snapshot taken
 # from a scratch directory silently stops tracking this repo.
@@ -144,7 +149,7 @@ echo "  Installed. Verifying import..."
 /usr/bin/python3 -c "import wake_alarm; import gatelock"
 echo "  wake_alarm and gatelock import under /usr/bin/python."
 # The alarm is end-to-end encrypted: without crdt_sync (pynacl, argon2-cffi)
-# the trigger can only fall back to the cache and 08:00. Fail the install.
+# the way back could only use the cache and 08:00. Fail the install.
 /usr/bin/python3 -c "import crdt_sync, nacl, argon2"
 echo "  crdt_sync (E2E) imports under /usr/bin/python."
 
@@ -196,9 +201,9 @@ echo
 echo "=== Installation complete ==="
 echo "The timer ticks once a minute and starts morning-routine.service at the"
 echo "time the phone last synced."
-echo "Check what it resolves right now:  python -m wake_alarm._sync --show"
-echo "Check what the next tick would do:  python -m wake_alarm._trigger --dry-run"
+echo "Check what it resolves right now:  $PROGRAM sync"
+echo "Check what the next tick would do:  $PROGRAM trigger --dry-run"
 echo "Watch it live:  journalctl --user -fu wake-alarm-trigger.service"
-echo "Fallback alarm:  python -m wake_alarm._fallback --dry-run"
-echo "RTC plan:        python -m wake_alarm._rtc --show"
-echo "Audit a morning: python -m wake_alarm._audit --dry-run [YYYY-MM-DD]"
+echo "Fallback alarm:  $PROGRAM fallback --dry-run"
+echo "RTC plan:        $PROGRAM rtc --show"
+echo "Audit a morning: $PROGRAM audit --dry-run [YYYY-MM-DD]"

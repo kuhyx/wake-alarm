@@ -8,4 +8,4 @@ Type=oneshot
 # the existing NOPASSWD `sudo -n /usr/sbin/rtcwake` entry; when the next
 # morning is not one to wake for, clears an alarm it armed itself (and only
 # that one). rtc_armed / rtc_skip / rtc_disarmed land in events.jsonl.
-ExecStart=/usr/bin/python -m wake_alarm._rtc --arm
+ExecStart=%h/.local/lib/wake_alarm/wake_alarm rtc --arm

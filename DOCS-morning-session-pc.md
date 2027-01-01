@@ -28,7 +28,7 @@ got up at 07:00, the opposite of the point):
 |---|---|---|
 | nothing started today (`none`) | **alarm + 15 min** (`SESSION_NONE_GRACE`; alarm = the phone's, clamped to ≤ 08:00 like the trigger) | up early is fine; the phone rings at the alarm, and a dismiss that has not produced a session by then means "not up" |
 | rang away from home and dismissed in full by 09:30 (`away`) | **11:00** | there are no tags to walk there, so no session follows; the dismiss is the proof (2026-12-24) |
-| the same, outside Warsaw (over 25 km from home, `_away_place.py`) | **11:00**, plus `workout_exempt_until` **17:30** | only the workout lock waits (2026-12-25). No distance today: the trip's last one counts |
+| the same, outside Warsaw (over 25 km from home, `away_place.dart`) | **11:00**, plus `workout_exempt_until` **17:30** | only the workout lock waits (2026-12-25). No distance today: the trip's last one counts |
 | started, not finished (`in_progress`) | `min(started_at + 90 min, 09:30)` | provisional — the legs take ~40 min; relative to the start because an alarm earlier than 08:00 is legal and a fixed 09:30 would hand an aborted 06:15 session three hours |
 | `completed`, finished inside that same cutoff | **11:00** | the carrot |
 | `completed` *after* the cutoff | none | a phone switched back on at noon completes the legs then; that un-locks nothing |
@@ -40,28 +40,25 @@ Fail closed: a sync outage, a refresher that is not running, a bad signature
 
 ## The plumbing
 
-**wake-alarm is the only Firebase reader.** `wake-alarm-session.timer`
-(`*-*-* 05..06:00/10:00`, `07..10:00/2:00` and `11:00:00`, `Persistent=true`,
-~133 reads/day — from 05:00 because that is when the login-armed locks
-decide) runs `python -m wake_alarm._session --refresh`:
+Only wake-alarm reads Firebase.
+`wake-alarm-session.timer` runs `wake_alarm session --refresh`.
+The locks need the file at 05:00.
+It runs each 10 minutes, and from 07:00 to 11:00 each 2 minutes.
 
-1. `_sync_transport.fetch_firebase_logs()` — every device's `alarm.json`.
-2. `_session_payload.newest_session()` — the finished entries of
-   `morning_sessions` plus `current_session` when it is live, ranked by
-   `(date, finished-before-live, HLC, device_id)`. **By content, never by
-   comparing the two fields' stamps**: a phone that lost the network at
-   finish and never cleared `current_session` still resolves to the finished
-   morning. The phone's `active` becomes `in_progress`.
-3. `_session.to_entry()` + `write_entry()` — an HMAC-signed
-   `~/.local/state/wake_alarm/morning_session.json` that **always describes
-   today** (PC-local date): today's session with `exempt_until` signed in, or
-   a `none` entry (exempt until alarm + 15 min) when the phone has nothing
-   for today. The entry is also what lets a consumer tell "fresh, no session"
-   from "the refresher has not run yet" by the date alone.
+1. `phone_store.dart` reads the `alarm.json` of each phone.
+2. `session_record.dart` takes the last session by its date.
+   It takes a session with an end before a live one.
+   It does not use the time stamps.
+   A phone can lose the net and leave an old `current_session` there.
+3. `session_refresh.dart` signs the session.
+   It writes this to `~/.local/state/wake_alarm/morning_session.json`.
+   It says `none` if the phone has no session for this day.
+   Then he has 15 free minutes after the alarm.
+   An old date in the file shows that the job did not run.
 
-Dates are the phone's local day throughout. `wake_alarm._state._today_str`
-is UTC and must not be used here (screen-locker compares against its local
-`today_str`; a UTC date would miss by a day every evening).
+Each date means the local day of the phone.
+You must not use the date of `wake_state.json` here.
+That date can show the day before.
 
 **Consumers apply one predicate**: signature verifies ∧ `date == local today`
 ∧ `exempt_until` present ∧ `now < exempt_until`. Neither re-derives the
@@ -93,11 +90,10 @@ chance at the 07:50 tick (2026-11-07). A sign-in that Firebase refuses (an old
 password in `~/.config/crdt-sync/password`) is not retried: it exits 1 at once,
 because each try counts towards the account's lock (2026-12-23).
 
-**`next_step`** (signed with the rest): while the session is `in_progress`,
-the label of the first leg not in the phone's `passed` map, else `null`.
-Names and labels live in `_session_legs.py` and are pinned to the phone's
-`SessionLeg` by `wake_alarm/tests/fixtures/session_legs.json`, asserted by a
-Python and a Dart test.
+`next_step` holds the name of the next step of a live session.
+It holds `null` after the last step.
+The phone and the PC share the names.
+Both test them with `wake_alarm/tests/fixtures/session_legs.json`.
 
 ## The `i3` bar shows the dots
 
@@ -108,15 +104,16 @@ The dot in a ring marks the next step.
 A box at the top right showed this until 2026-12-29.
 But the box hid text and buttons.
 
-- `wake-alarm-strip.service` runs `_session_strip.py`.
-- `_session_verdict.py` checks the sign, the date, `outcome` and `exempt_until`.
-- `_session_bar.py` writes the text to `$XDG_RUNTIME_DIR/wake-alarm-strip/bar`.
+- `wake-alarm-strip.service` runs `wake_alarm strip` (`session_strip.dart`).
+- It checks the sign, the date, `outcome` and `exempt_until`.
+- `status_bar.dart` writes the text to `$XDG_RUNTIME_DIR/wake-alarm-strip/bar`.
 - Then it sends `RTMIN+13` to `i3blocks`.
 - `testsAndMisc` keeps the block in `linux_configuration/i3blocks/morning_session.sh`.
-- When the session ends, `_session_strip.py` drops the file and the bar hides the block.
+- At the end of the session the job drops the file.
+- Then the bar hides the block.
 - If the job dies, `RuntimeDirectory=` drops the file.
-- If no `i3blocks` runs, the box shows the dots.
-- If `~/.config/i3blocks` lacks `morning_session.sh`, the box shows the dots too.
+- If no `i3blocks` runs, `notify-send` shows the dots.
+- If `~/.config/i3blocks` lacks `morning_session.sh`, `notify-send` shows them too.
 - `i3blocks` reads its list of blocks once, at the start.
 - If you add the block, you must run `i3-msg restart`.
 
@@ -137,21 +134,16 @@ losing/keeping the PC's lock was worth nothing, and powering the phone off
 at ring time (which stops the alarm dead — nothing left to sync, no session
 ever recorded) cost nothing either.
 
-On **Tuesday/Wednesday/Thursday** — `wake_alarm._constants.STICK_DAYS`, the
-same weekdays screen-locker already calls "relaxed"
-(`_weekly_check.is_relaxed_day`) and leetcode-guard already prices as cheap
-(`Pricing.doubled_days`) — a genuine miss (`failed`, or `none` past its own
-`SESSION_NONE_GRACE`; a *late* `completed` is not a miss, the walk still
-happened) costs tomorrow's leniency in both apps instead of just resetting
-to normal. `wake_alarm._workday_penalty.maybe_apply()` runs at the end of
-every `_session.refresh()` and, when a stick-day miss is detected and today
-is not a free day, signs and writes
-`~/.local/state/wake_alarm/workday_penalty.json` (`{"penalty_date":
-"<tomorrow>", "issued_date": "<today>"}`) — deliberately a separate file
-from `morning_session.json`, since that one always describes *today* and is
-overwritten at the date rollover, so it cannot carry a marker forward.
-screen-locker and leetcode-guard each read it with the same HMAC + date
-predicate they already use for `morning_session.json`.
+A miss on a Tuesday, Wednesday or Thursday costs him the next day too.
+He pays this price for `failed`.
+He pays it for `none` too, but not in the first 15 minutes.
+A late `completed` costs him nothing.
+`workday_penalty.dart` checks this at the end of each `session --refresh`.
+It does nothing on a free day.
+It signs and writes `~/.local/state/wake_alarm/workday_penalty.json`.
+That file holds `penalty_date` (the next day) and `issued_date` (this day).
+The file `morning_session.json` cannot hold this, as it tells only about this day.
+`screen-locker` and `leetcode-guard` read both files the same way.
 
 A phone-side stick (locking down distracting apps on the phone itself,
 signalled to `phone-focus-mode`'s `focus-owner`) is the other half of this
@@ -161,9 +153,10 @@ signal shape.
 ## Commands
 
 ```sh
-python -m wake_alarm._session --refresh   # fetch, select, rewrite the file
-python -m wake_alarm._session --show      # the verified file + a verdict line
-python -m wake_alarm._energy              # {"date", "level"} or exit 1
+wake_alarm=~/.local/lib/wake_alarm/wake_alarm
+$wake_alarm session --refresh   # it reads the phone and writes the file
+$wake_alarm session --show      # it shows the file and what it means
+$wake_alarm energy              # it shows how he felt
 systemctl --user list-timers | grep wake-alarm-session
 journalctl --user -u wake-alarm-session.service -n 20
 leetcode-guard --check                    # the "morning" line

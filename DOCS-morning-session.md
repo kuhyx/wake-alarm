@@ -164,19 +164,21 @@ over:
 
 ## History and sync
 
-Finished sessions go to `session.history` (30 kept). The home screen shows
-the last seven (`home_history_card.dart`) with weight deltas. The record
-rides on the synced `alarm.json` like the ring tags do
-(`session_sync.dart`): `session_tag_ids`, `morning_sessions` (14),
-`latest_weight_kg` (`{date, kg}`), `latest_energy` (`{date, level}`) and
-`current_session` — the live session while one runs, `{}` once it is over.
-The PC reads the two numbers with `python -m wake_alarm._weight` /
-`_energy` (Firebase only, same device discovery as the alarm); diet-guard's
-`sync` imports the weight lazily for its protein target. The PC alarm parser
-ignores every field it does not name. Sessions merge per date, newest
-`updatedAt` wins, so a reinstall gets its history back; `current_session` is
-never applied from a peer — a live session in history would stop
-`SessionHandoff.afterDismiss` starting the morning it belongs to.
+The app keeps the last 30 sessions.
+The home screen shows 7 of them (`home_history_card.dart`).
+The shared `alarm.json` holds the same data (`session_sync.dart`):
+
+- `session_tag_ids`
+- `morning_sessions` (14)
+- `latest_weight_kg`: `{date, kg}`
+- `latest_energy`: `{date, level}`
+- `current_session`
+
+The commands `wake_alarm weight` and `wake_alarm energy` show two of them on the PC.
+The phone joins the sessions by date, and the last `updatedAt` wins.
+So a new install gets the old sessions back.
+The phone does not take `current_session` from a second phone.
+An old live session would block `SessionHandoff.afterDismiss`.
 
 **The session is published twice**: once when it starts (`SessionScreen._init`,
 strictly after the session is saved and on screen — a publish racing the load

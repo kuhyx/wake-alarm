@@ -11,7 +11,7 @@
 #
 # When the card is held (almost always the user's PipeWire), the FIRST busy
 # open -- no retries -- hands the ring to PipeWire as the user
-# (wake_alarm._ring_main, via runuser). Killing the holder first would kill
+# (`wake_alarm ring`, via runuser). Killing the holder first would kill
 # the PipeWire that fallback needs. Only if that fallback also fails: one
 # `fuser -k -TERM` on the card's playback nodes, one more ALSA try, then exit
 # non-zero. Needs WAKE_ALARM_USER (set by the unit; install.sh fills it in)
@@ -27,7 +27,7 @@
 # any fails or none is connected (wake-alarm-ring-probe.service).
 #
 # --monitors <rise> <loop> rings only the monitors, until SIGTERM: the
-# PipeWire path runs it as the user beside pw-play (wake_alarm/_ring_monitors).
+# PipeWire path runs it as the user beside pw-play (ring_loop.dart).
 #
 # Usage: ring_alsa.sh <rise.wav> <loop.wav> | --monitors <rise> <loop> | --probe
 # ============================================================================
@@ -41,10 +41,9 @@ readonly DEVICE="plughw:CARD=${CARD},DEV=0"
 # Playback controls that may gate the speakers; only those present are set.
 # Front is the rear line-out jack on this board.
 readonly CONTROLS=(Master PCM Speaker Headphone Front)
-# The user whose PipeWire owns the card, and the interpreter that has the
-# wake_alarm package (system python, same as the user timers).
+# The user whose PipeWire owns the card. It runs the program that install.sh
+# puts under the home of that user.
 readonly RING_USER="${WAKE_ALARM_USER:-}"
-readonly PY="${WAKE_ALARM_PYTHON:-/usr/bin/python3}"
 # A failed aplay (device briefly held elsewhere) must not spin the CPU.
 readonly RETRY_SECONDS=1
 # How long a monitor's aplay must survive to count as opened.
@@ -180,7 +179,7 @@ user_fallback() {
     echo "fallback-started: card busy, ringing through PipeWire as $RING_USER"
     runuser -u "$RING_USER" -- env HOME="$home" PATH="$PATH" \
         XDG_RUNTIME_DIR="/run/user/$uid" \
-        "$PY" -m wake_alarm._ring_main "$1" "$2"
+        "$home/.local/lib/wake_alarm/wake_alarm" ring "$1" "$2"
 }
 
 # Last resort: free the card from whatever holds it, once.

@@ -6,7 +6,7 @@ probe build that syncs to the PC's RTDB emulator instead of prod
 (``phone_app/lib/services/sync_emulator.dart``). This reads it back exactly
 the way the PC reads prod -- ``_sync_transport._read_published``: device
 discovery plus the E2E unlock -- and writes the ``[[device_id, alarm], ...]``
-list that ``python -m wake_alarm._fallback --dry-run --published`` takes.
+list that ``wake_alarm fallback --dry-run --published`` takes.
 
 Run it with ``HOME`` set to a scratch directory whose
 ``.config/crdt-sync/password`` holds the dummy test passphrase the AVD was

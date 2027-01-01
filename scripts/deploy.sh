@@ -1,8 +1,8 @@
 #!/bin/bash
 # ============================================================================
-# deploy.sh -- deploy wake-alarm everywhere it runs: the PC half (an editable
-# install of ~/src/wake-alarm under the system python, driven by the user
-# timers) and the phone app (release build onto kuhy's app store via
+# deploy.sh -- deploy wake-alarm everywhere it runs: the PC half (the Dart
+# program in ~/.local/lib/wake_alarm, driven by the user timers, and the editable
+# Python install, which is the way back: scripts/pc_side.sh) and the phone app (release build onto kuhy's app store via
 # phone_deploy.sh; the phone installs it from there, so none has to be attached).
 #
 # CLAUDE.md's deploy line pulls ~/src/wake-alarm first and then runs THIS copy
@@ -31,7 +31,8 @@ set -euo pipefail
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 readonly REPO_DIR
 readonly LIVE_REPO="${WAKE_ALARM_LIVE_REPO:-$HOME/src/wake-alarm}"
-# The trigger service runs /usr/bin/python, never a venv (CLAUDE.md).
+readonly PROGRAM="$HOME/.local/lib/wake_alarm/wake_alarm"
+# The way back runs /usr/bin/python, never a venv.
 readonly SYSTEM_PYTHON="${DEPLOY_PYTHON:-/usr/bin/python3}"
 readonly PHONE_DEPLOY="${PHONE_DEPLOY:-$HOME/.claude/scripts/phone_deploy.sh}"
 readonly PACKAGE="com.kuhy.wake_alarm_sync"
@@ -50,6 +51,10 @@ live_python() { (cd / && "$SYSTEM_PYTHON" "$@"); }
 update_checkout() {
     log "pulling $LIVE_REPO"
     git -C "$LIVE_REPO" pull --ff-only --quiet || fail pull "git pull --ff-only in $LIVE_REPO"
+}
+
+build_program() {
+    bash "$LIVE_REPO/scripts/build_pc.sh" "${PROGRAM%/*}" >&2 || fail program "scripts/build_pc.sh"
 }
 
 install_package() {
@@ -84,7 +89,7 @@ check_desktop() {
     for timer in "${TIMERS[@]}"; do
         check_timer "$timer"
     done
-    out=$(live_python -m wake_alarm._trigger --dry-run 2>&1) || fail trigger "_trigger --dry-run: $out"
+    out=$("$PROGRAM" trigger --dry-run 2>&1) || fail trigger "trigger --dry-run: $out"
     log "desktop OK: $out"
 }
 
@@ -114,6 +119,7 @@ main() {
         *) fail usage "unknown option $mode (use --desktop-only, --build-only or --check)" ;;
     esac
     update_checkout
+    build_program
     install_package
     check_desktop
     case "$mode" in

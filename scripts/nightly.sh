@@ -35,6 +35,7 @@ export PATH="$PWD/.venv/bin:$PATH"
 
 check "pre-commit" env SKIP=free-days-interop,dependency-freshness pre-commit run --all-files --show-diff-on-failure
 check "pytest" xvfb-run -a python -m pytest -q -p no:sugar
+check "Dart packages" scripts/test_packages.sh
 check "app tests" app_tests
 check "free-days interop" scripts/free_days_interop/check.sh
 check "linux desktop build" desktop_build

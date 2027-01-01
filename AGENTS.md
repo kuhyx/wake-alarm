@@ -3,8 +3,8 @@
 ## What this does
 
 **The phone is the alarm.** `phone_app/` arms and rings it and gates the
-dismissal; this repo's Python half only reads the alarm time the phone
-published and starts the morning routine at that time. The time is an earned
+dismissal; the PC half (`packages/wake_alarm_pc`, Dart) only reads the alarm
+time the phone published and starts the morning routine at that time. The time is an earned
 ramp, 08:00 down to 06:00, owned by the phone alone — **`DOCS-ramp.md`**.
 
 The PC's waking role was deleted on 2026-08-30: no alarm window, no smart
@@ -19,6 +19,13 @@ else from the old PC alarm still needs a reason the phone can't do it.
 focus-owner pins the enforcement apps, WakeAlarm is a device admin, and a
 pause, admin removal, revoked permission or killed ring that gets through is a
 miss plus an immediate PC ring: **`DOCS-bypass.md`**.
+
+**The PC half is Dart since 2027-01-01**: one program,
+`~/.local/lib/wake_alarm/wake_alarm`, one verb per job (`--help`).
+`wake_alarm/` (Python) is only the way back: `scripts/pc_side.sh python` runs
+it in all six units, `dart` goes back, `status` says which runs. Both use the
+same files, so change a rule or a file format in both, until the Python goes
+(from 2027-01-22). `test/*_twin_test.dart` compare the two.
 
 ## The dismiss sequence (phone)
 
@@ -78,15 +85,15 @@ Sick days (`~/src/utils/sickdays`, never a free day): phone + pre-alarm sync
 ## Scheduling — a per-minute timer
 
 `wake-alarm-trigger.timer` ticks every minute (`OnCalendar=*:*:00`,
-`Persistent=true`) and runs `python -m wake_alarm._trigger` — a short,
-stateless check-and-fire. It resolves the alarm via `_sync.get_alarm()`, builds
+`Persistent=true`) and runs `wake_alarm trigger` (`trigger.dart`) — a short,
+stateless check-and-fire. It resolves the alarm via `AlarmSource`, builds
 today's fire instant in **local** time, and fires iff `now` is in
 `[fire_time, fire_time + TRIGGER_CATCHUP_MINUTES)`. Firing means
 `systemctl --user start morning-routine.service`, which runs the workout lock.
 
 **The once-per-day latch is load-bearing.** After a successful start,
-`_trigger` writes `save_trigger_fired()` and `_skip_reason` gates on
-`was_trigger_fired_today()`. Without it the routine restarts on every tick for
+`trigger.dart` writes `TriggerLatch.save()` and refuses to fire while
+`firedToday` holds (the date is UTC). Without it the routine restarts on every tick for
 the rest of the 60-minute window: the unit is `Type=simple`, so a start while
 it runs is a no-op, but the moment the workout lock finishes the next tick
 relaunches it on top of the user. The latch replaced the alarm's own dismissal
@@ -98,8 +105,8 @@ systemd-sleep hook: a suspended or just-booted machine still fires.
 
 ## Reading the phone's alarm
 
-`_sync.py` is the only reader; `_sync_transport.py` fetches, `_sync_token.py`
-holds the GitHub-token lookup (stdlib-only).
+`lib/src/sync/` is the only reader: `phone_store.dart` fetches (and looks up
+the GitHub token), `alarm_source.dart` owns caching and fallback.
 
 - Source of truth: a `crdt_sync` log written by `phone_app/` under
   `wake-alarm-sync/devices-e2e/<device-id>/alarm.json`, at
@@ -107,86 +114,65 @@ holds the GitHub-token lookup (stdlib-only).
   backends, so only the transport differs, never the parse.
 - **End-to-end encrypted** (since 2026-11-12): fields are sealed with a key
   derived from the shared passphrase (`~/.config/crdt-sync/password` on the
-  PC, the keystore + lock icon in Settings on the phone). Both readers go
-  through `open_encrypted_client`, which copies the old plaintext
-  `wake-alarm-sync/devices` over once per process and never deletes it. No
+  PC, the keystore + lock icon in Settings on the phone). The PC keeps the
+  derived key in `~/.local/state/wake_alarm/e2e-*.key`, as a program started
+  each minute cannot derive it each time. No
   or wrong passphrase reads as "nothing published" (cache, then 08:00) —
   never plaintext. diet_guard reads the same prefix for weigh-ins.
 - **The Firebase reader discovers device directories; it is not pinned to
   `devices/phone/`.** The phone's device id is migrating from the constant
   `phone` to a per-install uuid; a pinned reader would silently stop seeing
-  the alarm and fall back to 08:00, the wrong time. `_fetch_firebase_alarm()`
-  lists `SYNC_DEVICES_PREFIX`, reads every device's `alarm.json`, and picks the
+  the alarm and fall back to 08:00, the wrong time. The reader
+  lists the device folders, reads every device's `alarm.json`, and picks the
   newest by the hour field's **HLC** (`device_id` breaks exact ties). A payload
-  that does not parse is skipped, never allowed to win. `SYNC_ALARM_PATH`
-  stays as a last-resort read for a backend that lists nothing.
-- Payload parsing/ranking lives in `_alarm_payload.py` ("what did the phone
-  say"); `_sync.py` owns fetching, caching and fallback.
-- **Firebase first, GitHub as the cutover mirror.** Retiring the mirror is
-  deleting the GitHub branch plus `SYNC_API_BASE`/`SYNC_REPO_*`.
+  that does not parse is skipped, never allowed to win.
+- Payload parsing/ranking lives in `lib/src/phone/` ("what did the phone say").
+- **Firebase first, GitHub as the cutover mirror.**
 - Firebase config: shared `~/.config/crdt-sync/firebase.json`; the refresh
-  token is cached per app under `SYNC_APP_NAME` (`wake_alarm`). The config is
+  token is cached per app, under `wake_alarm`. The config is
   checked **before** anything is constructed, so an unconfigured machine never
   touches the network.
 - GitHub token (fallback only): `~/.config/wake_alarm/sync.json` key `token`,
   else diet_guard's raw `~/.config/diet_guard/sync_token` (screen-locker's is no
   longer read: Firebase-only since 2026-10-09). Needs `repo` scope; the repo is
   private, so a token without access returns **404, not 403**.
-- `crdt_sync` is imported at module scope but **guarded by
-  `try/except ImportError`**: the service runs `/usr/bin/python`, not a venv, so
-  a dependency that failed to install must degrade the read to the cache
-  rather than crash the per-minute trigger. Both backends need it (the GitHub
-  mirror is read through `GitHubSyncClient`, encrypted too). Verify with
-  `/usr/bin/python3 -c "import crdt_sync"`, not the dev venv.
-- Resolution chain in `get_alarm()`: fresh cache (< 5 min) → live fetch → stale
+- Resolution chain: fresh cache (< 5 min) → live fetch → stale
   cache → 08:00. The cache bounds remote reads to ~288/day.
 - **A record older than `PUBLISHED_ALARM_MAX_AGE_SECONDS` (14 days) is skipped
   at every step, including the cache.** The check is on when the *phone
   stamped it*, never on when we fetched: the cache is rewritten from the same
   stale record every few minutes, so `fetched_at` is always fresh. That is why
-  the winning HLC's instant is carried through `_alarm_payload` →
-  `_sync_transport` → the cache's `published_at`. Expiring is safe because
+  the winning HLC's instant is carried into the cache's `published_at`. Expiring is safe because
   08:00 is the latest the phone can ever arm. An **undated** record is
   trusted: the GitHub mirror has no per-field HLC, so treating "cannot tell"
   as "too old" would break that backend entirely.
-- **Degraded reads log at INFO, not WARNING.** `get_alarm()` runs every minute;
-  a loud persistent condition is 1440 journal lines a day. `_trigger` emits the
+- **Degraded reads log at INFO, not WARNING.** The read runs every minute;
+  a loud persistent condition is 1440 journal lines a day. The trigger emits the
   one WARNING that matters: firing *now* on a non-phone time.
-- **The morning session is the carrot** (`_session.py`, `wake-alarm-session.timer`,
+- **The morning session is the carrot** (`session_refresh.dart`, `wake-alarm-session.timer`,
   **`DOCS-morning-session-pc.md`**): a completed-in-time morning defers the
   workout and LeetCode locks to 11:00 via one signed file both consumers read.
-  Phone-local dates only — never `_state._today_str()` (UTC).
+  Phone-local dates only — never the UTC date of the trigger latch.
 
 ## The morning_routine orchestrator lives elsewhere
 
 `morning_routine._orchestrator` (in `testsAndMisc/python_pkg/morning_routine/`)
-is what `_trigger` starts, and it runs one leg: `screen_locker.screen_lock`.
+is what the trigger starts, and it runs one leg: `screen_locker.screen_lock`.
 
-**When this package's module paths change, the orchestrator must change in the
-same commit.** A stale path caused a month-long silent production failure
-(2026-05-28, still on `python_pkg.screen_locker.screen_lock`): the alarm fired and dismissed correctly while the
-workout lock crashed with `ModuleNotFoundError` on every run.
+A stale module path there caused a month-long silent production failure
+(2026-05-28): the alarm fired and dismissed correctly while the workout lock
+crashed on every run.
 
-## Production dependency installation
+## Production installation
 
-`wake-alarm-trigger.service` runs `/usr/bin/python` directly — **not** a venv.
-Any new non-stdlib dependency must go into system Python's *user*
-site-packages:
+`scripts/build_pc.sh` compiles the program to `~/.local/lib/wake_alarm/`; a
+`git pull` alone changes nothing that runs, so deploy after it. It replaces the
+file by a rename, so a tick never meets half a program.
 
-```bash
-/usr/bin/python3 -m pip install --user --break-system-packages -e .
-```
-
-**Run `install.sh` (or `pip install -e`) from a durable clone**
-(`~/src/wake-alarm`, mirroring `~/src/screen-locker`), not a scratch directory:
-it is editable, so a later `git pull` there updates the running production
-code. From `/tmp` or via `pip install "wake_alarm @ git+..."` you get a
-snapshot frozen at that commit, and the next push silently does not reach the
-service.
-
-A dependency installed only into a dev venv makes the service fail with
-`ModuleNotFoundError` on its next run (this gap caused a 3-day diet_guard
-outage). Verify against `/usr/bin/python3 -c "import <dep>"`.
+The way back runs `/usr/bin/python`, never a venv: `install.sh` and
+`deploy.sh` keep the package installed there (`pip install --user
+--break-system-packages -e .`), from the durable clone `~/src/wake-alarm`,
+never from `/tmp` or a `git+` URL (a snapshot frozen at that commit).
 
 ## Uninstalling
 
@@ -204,20 +190,20 @@ self-wake's `rtcwake` and the root ring unit's `systemctl` lines live there.
 
 - **`wake_state.json` is runtime state, not tracked** (the HMAC-signed
   once-per-day latch). Never commit it; keep it ignored.
-- **`WAKE_STATE_FILE` is redirected in `tests/conftest.py`, not per-file.** A
-  per-file redirect gets forgotten when a new writer appears (`_trigger` was
-  one), silently: a green suite stamped the live file.
+- **Tests never see the real home.** Every path comes from `WakeHome`; the
+  tests give it a temporary folder (`fakes.dart`, `twin_home.dart`). The Python
+  suite redirects `WAKE_STATE_FILE` in `tests/conftest.py`, not per file.
 
 ## Commands
 
-- run: n/a: no single entry point; systemd timers (`install.sh`) drive it, inspect with `python -m wake_alarm._sync --show`, `python -m wake_alarm._session --show`, `python -m wake_alarm._trigger --dry-run`
-- test: `python -m pytest -q wake_alarm/tests/ && cd phone_app && flutter test --reporter=compact`
+- run: n/a: no single entry point; systemd timers (`install.sh`) drive it, inspect with `~/.local/lib/wake_alarm/wake_alarm sync --show`, `... session --show`, `... trigger --dry-run`
+- test: `scripts/test_packages.sh && python -m pytest -q wake_alarm/tests/ && cd phone_app && flutter test --reporter=compact`
 - nightly: `scripts/nightly.sh`
 - test-changed: `scripts/test_changed.sh`
 - lint: n/a: dropped (kuhy, 2026-11-27)
 - coverage: `.venv/bin/python -m pytest -n 4 -q wake_alarm/tests/ --cov=wake_alarm --cov-branch --cov-report=xml`
 - coverage-gaps: `coverage-gaps coverage.xml`
-- deploy: `git -C ~/src/wake-alarm pull --ff-only && ~/src/wake-alarm/scripts/deploy.sh` (editable install + health check, then the release APK onto kuhy's app store; `--check`: health check alone; `--build-only`: no release; unit or root-file changes: `bash install.sh`)
+- deploy: `git -C ~/src/wake-alarm pull --ff-only && ~/src/wake-alarm/scripts/deploy.sh` (PC program + health check, then the release APK onto kuhy's app store; `--check`: health check alone; `--build-only`: no release; unit or root-file changes: `bash install.sh`)
 - deploy-steps: `bash scripts/deploy_steps.sh`
 
 Other: native unit tests `scripts/kotlin_tests.sh` (no Gradle, no network);
@@ -227,18 +213,13 @@ lint gate `pre-commit run --all-files`; live log
 (disposable Arch VM, **`DOCS-vmbox.md`**); emulator morning
 `phone_app/scripts/emu_morning.py`, `emu_walk.sh` (`DOCS-morning-session.md`);
 ring the phone via `lib/main_ring_probe.dart` (`DOCS-phone-alarm.md`, a **real**
-alarm). The dev venv lacks `gatelock`: anything importing `_state` (incl.
-`_trigger`) needs `/usr/bin/python3`, not `.venv/bin/python`.
+alarm).
 
 ## Do NOT
 
-- Don't add a dependency without the production install-path check above.
-  `_sync.py`'s GitHub path is stdlib-only for that reason — don't "improve" it
-  to `requests`, and don't make the `crdt_sync` import unconditional. Don't
-  forget the orchestrator when changing this package's module paths.
 - Don't point the trigger at anything but `morning-routine.service` (or the
   workout lock never runs), don't remove its once-per-day latch, and don't
-  raise the log level of `_sync`'s degraded-read paths.
+  raise the log level of a degraded read.
 - Don't let the bypass skip the walk or add a challenge that hides its prompt.
 - Don't close the ring screen on dismiss when a session should follow, don't
   add a re-ring cancel beyond the session's own `finishSession`, and don't
