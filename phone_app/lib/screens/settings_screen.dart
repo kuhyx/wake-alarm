@@ -180,7 +180,7 @@ class SettingsScreen extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
               leading: Icon(
                 Icons.code,
-                color: colors.onSurfaceVariant.withValues(alpha: 0.6),
+                color: colors.onSurfaceVariant,
                 semanticLabel: 'Advanced sync (GitHub)',
               ),
               trailing: Row(

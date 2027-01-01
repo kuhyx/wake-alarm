@@ -38,6 +38,14 @@ class FakeCodeCamera {
   }
 
   Future<Object?> _onView(MethodCall call) async {
+    // A change of window size resizes the view; the engine answers the size.
+    if (call.method == 'resize') {
+      final size = call.arguments as Map<Object?, Object?>;
+      return <Object?, Object?>{
+        'width': size['width'],
+        'height': size['height'],
+      };
+    }
     if (call.method != 'create') return null;
     final view = call.arguments as Map<Object?, Object?>;
     _messenger.setMockStreamHandler(
