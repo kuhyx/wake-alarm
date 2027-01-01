@@ -16,10 +16,29 @@ does not jump.
 - **Tuesday–Thursday** (`freedays.WORKDAYS`) earn nothing and ring at the time
   of the most recent non-workday: a minute earned on Monday first shows on
   Friday.
-- A **free day** never rings, so it earns nothing. A **missed** alarm (rang,
-  never dismissed) earns nothing.
-- Ring time for day D = 08:00 − |earned dates before the latest non-workday
-  ≤ D|, floored at 06:00.
+- A missed alarm earns no minute, and the ramp drops that minute.
+- A free day or a sick day moves its minute to a Tuesday.
+- The code in `rampMinutesOn` does the sum for each day.
+
+## A Tuesday pays back a lost minute
+
+The code in `isMakeupDay` holds these rules. It pays no debt before `2027-01-01`.
+
+- Each free or sick day on the ramp owes one minute.
+- A sick day that keeps the alarm owes no minute.
+- The next Tuesday pays one minute back.
+- That alarm wakes you one minute early.
+- You earn the minute when you stop that alarm.
+- Each Tuesday pays one minute, so three lost days take three weeks.
+- A Wednesday pays a minute when the debt needs more than the Tuesdays left.
+- A Thursday pays a minute when the Wednesdays run out.
+- The count of days left stops at the day the ramp should hit `06:00`.
+- If you miss that Tuesday, the next Tuesday takes the debt.
+- The debt counts lost days since `2026-09-28`.
+- The code finds the debt each time and keeps no list.
+- The code reads the earned dates, the free days, and the sick days.
+- A Tuesday that pays still keeps the stick rules.
+- The graph shows a dot on each Tuesday that paid.
 
 ## What changes at 07:00
 

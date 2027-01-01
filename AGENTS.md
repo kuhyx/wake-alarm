@@ -5,7 +5,7 @@
 **The phone is the alarm.** `phone_app/` arms and rings it and gates the
 dismissal; this repo's Python half only reads the alarm time the phone
 published and starts the morning routine at that time. The time is an earned
-ramp, 08:00 down to 07:00, owned by the phone alone — **`DOCS-ramp.md`**.
+ramp, 08:00 down to 06:00, owned by the phone alone — **`DOCS-ramp.md`**.
 
 The PC's waking role was deleted on 2026-08-30: no alarm window, no smart
 plug, no curtains, no `shutdown` wrapper, no sleep hook. On 2026-10-01 exactly
@@ -164,8 +164,7 @@ is what `_trigger` starts, and it runs one leg: `screen_locker.screen_lock`.
 
 **When this package's module paths change, the orchestrator must change in the
 same commit.** A stale path caused a month-long silent production failure
-(2026-05-28, orchestrator still on `python_pkg.screen_locker.screen_lock` after
-screen-locker's extraction): the alarm fired and dismissed correctly while the
+(2026-05-28, still on `python_pkg.screen_locker.screen_lock`): the alarm fired and dismissed correctly while the
 workout lock crashed with `ModuleNotFoundError` on every run.
 
 ## Production dependency installation
@@ -207,7 +206,7 @@ self-wake's `rtcwake` and the root ring unit's `systemctl` lines live there.
   once-per-day latch). Never commit it; keep it ignored.
 - **`WAKE_STATE_FILE` is redirected in `tests/conftest.py`, not per-file.** A
   per-file redirect gets forgotten when a new writer appears (`_trigger` was
-  one), and the failure is silent: a green suite that stamped the live file.
+  one), silently: a green suite stamped the live file.
 
 ## Commands
 

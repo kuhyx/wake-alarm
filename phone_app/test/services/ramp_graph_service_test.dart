@@ -140,19 +140,30 @@ void main() {
       expect(f.daysLeft, isNull);
     });
 
-    test('future free and sick days push the floor date later', () {
+    test('future free and sick days are made up, so the floor date holds', () {
       final base = forecastRamp(today, earned: allEarned, free: {}, sick: {});
       final future = _nonWorkdays(
         DateTime(2026, 11, 11),
         DateTime(2026, 12, 11),
       );
-      final withFree = forecastRamp(
+      final free = future.take(4).toSet();
+      final sick = future.skip(4).take(4).toSet();
+      final made = forecastRamp(
         today,
         earned: allEarned,
-        free: future.take(4).toSet(),
-        sick: future.skip(4).take(4).toSet(),
+        free: free,
+        sick: sick,
       );
-      expect(withFree.floorDate!.isAfter(base.floorDate!), isTrue);
+      expect(made.floorDate, base.floorDate);
+      // Without the makeup days they would push it later.
+      final lost = forecastRamp(
+        today,
+        earned: allEarned,
+        free: free,
+        sick: sick,
+        lost: {},
+      );
+      expect(lost.floorDate!.isAfter(base.floorDate!), isTrue);
     });
 
     test('a lower hit rate projects a later 07:00', () {

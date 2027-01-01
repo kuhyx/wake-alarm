@@ -218,8 +218,8 @@ class _RingScreenState extends State<RingScreen> {
     // ramp baseline short of reinstalling — a ratchet with no reset is a
     // trap, not a defence.
     await AlarmPolicy.resetAfterFire();
-    // A dismissed non-workday morning earns the ramp a minute; recorded
-    // before the re-arm below so it is what the next non-workday uses.
+    // A dismissed non-workday (or makeup Tuesday) earns a minute; recorded
+    // before the re-arm below, so that one already counts it.
     await RampProgress.recordDismiss(DateTime.now());
     // dismiss() re-armed the *stored* time, i.e. the override just spent;
     // without re-arming the policy it rang again every day until home opened.

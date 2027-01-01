@@ -1,12 +1,13 @@
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wake_alarm_sync/services/alarm_ramp.dart';
+import 'package:wake_alarm_sync/services/ramp_lost_days.dart';
 import 'package:wake_alarm_sync/services/ramp_progress.dart';
 
 /// The alarm schedule, which the user cannot weaken.
 ///
 /// The alarm is deliberately **not** opt-in: there is no "set alarm" button to
 /// forget and no cancel to reach for at 02:00. The time is baked in — the
-/// earned ramp in `alarm_ramp.dart`, 08:00 down to 07:00 a minute per
+/// earned ramp in `alarm_ramp.dart`, 08:00 down to 06:00 a minute per
 /// dismissed non-workday morning — and the only edit the UI offers is
 /// moving the *next* alarm **earlier**.
 ///
@@ -24,8 +25,9 @@ class AlarmPolicy {
     this.fireDate,
   });
 
-  /// Resolves the next alarm after [now], given a [stored] one-shot override
-  /// and the [earned] ramp dates (`RampProgress`).
+  /// Resolves the next alarm after [now], given a [stored] one-shot override,
+  /// the [earned] ramp dates (`RampProgress`) and the [lost] free and sick
+  /// dates (`loadLostDays`).
   ///
   /// The ramp is evaluated for the day the alarm will actually **fire** on,
   /// not the day it is armed: `main()` and the home screen usually arm the
@@ -38,9 +40,10 @@ class AlarmPolicy {
     Set<String> earned = const <String>{},
     String? consumedDate,
     String? overrideDate,
+    Set<String> lost = const <String>{},
   ]) {
     final today = DateTime(now.year, now.month, now.day);
-    var policy = AlarmPolicy._forDay(today, stored, earned, overrideDate);
+    var policy = AlarmPolicy._forDay(today, stored, earned, overrideDate, lost);
     // Built from fields, not today + Duration: on a DST day local midnight
     // plus N minutes is not N minutes past midnight on the wall clock.
     final at = DateTime(
@@ -56,6 +59,7 @@ class AlarmPolicy {
         stored,
         earned,
         overrideDate,
+        lost,
       );
     }
     return policy;
@@ -66,8 +70,9 @@ class AlarmPolicy {
     int? stored,
     Set<String> earned,
     String? overrideDate,
+    Set<String> lost,
   ) {
-    final base = rampMinutesOn(day, earned);
+    final base = rampMinutesOn(day, earned, lost);
     final key = rampDateKey(day);
     // A stored value at or after the baseline would be a weakening, so it is
     // ignored rather than trusted — the store is not a trust boundary. An
@@ -135,6 +140,7 @@ class AlarmPolicy {
       await RampProgress.load(),
       prefs.getString(kConsumedDateKey),
       prefs.getString(kOverrideDateKey),
+      await loadLostDays(),
     );
   }
 
@@ -157,6 +163,8 @@ class AlarmPolicy {
       minutes,
       await RampProgress.load(),
       prefs.getString(kConsumedDateKey),
+      null,
+      await loadLostDays(),
     );
     await prefs.setInt(kOverrideKey, minutes);
     await prefs.setString(kOverrideDateKey, fires.fireDate!);

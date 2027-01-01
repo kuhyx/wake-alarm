@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wake_alarm_sync/services/alarm_ramp.dart';
+import 'package:wake_alarm_sync/services/ramp_lost_days.dart';
 
 /// The dates whose dismissed alarm earned the ramp a minute.
 ///
@@ -32,10 +33,14 @@ class RampProgress {
 
   /// Records that the alarm firing on [now]'s date was dismissed.
   ///
-  /// Only a non-workday earns: on Tuesday-Thursday the ramp holds. Returns
-  /// whether a new date was added.
-  static Future<bool> recordDismiss(DateTime now) async {
-    if (isWorkday(now)) return false;
+  /// A non-workday earns, and so does a workday that makes up a minute lost
+  /// to a free or sick day ([isMakeupDay]); any other workday holds. [lost]
+  /// defaults to the day pools. Returns whether a new date was added.
+  static Future<bool> recordDismiss(DateTime now, {Set<String>? lost}) async {
+    if (isWorkday(now) &&
+        !isMakeupDay(now, await load(), lost ?? await loadLostDays())) {
+      return false;
+    }
     return await merge(<String>{rampDateKey(now)});
   }
 

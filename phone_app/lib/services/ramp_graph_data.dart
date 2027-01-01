@@ -1,7 +1,6 @@
-import 'dart:developer' as developer;
-
 import 'package:wake_alarm_sync/services/free_day_pool.dart';
 import 'package:wake_alarm_sync/services/ramp_graph_service.dart';
+import 'package:wake_alarm_sync/services/ramp_lost_days.dart';
 import 'package:wake_alarm_sync/services/ramp_progress.dart';
 import 'package:wake_alarm_sync/services/session_store.dart';
 import 'package:wake_alarm_sync/services/sick_day_pool.dart';
@@ -14,13 +13,13 @@ import 'package:wake_alarm_sync/services/sick_day_pool.dart';
 /// failing to draw.
 Future<RampGraph> loadRampGraph({DateTime? now}) async {
   final earned = await RampProgress.load();
-  final free = await _guarded(
+  final free = await readDayPool(
     'free-day',
-    () async => (await FreeDayPool.open()).freeIsoDates().toSet(),
+    () async => (await FreeDayPool.open()).freeIsoDates(),
   );
-  final sick = await _guarded(
+  final sick = await readDayPool(
     'sick-day',
-    () async => (await SickDayPool.open()).sickIsoDates().toSet(),
+    () async => (await SickDayPool.open()).sickIsoDates(),
   );
   final sessions = await SessionStore().history();
   final dismiss = <String, int>{
@@ -32,18 +31,7 @@ Future<RampGraph> loadRampGraph({DateTime? now}) async {
     earned: earned,
     free: free,
     sick: sick,
+    lost: await loadLostDays(),
     dismiss: dismiss,
   );
-}
-
-Future<Set<String>> _guarded(
-  String pool,
-  Future<Set<String>> Function() read,
-) async {
-  try {
-    return await read();
-  } on Object catch (e) {
-    developer.log('$pool pool unreadable: $e', name: 'WakeAlarmSync');
-    return <String>{};
-  }
 }

@@ -12,6 +12,18 @@ terms:
   challenge:
     forms: [challenge, challenges]
     means: A challenge asks you a short task that you must solve.
+  minute:
+    forms: [minute, minutes]
+    means: A minute has sixty beats of the clock.
+  tuesday:
+    forms: [tuesday, tuesdays]
+    means: The Tuesday alarm can pay back a lost minute.
+  wednesday:
+    forms: [wednesday, wednesdays]
+    means: The Wednesday alarm can pay when the Tuesdays run out.
+  thursday:
+    forms: [thursday, thursdays]
+    means: The Thursday alarm can pay when the Wednesdays run out.
   workout:
     forms: [workout]
     means: The workout lock keeps the PC locked until you train.

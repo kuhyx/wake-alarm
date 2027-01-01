@@ -17,6 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wake_alarm_sync/services/alarm_policy.dart';
 import 'package:wake_alarm_sync/services/alarm_ramp.dart';
 import 'package:wake_alarm_sync/services/alarm_sync_service.dart';
+import 'package:wake_alarm_sync/services/ramp_lost_days.dart';
 import 'package:wake_alarm_sync/services/ramp_progress.dart';
 import 'package:wake_alarm_sync/services/settings_sync.dart';
 
@@ -75,7 +76,8 @@ Future<void> applySyncedOverride(
   final today = rampDateKey(now ?? DateTime.now());
   if (fireDate.compareTo(today) < 0) return;
   if (fireDate == prefs.getString(AlarmPolicy.kConsumedDateKey)) return;
-  if (minutes >= rampMinutesOn(day, await RampProgress.load())) return;
+  final earned = await RampProgress.load();
+  if (minutes >= rampMinutesOn(day, earned, await loadLostDays())) return;
   await prefs.setInt(AlarmPolicy.kOverrideKey, minutes);
   await prefs.setString(AlarmPolicy.kOverrideDateKey, fireDate);
   await prefs.setString(AlarmPolicy.kOverrideEditedKey, stampOf(field.$2));
