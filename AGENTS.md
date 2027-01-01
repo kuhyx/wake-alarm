@@ -160,8 +160,7 @@ holds the GitHub-token lookup (stdlib-only).
 ## The morning_routine orchestrator lives elsewhere
 
 `morning_routine._orchestrator` (in `testsAndMisc/python_pkg/morning_routine/`)
-is what `_trigger` starts, and it now runs one leg: `screen_locker.screen_lock`.
-Its alarm leg was removed in the same change that deleted `_alarm.py`.
+is what `_trigger` starts, and it runs one leg: `screen_locker.screen_lock`.
 
 **When this package's module paths change, the orchestrator must change in the
 same commit.** A stale path caused a month-long silent production failure
@@ -220,6 +219,7 @@ self-wake's `rtcwake` and the root ring unit's `systemctl` lines live there.
 - coverage: n/a: dropped (kuhy, 2026-11-27)
 - coverage-gaps: n/a: dropped (kuhy, 2026-11-27)
 - deploy: `git -C ~/src/wake-alarm pull --ff-only && ~/src/wake-alarm/scripts/deploy.sh` (editable install + health check, then the release APK onto kuhy's app store; `--check`: health check alone; `--build-only`: no release; unit or root-file changes: `bash install.sh`)
+- deploy-steps: `bash scripts/deploy_steps.sh`
 
 Other: native unit tests `scripts/kotlin_tests.sh` (no Gradle, no network);
 lint gate `pre-commit run --all-files`; live log
