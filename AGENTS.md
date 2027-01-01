@@ -216,8 +216,8 @@ self-wake's `rtcwake` and the root ring unit's `systemctl` lines live there.
 - nightly: `scripts/nightly.sh`
 - test-changed: `scripts/test_changed.sh`
 - lint: n/a: dropped (kuhy, 2026-11-27)
-- coverage: n/a: dropped (kuhy, 2026-11-27)
-- coverage-gaps: n/a: dropped (kuhy, 2026-11-27)
+- coverage: `.venv/bin/python -m pytest -n 4 -q wake_alarm/tests/ --cov=wake_alarm --cov-branch --cov-report=xml`
+- coverage-gaps: `coverage-gaps coverage.xml`
 - deploy: `git -C ~/src/wake-alarm pull --ff-only && ~/src/wake-alarm/scripts/deploy.sh` (editable install + health check, then the release APK onto kuhy's app store; `--check`: health check alone; `--build-only`: no release; unit or root-file changes: `bash install.sh`)
 - deploy-steps: `bash scripts/deploy_steps.sh`
 
