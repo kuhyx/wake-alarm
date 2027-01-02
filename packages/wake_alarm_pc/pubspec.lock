@@ -110,11 +110,11 @@ packages:
     dependency: transitive
     description:
       path: earned_time_dart
-      ref: "earned_time_dart-v0.1.3"
-      resolved-ref: "57c9510d8c93aa07de519f7434a6cd21e92363cf"
+      ref: "earned_time_dart-v0.1.5"
+      resolved-ref: "8400052260181b88992a00e8b86e3f89ef9fd547"
       url: "https://github.com/kuhyx/utils.git"
     source: git
-    version: "0.1.3"
+    version: "0.1.5"
   ffi:
     dependency: transitive
     description:
@@ -135,11 +135,11 @@ packages:
     dependency: "direct main"
     description:
       path: freedays_dart
-      ref: "freedays_dart-v0.1.0"
-      resolved-ref: a5d82629924fc26ccec100c69e1c7148678bd417
+      ref: "freedays_dart-v0.1.2"
+      resolved-ref: "8400052260181b88992a00e8b86e3f89ef9fd547"
       url: "https://github.com/kuhyx/utils.git"
     source: git
-    version: "0.1.0"
+    version: "0.1.2"
   frontend_server_client:
     dependency: transitive
     description:
@@ -152,11 +152,11 @@ packages:
     dependency: "direct main"
     description:
       path: gatelock_dart
-      ref: "gatelock_dart-v0.1.4"
-      resolved-ref: "931d9e64fbab5ea8150f2ecb25cce0f7e5cc6b0d"
+      ref: "gatelock_dart-v0.1.10"
+      resolved-ref: ce9970e872e804fa704335d7429b62cd57e0490c
       url: "https://github.com/kuhyx/utils.git"
     source: git
-    version: "0.1.4"
+    version: "0.1.10"
   glob:
     dependency: transitive
     description:
@@ -274,11 +274,11 @@ packages:
     dependency: "direct main"
     description:
       path: python_compat_dart
-      ref: "python_compat_dart-v0.1.0"
-      resolved-ref: a5d82629924fc26ccec100c69e1c7148678bd417
+      ref: "python_compat_dart-v0.1.3"
+      resolved-ref: be4465b6293921783fee6443966f25b881923e3d
       url: "https://github.com/kuhyx/utils.git"
     source: git
-    version: "0.1.0"
+    version: "0.1.3"
   shelf:
     dependency: transitive
     description:
@@ -315,11 +315,11 @@ packages:
     dependency: "direct main"
     description:
       path: sickdays_dart
-      ref: "sickdays_dart-v0.1.0"
-      resolved-ref: a5d82629924fc26ccec100c69e1c7148678bd417
+      ref: "sickdays_dart-v0.1.2"
+      resolved-ref: "8400052260181b88992a00e8b86e3f89ef9fd547"
       url: "https://github.com/kuhyx/utils.git"
     source: git
-    version: "0.1.0"
+    version: "0.1.2"
   source_map_stack_trace:
     dependency: transitive
     description:
