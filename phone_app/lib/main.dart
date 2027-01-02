@@ -97,6 +97,7 @@ class WakeAlarmSyncApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      builder: ClearFocus.builder,
       title: kAppName,
       theme: buildLightTheme(),
       darkTheme: buildDarkTheme(),
