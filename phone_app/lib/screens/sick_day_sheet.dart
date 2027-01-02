@@ -1,4 +1,3 @@
-import 'package:design_system/design_system.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wake_alarm_sync/services/free_day_pool.dart';
@@ -186,7 +185,6 @@ class _SickDaySheetState extends State<SickDaySheet> {
               ),
               const SizedBox(height: 8),
               TextButton(
-                style: AppButton.tinted(AppButtonTone.danger),
                 key: const ValueKey<String>('sick-clear'),
                 onPressed: () => _close(SickSheetAction.clear),
                 child: const Icon(
